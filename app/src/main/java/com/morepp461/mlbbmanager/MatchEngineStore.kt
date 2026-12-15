@@ -1,0 +1,415 @@
+package com.morepp461.mlbbmanager
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
+
+data class MatchFixtureOption(
+    val id:String,val seasonId:String,val competitionName:String,val roundLabel:String,
+    val homeTeamId:String,val homeTeamName:String,val awayTeamId:String,val awayTeamName:String,
+    val scheduledAt:Long,val status:String,val bestOf:Int,val homeWins:Int?,val awayWins:Int?
+)
+data class MatchTimelineItem(val game:Int,val minute:Int,val lane:String,val kind:String,val description:String)
+data class MatchTeamSummary(
+    val kills:Int,val deaths:Int,val assists:Int,val gold:Int,val turrets:Int,
+    val turtles:Int,val lords:Int,val baseHealth:Int,val damage:Int
+)
+data class MatchPlayerSummary(
+    val playerName:String,val heroName:String,val kills:Int,val deaths:Int,val assists:Int,
+    val gold:Int,val damage:Int,val rating:Int
+)
+data class MatchSimulationSummary(
+    val fixtureId:String,val homeName:String,val awayName:String,val winnerName:String,
+    val homeWins:Int,val awayWins:Int,val isDraw:Boolean,val engineVersion:String,
+    val homeStats:MatchTeamSummary,val awayStats:MatchTeamSummary,
+    val homePlayers:List<MatchPlayerSummary>,val awayPlayers:List<MatchPlayerSummary>,
+    val events:List<MatchTimelineItem>
+)
+
+private data class MatchHero(
+    val id:String,val name:String,val role:String,val power:Int,val early:Int,val late:Int,
+    val engage:Int,val pickoff:Int,val objective:Int
+)
+private data class MatchPlayer(
+    val id:String,val name:String,val primaryRole:String,val secondaryRoles:Set<String>,
+    val attributes:Map<String,Int>,val fatigue:Int,val morale:Int,val confidence:Int,
+    val proficiency:Map<String,Int>
+)
+private data class MatchTeamInput(
+    val id:String,val name:String,val players:List<MatchPlayer>,val playerData:IntArray,
+    val heroSkills:IntArray,val meta:IntArray
+)
+
+class MatchEngineStore(context:Context):GameDatabase(context) {
+    private val roleOrder=listOf("exp","jungle","mid","gold","roam")
+    private val roleCode=mapOf("exp" to 0,"jungle" to 1,"mid" to 2,"gold" to 3,"roam" to 4)
+    private val philosophyCode=mapOf(
+        "EARLY_AGGRESSION" to 0,"LATE_SCALING" to 1,"PICK_OFF" to 2,
+        "TEAMFIGHT" to 3,"SPLIT_PUSH" to 4,"OBJECTIVE_CONTROL" to 5
+    )
+    private val philosophyNames=mapOf(
+        "EARLY_AGGRESSION" to "Early aggression","LATE_SCALING" to "Late scaling",
+        "PICK_OFF" to "Pick-off","TEAMFIGHT" to "Teamfight",
+        "SPLIT_PUSH" to "Split push","OBJECTIVE_CONTROL" to "Objective control"
+    )
+
+    fun fixtures():List<MatchFixtureOption> {
+        val rows=mutableListOf<MatchFixtureOption>()
+        readableDatabase.rawQuery("""SELECT f.id,st.season_id,c.name,COALESCE(m.round_label,st.name),
+            f.home_team_id,ht.name,f.away_team_id,at.name,COALESCE(f.scheduled_at,0),f.status,
+            COALESCE(m.best_of,3),r.home_games,r.away_games
+            FROM fixtures f JOIN stages st ON st.id=f.stage_id
+            JOIN competition_seasons s ON s.id=st.season_id
+            JOIN competitions c ON c.id=s.competition_id
+            JOIN teams ht ON ht.id=f.home_team_id JOIN teams at ON at.id=f.away_team_id
+            LEFT JOIN fixture_metadata m ON m.fixture_id=f.id
+            LEFT JOIN fixture_results r ON r.fixture_id=f.id
+            ORDER BY CASE f.status WHEN 'SCHEDULED' THEN 0 ELSE 1 END,f.scheduled_at,f.id
+            LIMIT 100""",null).use { c ->
+            while(c.moveToNext()) rows+=MatchFixtureOption(
+                c.getString(0),c.getString(1),c.getString(2),c.getString(3),
+                c.getString(4),c.getString(5),c.getString(6),c.getString(7),
+                c.getLong(8),c.getString(9),c.getInt(10),
+                if(c.isNull(11)) null else c.getInt(11),
+                if(c.isNull(12)) null else c.getInt(12)
+            )
+        }
+        return rows
+    }
+
+    fun userTeam(careerId:Long):String? =
+        readableDatabase.rawQuery("""SELECT t.id FROM career_context cc
+            JOIN teams t ON t.organization_id=cc.current_organization_id AND t.team_type='FIRST' AND t.is_active=1
+            WHERE cc.career_id=? AND cc.employment_status='EMPLOYED' LIMIT 1""",arrayOf(careerId.toString()))
+            .use { c->if(c.moveToFirst()) c.getString(0) else null }
+
+    fun teamPhilosophy(teamId:String):String =
+        readableDatabase.rawQuery("SELECT philosophy_key FROM team_tactics_profiles WHERE team_id=?",arrayOf(teamId))
+            .use { c->if(c.moveToFirst()) c.getString(0) else "OBJECTIVE_CONTROL" }
+
+    fun setTeamPhilosophy(teamId:String,philosophy:String) {
+        require(philosophy in philosophyCode.keys) { "Filosofi permainan tidak valid." }
+        val db=writableDatabase
+        db.insertWithOnConflict("team_tactics_profiles",null,ContentValues().apply {
+            put("team_id",teamId);put("philosophy_key",philosophy);put("updated_at",System.currentTimeMillis())
+        },SQLiteDatabase.CONFLICT_IGNORE)
+        db.execSQL("UPDATE team_tactics_profiles SET philosophy_key=?,updated_at=? WHERE team_id=?",
+            arrayOf(philosophy,System.currentTimeMillis(),teamId))
+    }
+
+    fun philosophyLabel(key:String)=philosophyNames[key] ?: "Objective control"
+
+    fun simulateFixture(fixtureId:String,careerId:Long,seed:Long,speedMode:Int):MatchSimulationSummary {
+        require(NativeBridge.isAvailable) { "Rust match engine tidak tersedia pada perangkat ini." }
+        val db=writableDatabase
+        val fixture=db.rawQuery("""SELECT f.home_team_id,ht.name,f.away_team_id,at.name,
+            COALESCE(m.best_of,3),f.status,st.season_id
+            FROM fixtures f JOIN teams ht ON ht.id=f.home_team_id JOIN teams at ON at.id=f.away_team_id
+            JOIN stages st ON st.id=f.stage_id LEFT JOIN fixture_metadata m ON m.fixture_id=f.id
+            WHERE f.id=?""",arrayOf(fixtureId)).use { c->
+            require(c.moveToFirst()) { "Fixture tidak ditemukan." }
+            arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getString(3),
+                c.getInt(4).toString(),c.getString(5),c.getString(6))
+        }
+        require(fixture[5]=="SCHEDULED") { "Fixture ini bukan jadwal yang menunggu simulasi." }
+        val bestOf=fixture[4].toInt()
+        require(bestOf in 1..9 && (bestOf%2==1 || bestOf==2)) { "Format BO" + bestOf + " belum didukung engine." }
+        val heroes=loadHeroes(db)
+        require(heroes.size>=10) { "Hero pool belum cukup untuk draft. Perbarui database game terlebih dahulu." }
+        val home=loadTeam(db,fixture[0],fixture[1],heroes)
+        val away=loadTeam(db,fixture[2],fixture[3],heroes)
+        val resultText=NativeBridge.simulateSeries(
+            home.name,away.name,home.playerData,away.playerData,
+            home.heroSkills,away.heroSkills,heroSpecs(heroes),home.meta,away.meta,
+            seed,bestOf,speedMode
+        )
+        val result=JSONObject(resultText)
+        require(!result.has("error")) { result.optString("error","Simulasi pertandingan gagal.") }
+        val homeWins=result.getInt("homeWins")
+        val awayWins=result.getInt("awayWins")
+        val winnerKey=result.getString("winnerId")
+        val isDraw=winnerKey=="DRAW"
+        val winnerName=if(isDraw) "Draw" else if(winnerKey=="HOME") home.name else away.name
+        val seriesId="match-series:"+UUID.randomUUID()
+        val now=System.currentTimeMillis()
+        val gameViews=mutableListOf<JSONObject>()
+        val timeline=mutableListOf<MatchTimelineItem>()
+        val gameArray=result.getJSONArray("games")
+        for(i in 0 until gameArray.length()) {
+            val game=gameArray.getJSONObject(i)
+            gameViews+=game
+            val events=game.getJSONArray("events")
+            for(e in 0 until events.length()) {
+                val event=events.getJSONObject(e)
+                timeline+=MatchTimelineItem(i+1,event.getInt("minute"),event.getString("lane"),
+                    event.getString("kind"),event.getString("description"))
+            }
+        }
+        val lastGame=gameViews.last()
+        val homeFinal=teamSummary(lastGame.getJSONObject("home"))
+        val awayFinal=teamSummary(lastGame.getJSONObject("away"))
+        val homePlayerFinal=playerSummaries(lastGame.getJSONArray("homePlayers"),home,heroes)
+        val awayPlayerFinal=playerSummaries(lastGame.getJSONArray("awayPlayers"),away,heroes)
+        val inputSnapshot=JSONObject().apply {
+            put("fixtureId",fixtureId);put("seasonId",fixture[6]);put("seed",seed)
+            put("bestOf",bestOf);put("homeTeamId",home.id);put("awayTeamId",away.id)
+            put("homePlayers",JSONArray(home.players.map{it.id}))
+            put("awayPlayers",JSONArray(away.players.map{it.id}))
+            put("heroCatalog",JSONArray(heroes.map{it.id}))
+            put("homePhilosophy",home.meta[0]);put("awayPhilosophy",away.meta[0])
+        }.toString()
+
+        db.beginTransaction()
+        try {
+            db.insertOrThrow("match_series",null,ContentValues().apply {
+                put("id",seriesId);put("fixture_id",fixtureId);put("career_id",careerId)
+                put("home_team_id",home.id);put("away_team_id",away.id)
+                if(!isDraw) put("winner_team_id",if(winnerKey=="HOME") home.id else away.id)
+                put("best_of",bestOf);put("home_wins",homeWins);put("away_wins",awayWins)
+                put("seed",seed);put("engine_version",result.optString("engineVersion","stage6-engine"))
+                put("ruleset_version",rulesVersion(db,fixture[6]));put("input_snapshot_json",inputSnapshot)
+                put("created_at",now)
+            })
+            for(i in 0 until gameArray.length()) {
+                val game=gameArray.getJSONObject(i)
+                val gameId="match-game:"+UUID.randomUUID()
+                val gameWinner=game.getString("winnerId")
+                val homeStats=game.getJSONObject("home")
+                val awayStats=game.getJSONObject("away")
+                db.insertOrThrow("match_games",null,ContentValues().apply {
+                    put("id",gameId);put("series_id",seriesId);put("game_number",i+1)
+                    put("seed",game.getLong("seed"))
+                    put("winner_team_id",if(gameWinner=="HOME") home.id else away.id)
+                    put("duration_minutes",game.getInt("durationMinutes"))
+                    put("home_score",homeStats.getInt("kills")+homeStats.getInt("turrets")*2)
+                    put("away_score",awayStats.getInt("kills")+awayStats.getInt("turrets")*2)
+                    put("created_at",now)
+                })
+                insertTeamStats(db,gameId,home.id,"HOME",homeStats)
+                insertTeamStats(db,gameId,away.id,"AWAY",awayStats)
+                insertPlayerStats(db,gameId,home,game.getJSONArray("homePlayers"),heroes)
+                insertPlayerStats(db,gameId,away,game.getJSONArray("awayPlayers"),heroes)
+                insertDraft(db,gameId,game.getJSONArray("draft"),home.id,away.id,heroes)
+                insertEvents(db,gameId,game.getJSONArray("events"))
+            }
+            recordFixtureResult(db,fixtureId,fixture[0],fixture[2],fixture[6],bestOf,homeWins,awayWins,isDraw,seriesId,now)
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        return MatchSimulationSummary(
+            fixtureId,home.name,away.name,winnerName,homeWins,awayWins,isDraw,
+            result.optString("engineVersion","stage6-engine"),homeFinal,awayFinal,
+            homePlayerFinal,awayPlayerFinal,timeline
+        )
+    }
+
+    private fun loadHeroes(db:SQLiteDatabase):List<MatchHero> {
+        val rows=mutableListOf<MatchHero>()
+        db.rawQuery("""SELECT h.id,h.display_name,p.role_key,p.power,p.early,p.late,p.engage,p.pickoff,p.objective
+            FROM heroes h JOIN hero_role_profiles p ON p.hero_id=h.id
+            WHERE h.is_active=1 ORDER BY CASE p.role_key WHEN 'exp' THEN 0 WHEN 'jungle' THEN 1
+            WHEN 'mid' THEN 2 WHEN 'gold' THEN 3 ELSE 4 END,h.display_name""",null).use { c->
+            while(c.moveToNext()) rows+=MatchHero(c.getString(0),c.getString(1),c.getString(2),
+                c.getInt(3),c.getInt(4),c.getInt(5),c.getInt(6),c.getInt(7),c.getInt(8))
+        }
+        return rows
+    }
+
+    private fun loadTeam(db:SQLiteDatabase,teamId:String,teamName:String,heroes:List<MatchHero>):MatchTeamInput {
+        val candidates=mutableListOf<MatchPlayer>()
+        db.rawQuery("""SELECT p.id,p.display_name,COALESCE(p.primary_role_id,''),
+            COALESCE(dp.fatigue,0),COALESCE(dp.morale,50),COALESCE(dp.confidence,50)
+            FROM team_roster_memberships m JOIN players p ON p.id=m.player_id
+            LEFT JOIN player_development_profiles dp ON dp.player_id=p.id
+            WHERE m.team_id=? AND m.left_at IS NULL ORDER BY p.display_name""",arrayOf(teamId)).use { c->
+            while(c.moveToNext()) {
+                val id=c.getString(0)
+                val attrs=mutableMapOf<String,Int>()
+                db.rawQuery("SELECT attribute_key,value FROM player_attributes WHERE player_id=?",arrayOf(id)).use { a->
+                    while(a.moveToNext()) attrs[a.getString(0)]=a.getInt(1)
+                }
+                val secondary=mutableSetOf<String>()
+                db.rawQuery("""SELECT r.id FROM player_secondary_roles sr JOIN game_roles r ON r.id=sr.role_id
+                    WHERE sr.player_id=?""",arrayOf(id)).use { a->while(a.moveToNext()) secondary+=a.getString(0) }
+                val proficiency=mutableMapOf<String,Int>()
+                db.rawQuery("SELECT hero_id,proficiency FROM player_hero_proficiency WHERE player_id=?",arrayOf(id)).use { a->
+                    while(a.moveToNext()) proficiency[a.getString(0)]=a.getInt(1)
+                }
+                candidates+=MatchPlayer(id,c.getString(1),c.getString(2),secondary,attrs,
+                    c.getInt(3),c.getInt(4),c.getInt(5),proficiency)
+            }
+        }
+        require(candidates.size>=5) { "Tim " + teamName + " belum memiliki lima pemain roster." }
+        val selected=mutableMapOf<String,MatchPlayer>()
+        db.rawQuery("""SELECT m.role_key,m.player_id FROM team_lineup_members m
+            JOIN team_roster_memberships r ON r.team_id=m.team_id AND r.player_id=m.player_id AND r.left_at IS NULL
+            WHERE m.team_id=? AND m.member_type='STARTER' ORDER BY m.sort_order""",arrayOf(teamId)).use { c->
+            while(c.moveToNext()) {
+                val player=candidates.firstOrNull{it.id==c.getString(1)}
+                if(player!=null) selected[c.getString(0)]=player
+            }
+        }
+        if(selected.size!=5) {
+            selected.clear()
+            val used=mutableSetOf<String>()
+            roleOrder.forEach { role->
+                val pick=candidates.filter{it.id !in used && (it.primaryRole==role || role in it.secondaryRoles)}
+                    .maxByOrNull{overall(it)}
+                    ?: candidates.filter{it.id !in used}.maxByOrNull{overall(it)}
+                if(pick!=null) { selected[role]=pick;used+=pick.id }
+            }
+        }
+        require(roleOrder.all{selected[it]!=null}) { "Lineup " + teamName + " tidak dapat memenuhi lima role." }
+        val ordered=roleOrder.map{selected[it]!!}
+        val playerData=IntArray(35)
+        val skills=IntArray(5*heroes.size)
+        ordered.forEachIndexed { index,p->
+            val role=roleOrder[index]
+            val mismatch=if(p.primaryRole==role || role in p.secondaryRoles) 0 else 15
+            val offset=index*7
+            playerData[offset]=roleCode.getValue(role)
+            playerData[offset+1]=(average(p.attributes,listOf("micro","execution","reaction","precision"))-mismatch).coerceIn(1,100)
+            playerData[offset+2]=(average(p.attributes,listOf("map_awareness","rotation","decision_making","objective_reading"))-mismatch).coerceIn(1,100)
+            playerData[offset+3]=average(p.attributes,listOf("communication","coordination"))
+            playerData[offset+4]=average(p.attributes,listOf("composure","confidence","discipline"))
+            playerData[offset+5]=p.fatigue.coerceIn(0,100)
+            playerData[offset+6]=p.morale.coerceIn(0,100)
+            heroes.forEachIndexed { heroIndex,hero->
+                skills[index*heroes.size+heroIndex]=p.proficiency[hero.id] ?: 0
+            }
+        }
+        val philosophy=db.rawQuery("SELECT philosophy_key FROM team_tactics_profiles WHERE team_id=?",arrayOf(teamId)).use{c->
+            if(c.moveToFirst())c.getString(0) else "OBJECTIVE_CONTROL"
+        }
+        val chemistry=db.rawQuery("SELECT score FROM team_chemistry WHERE team_id=?",arrayOf(teamId)).use{c->
+            if(c.moveToFirst())c.getInt(0) else 50
+        }
+        val coachId=db.rawQuery("""SELECT staff_id FROM team_staff WHERE team_id=? AND ends_at IS NULL
+            AND role IN ('HEAD_COACH','COACH') ORDER BY starts_at DESC LIMIT 1""",arrayOf(teamId)).use{c->
+            if(c.moveToFirst())c.getString(0) else null
+        }
+        fun coachValue(key:String):Int {
+            if(coachId==null)return 40
+            return db.rawQuery("SELECT value FROM staff_attributes WHERE staff_id=? AND attribute_key=?",arrayOf(coachId,key)).use{c->
+                if(c.moveToFirst())c.getInt(0).coerceIn(0,100) else 40
+            }
+        }
+        val meta=intArrayOf(
+            philosophyCode[philosophy] ?: 5,chemistry,
+            coachValue("draft_knowledge"),coachValue("meta_knowledge"),
+            coachValue("adaptation"),coachValue("tactical_preparation")
+        )
+        return MatchTeamInput(teamId,teamName,ordered,playerData,skills,meta)
+    }
+
+    private fun overall(player:MatchPlayer)=player.attributes.values.average().toInt()
+    private fun average(attrs:Map<String,Int>,keys:List<String>):Int {
+        val values=keys.mapNotNull{attrs[it]}
+        return if(values.isEmpty())50 else values.average().toInt().coerceIn(1,100)
+    }
+    private fun heroSpecs(heroes:List<MatchHero>):IntArray {
+        val values=mutableListOf<Int>()
+        heroes.forEach { h->values+=listOf(roleCode.getValue(h.role),h.power,h.early,h.late,h.engage,h.pickoff,h.objective) }
+        return values.toIntArray()
+    }
+    private fun rulesVersion(db:SQLiteDatabase,seasonId:String):String =
+        db.rawQuery("""SELECT r.rules_version FROM competition_seasons s
+            JOIN competition_rules r ON r.id=s.rule_snapshot_id WHERE s.id=?""",arrayOf(seasonId))
+            .use{c->if(c.moveToFirst())c.getString(0) else "unversioned"}
+
+    private fun teamSummary(o:JSONObject)=MatchTeamSummary(
+        o.getInt("kills"),o.getInt("deaths"),o.getInt("assists"),o.getInt("gold"),
+        o.getInt("turrets"),o.getInt("turtles"),o.getInt("lords"),o.getInt("baseHealth"),o.getInt("damage")
+    )
+    private fun playerSummaries(a:JSONArray,team:MatchTeamInput,heroes:List<MatchHero>):List<MatchPlayerSummary> {
+        val rows=mutableListOf<MatchPlayerSummary>()
+        for(i in 0 until a.length()) {
+            val p=a.getJSONObject(i)
+            val heroIndex=p.getString("heroId").substringAfterLast('-').toIntOrNull() ?: 0
+            rows+=MatchPlayerSummary(
+                team.players.getOrNull(i)?.name ?: ("Player " + (i+1)),
+                heroes.getOrNull(heroIndex)?.name ?: "Unknown hero",
+                p.getInt("kills"),p.getInt("deaths"),p.getInt("assists"),p.getInt("gold"),p.getInt("damage"),p.getInt("rating")
+            )
+        }
+        return rows
+    }
+    private fun insertTeamStats(db:SQLiteDatabase,gameId:String,teamId:String,side:String,o:JSONObject) {
+        db.insertOrThrow("match_team_stats",null,ContentValues().apply {
+            put("game_id",gameId);put("team_id",teamId);put("side_key",side)
+            put("kills",o.getInt("kills"));put("deaths",o.getInt("deaths"));put("assists",o.getInt("assists"))
+            put("gold",o.getInt("gold"));put("turrets",o.getInt("turrets"));put("turtles",o.getInt("turtles"))
+            put("lords",o.getInt("lords"));put("base_health",o.getInt("baseHealth"));put("damage",o.getInt("damage"))
+        })
+    }
+    private fun insertPlayerStats(db:SQLiteDatabase,gameId:String,team:MatchTeamInput,a:JSONArray,heroes:List<MatchHero>) {
+        for(i in 0 until a.length()) {
+            val p=a.getJSONObject(i)
+            val heroIndex=p.getString("heroId").substringAfterLast('-').toIntOrNull() ?: 0
+            val player=team.players.getOrNull(i) ?: continue
+            val hero=heroes.getOrNull(heroIndex) ?: continue
+            db.insertOrThrow("match_player_stats",null,ContentValues().apply {
+                put("game_id",gameId);put("player_id",player.id);put("team_id",team.id);put("hero_id",hero.id)
+                put("kills",p.getInt("kills"));put("deaths",p.getInt("deaths"));put("assists",p.getInt("assists"))
+                put("gold",p.getInt("gold"));put("damage",p.getInt("damage"));put("rating",p.getInt("rating"))
+            })
+        }
+    }
+    private fun insertDraft(db:SQLiteDatabase,gameId:String,a:JSONArray,homeId:String,awayId:String,heroes:List<MatchHero>) {
+        for(i in 0 until a.length()) {
+            val action=a.getJSONObject(i)
+            val heroIndex=action.getString("heroId").substringAfterLast('-').toIntOrNull() ?: 0
+            val hero=heroes.getOrNull(heroIndex) ?: continue
+            val team=if(action.getString("teamId")=="HOME")homeId else awayId
+            db.insertOrThrow("match_draft_actions",null,ContentValues().apply {
+                put("id","draft:"+UUID.randomUUID());put("game_id",gameId);put("action_order",i+1)
+                put("team_id",team);put("action_type",action.getString("action"));put("hero_id",hero.id)
+            })
+        }
+    }
+    private fun insertEvents(db:SQLiteDatabase,gameId:String,a:JSONArray) {
+        for(i in 0 until a.length()) {
+            val event=a.getJSONObject(i)
+            db.insertOrThrow("match_events",null,ContentValues().apply {
+                put("id","match-event:"+UUID.randomUUID());put("game_id",gameId);put("event_order",i+1)
+                put("minute",event.getInt("minute"));put("lane_key",event.getString("lane"))
+                put("event_type",event.getString("kind"));put("description",event.getString("description"))
+            })
+        }
+    }
+    private fun recordFixtureResult(
+        db:SQLiteDatabase,fixtureId:String,homeId:String,awayId:String,seasonId:String,bestOf:Int,
+        homeWins:Int,awayWins:Int,isDraw:Boolean,seriesId:String,now:Long
+    ) {
+        val target=if(bestOf==2)1 else bestOf/2+1
+        require(homeWins in 0..bestOf && awayWins in 0..bestOf) { "Skor seri tidak valid." }
+        require(if(bestOf==2) homeWins+awayWins==2 else maxOf(homeWins,awayWins)==target) { "Simulasi belum mencapai hasil akhir BO" + bestOf + "." }
+        require(isDraw==(bestOf==2 && homeWins==awayWins)) { "Status draw tidak konsisten dengan format." }
+        val winner=if(isDraw)null else if(homeWins>awayWins)homeId else awayId
+        db.insertWithOnConflict("fixture_results",null,ContentValues().apply {
+            put("fixture_id",fixtureId);put("home_games",homeWins);put("away_games",awayWins)
+            if(winner!=null)put("winner_team_id",winner)
+            put("result_status",if(isDraw)"DRAW" else "FINAL")
+            put("recorded_at",now);put("notes","Simulated by " + seriesId + "; deterministic replay available.")
+        },SQLiteDatabase.CONFLICT_REPLACE)
+        db.execSQL("UPDATE fixtures SET status='COMPLETED' WHERE id=?",arrayOf(fixtureId))
+        db.execSQL("UPDATE calendar_events SET status='COMPLETED' WHERE fixture_id=?",arrayOf(fixtureId))
+        val format=db.rawQuery("SELECT format_key FROM competition_format_profiles WHERE competition_id=(SELECT competition_id FROM competition_seasons WHERE id=?)",arrayOf(seasonId))
+            .use{c->if(c.moveToFirst())c.getString(0) else ""}
+        if(format.startsWith("SWISS")) {
+            listOf(homeId,awayId).forEach { teamId->
+                val wins=db.rawQuery("""SELECT COUNT(*) FROM fixtures f JOIN stages st ON st.id=f.stage_id
+                    JOIN fixture_results r ON r.fixture_id=f.id WHERE st.season_id=? AND r.winner_team_id=?""",arrayOf(seasonId,teamId))
+                    .use{c->c.moveToFirst();c.getInt(0)}
+                val losses=db.rawQuery("""SELECT COUNT(*) FROM fixtures f JOIN stages st ON st.id=f.stage_id
+                    JOIN fixture_results r ON r.fixture_id=f.id WHERE st.season_id=? AND r.winner_team_id IS NOT NULL
+                    AND ((f.home_team_id=? AND r.winner_team_id<>?) OR (f.away_team_id=? AND r.winner_team_id<>?))""",
+                    arrayOf(seasonId,teamId,teamId,teamId,teamId)).use{c->c.moveToFirst();c.getInt(0)}
+                if(wins>=3)db.execSQL("UPDATE competition_entries SET entry_status='QUALIFIED' WHERE season_id=? AND team_id=?",arrayOf(seasonId,teamId))
+                else if(losses>=3)db.execSQL("UPDATE competition_entries SET entry_status='ELIMINATED' WHERE season_id=? AND team_id=?",arrayOf(seasonId,teamId))
+            }
+        }
+    }
+}

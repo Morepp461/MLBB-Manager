@@ -21,6 +21,14 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
     private fun q(db:SQLiteDatabase,sql:String,args:Array<String> = emptyArray(),fallback:String?=null):String? =
         db.rawQuery(sql,args).use { c -> if(c.moveToFirst()) c.getString(0) else fallback }
 
+    fun countries():List<Pair<String,String>> {
+        val rows=mutableListOf<Pair<String,String>>()
+        readableDatabase.rawQuery("SELECT id,name FROM countries ORDER BY name",null).use { c ->
+            while(c.moveToNext()) rows+=c.getString(0) to c.getString(1)
+        }
+        return rows
+    }
+
     fun seasons():List<Stage5Season> {
         val rows=mutableListOf<Stage5Season>()
         readableDatabase.rawQuery("""SELECT s.id,c.id,c.name,s.season_label,s.starts_at,s.ends_at,

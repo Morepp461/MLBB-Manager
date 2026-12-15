@@ -261,7 +261,10 @@ pub fn run_ai_draft(
         for _ in 0..3 {
             let target = heroes
                 .iter()
-                .filter(|candidate| !banned.contains(&candidate.id))
+                .filter(|candidate| {
+                    !banned.contains(&candidate.id)
+                        && heroes.iter().filter(|hero| hero.role == candidate.role && !banned.contains(&hero.id)).count() > 2
+                })
                 .max_by_key(|candidate| {
                     let comfort = opponent
                         .players
@@ -310,12 +313,13 @@ pub fn run_ai_draft(
         });
     }
     let draft_score = |team: &TeamInput, picks: &[String]| -> i32 {
-        let proficiency = team
-            .players
-            .iter()
-            .zip(picks.iter())
-            .map(|(p, h)| hero_proficiency(p, h))
-            .sum::<i32>();
+        let roles = [Role::Jungle, Role::Mid, Role::Gold, Role::Roam, Role::Exp];
+        let proficiency = team.players.iter().map(|player| {
+            roles.iter().position(|role| *role == player.role)
+                .and_then(|index| picks.get(index))
+                .map(|hero_id| hero_proficiency(player, hero_id))
+                .unwrap_or(0)
+        }).sum::<i32>();
         team_power(team) + proficiency / 10 + i32::from(team.coach.preparation) / 5
     };
     Ok(DraftResult {
@@ -385,19 +389,16 @@ pub fn simulate_game(
     let mut ap = player_stats(away, &draft.away_picks);
     let mut events = Vec::new();
     let mut lane_pressure = [0i32; 3];
-    let mut minute = 0u16;
     let home_power = team_power(home) + draft.home_score / 5;
     let away_power = team_power(away) + draft.away_score / 5;
     let mut home_base = 100i32;
     let mut away_base = 100i32;
     let mut home_towers = 3u8;
     let mut away_towers = 3u8;
-    let mut home_turtle = 0u8;
-    let mut away_turtle = 0u8;
     let mut home_lord = 0u8;
     let mut away_lord = 0u8;
     for tick in 1..=40 {
-        minute = tick * 1;
+        let minute = tick;
         let phase_late = tick >= 25;
         let home_style = match home.philosophy {
             Philosophy::EarlyAggression => 7,
@@ -495,10 +496,8 @@ pub fn simulate_game(
         if tick % 6 == 0 {
             let home_obj = home_power + rng.range(31) as i32 - 15 >= away_power;
             if home_obj {
-                home_turtle += 1;
                 home_stats.turtles += 1;
             } else {
-                away_turtle += 1;
                 away_stats.turtles += 1;
             }
             record_event(
@@ -569,6 +568,23 @@ pub fn simulate_game(
             }
         }
     }
+    let home_player_gold = hp.iter().map(|player| player.gold).sum::<u32>();
+    let away_player_gold = ap.iter().map(|player| player.gold).sum::<u32>();
+    let home_gold_share = home_stats.gold.saturating_sub(home_player_gold) / 5;
+    let away_gold_share = away_stats.gold.saturating_sub(away_player_gold) / 5;
+    for player in &mut hp {
+        player.gold += home_gold_share;
+        player.damage = player.damage.max(1);
+    }
+    for player in &mut ap {
+        player.gold += away_gold_share;
+        player.damage = player.damage.max(1);
+    }
+    home_stats.gold = hp.iter().map(|player| player.gold).sum();
+    away_stats.gold = ap.iter().map(|player| player.gold).sum();
+    home_stats.damage = hp.iter().map(|player| player.damage).sum();
+    away_stats.damage = ap.iter().map(|player| player.damage).sum();
+
     let home_score = home_stats.kills as i32 * 3
         + home_stats.turrets as i32 * 5
         + home_stats.turtles as i32 * 4

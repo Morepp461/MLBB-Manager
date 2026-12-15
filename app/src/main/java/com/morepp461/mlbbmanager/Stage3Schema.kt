@@ -111,7 +111,8 @@ internal object Stage3Schema {
                 FOREIGN KEY(academy_team_id) REFERENCES teams(id),
                 FOREIGN KEY(owner_id) REFERENCES owners(id)
             )""",
-            "CREATE INDEX IF NOT EXISTS idx_career_context_org ON career_context(current_organization_id,employment_status)",\n            "CREATE INDEX IF NOT EXISTS idx_career_boards_career ON career_organization_boards(career_id,organization_id)",
+            "CREATE INDEX IF NOT EXISTS idx_career_context_org ON career_context(current_organization_id,employment_status)",
+            "CREATE INDEX IF NOT EXISTS idx_career_boards_career ON career_organization_boards(career_id,organization_id)",
             "CREATE INDEX IF NOT EXISTS idx_board_target_career ON organization_board_targets(career_id,season_number,status)",
             "CREATE INDEX IF NOT EXISTS idx_official_slots_competition ON official_competition_slots(competition_id,is_active)"
         )

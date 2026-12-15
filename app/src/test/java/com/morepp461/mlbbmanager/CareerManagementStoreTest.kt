@@ -57,7 +57,7 @@ class CareerManagementStoreTest {
         db.execSQL("INSERT INTO competition_seasons(id,competition_id,season_label,rule_snapshot_id) VALUES('season:test','comp:test','2026','rule:test')")
         val home=store.startCareer(CareerStartOptions(
             managerName="GM Test",birthDate=null,countryId="ID",background="EXPERIENCED_MANAGER",difficulty="Medium",
-            mode="CREATE_ORGANIZATION",organizationName="Test Org",competitionId="comp:test",slotId="slot:test",
+            mode="CREATE_ORGANIZATION",organizationName="Test Org",organizationLogoUri="content://test.provider/logo",competitionId="comp:test",slotId="slot:test",
             ownerName="Test Owner",ownerPersonality="AMBITIOUS",initialCapitalUsd=500000,boardTargetType="TOP_HALF",boardTargetValue="Top half",
             initialSalaryUsd=100000,initialContractSeasons=2,initialSigningBonusUsd=5000,
             initialPerformanceBonusUsd=10000,initialDismissalCompensationUsd=25000,
@@ -68,6 +68,7 @@ class CareerManagementStoreTest {
         assertEquals("Top half",home.target)
         assertEquals("AMBITIOUS",db.rawQuery("SELECT personality_key FROM owner_profiles",null).use { it.moveToFirst(); it.getString(0) })
         assertEquals(500000L,db.rawQuery("SELECT initial_capital_usd FROM organization_startup_profiles",null).use { it.moveToFirst(); it.getLong(0) })
+        assertEquals("content://test.provider/logo",db.rawQuery("SELECT logo_uri FROM organization_branding",null).use { it.moveToFirst(); it.getString(0) })
         assertEquals(1,db.rawQuery("SELECT id FROM manager_contracts WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).count)
         assertEquals(25000L,db.rawQuery("SELECT dismissal_compensation_usd FROM manager_contract_terms WHERE signing_bonus_usd=5000",null).use { it.moveToFirst(); it.getLong(0) })
         assertEquals(1,db.rawQuery("SELECT id FROM career_organization_boards WHERE career_id=?",arrayOf(home.careerId.toString())).count)

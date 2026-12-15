@@ -16,18 +16,18 @@ fun PlayerManagementScreen(home:CareerHome,store:PlayerManagementStore) {
  val scope=rememberCoroutineScope()
  var teams by remember{mutableStateOf(emptyList<SquadTeam>())};var team by remember{mutableStateOf<SquadTeam?>(null)}
  var players by remember{mutableStateOf(emptyList<SquadPlayer>())};var free by remember{mutableStateOf(emptyList<SquadPlayer>())}
- var staff by remember{mutableStateOf(emptyList<SquadStaff>())};var reports by remember{mutableStateOf(emptyList<String>())};var market by remember{mutableStateOf(emptyList<SquadPlayer>())};var loans by remember{mutableStateOf(emptyList<SquadLoan>())}
+ var staff by remember{mutableStateOf(emptyList<SquadStaff>())};var reports by remember{mutableStateOf(emptyList<String>())};var market by remember{mutableStateOf(emptyList<SquadPlayer>())};var loans by remember{mutableStateOf(emptyList<SquadLoan>())};var starters by remember{mutableStateOf(emptyMap<String,String>())};var substitutes by remember{mutableStateOf(emptyMap<String,String>())}
  var tab by remember{mutableStateOf("ROSTER")};var error by remember{mutableStateOf<String?>(null)};var note by remember{mutableStateOf<String?>(null)}
  var create by remember{mutableStateOf(false)};var hire by remember{mutableStateOf(false)};var scrim by remember{mutableStateOf(false)}
  var name by remember{mutableStateOf("")};var dob by remember{mutableStateOf("2005-01-01")};var role by remember{mutableStateOf("mid")};var country by remember{mutableStateOf("ID")}
  var salary by remember{mutableStateOf("1000")};var duration by remember{mutableStateOf("2")};var transferFee by remember{mutableStateOf("0")};var loanFee by remember{mutableStateOf("0")};var wageShare by remember{mutableStateOf("50")};var loanDuration by remember{mutableStateOf("1")};var staffName by remember{mutableStateOf("")};var staffRole by remember{mutableStateOf("HEAD_COACH")};var opponent by remember{mutableStateOf("")}
- fun refresh(){scope.launch{runCatching{withContext(Dispatchers.IO){val t=store.teams(home.careerId);val chosen=t.firstOrNull{it.id==team?.id}?:t.firstOrNull();SquadScreenData(t,chosen,chosen?.let{store.roster(it.id)}?:emptyList(),store.availablePlayers(),store.staff(home.careerId),store.reports(home.careerId),store.externalPlayers(home.careerId),store.activeLoans(home.careerId))}}.onSuccess{v->teams=v.teams;team=v.selected;players=v.roster;free=v.freeAgents;staff=v.staff;reports=v.reports;market=v.market;loans=v.loans}.onFailure{error=it.message}}}
+ fun refresh(){scope.launch{runCatching{withContext(Dispatchers.IO){val t=store.teams(home.careerId);val chosen=t.firstOrNull{it.id==team?.id}?:t.firstOrNull();SquadScreenData(t,chosen,chosen?.let{store.roster(it.id)}?:emptyList(),store.availablePlayers(),store.staff(home.careerId),store.reports(home.careerId),store.externalPlayers(home.careerId),store.activeLoans(home.careerId),chosen?.let{store.lineup(it.id)}?:emptyList())}}.onSuccess{v->teams=v.teams;team=v.selected;players=v.roster;free=v.freeAgents;staff=v.staff;reports=v.reports;market=v.market;loans=v.loans;starters=v.lineup.filter{it.type=="STARTER"}.associate{it.role to it.playerId};substitutes=v.lineup.filter{it.type=="SUBSTITUTE"}.associate{it.role to it.playerId}}.onFailure{error=it.message}}}
  LaunchedEffect(home.careerId){refresh()}
  Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
   Text("PLAYER & SQUAD MANAGEMENT",color=Color(0xFFE34B4B),fontSize=12.sp,fontWeight=FontWeight.Bold)
   Text(home.organizationName?: "No active organization",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold)
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){teams.forEach{FilterChip(selected=team?.id==it.id,onClick={team=it;refresh()},label={Text(it.type+" "+it.count+"/10")})}}
-  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("ROSTER","FREE AGENTS","STAFF","DEVELOPMENT","SCOUTING","TRANSFER MARKET","SCRIMS").forEach{FilterChip(selected=tab==it,onClick={tab=it},label={Text(it,fontSize=9.sp)})}}
+  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("ROSTER","LINEUP","FREE AGENTS","STAFF","DEVELOPMENT","SCOUTING","TRANSFER MARKET","SCRIMS").forEach{FilterChip(selected=tab==it,onClick={tab=it},label={Text(it,fontSize=9.sp)})}}
   error?.let{Text(it,color=Color.Red)};note?.let{Text(it,color=Color(0xFF8ED6A7))}
   when(tab){
    "ROSTER"->{
@@ -41,6 +41,15 @@ fun PlayerManagementScreen(home:CareerHome,store:PlayerManagementStore) {
      if(team?.type=="ACADEMY")TextButton(onClick={scope.launch{val first=teams.firstOrNull{it.type=="FIRST"};runCatching{withContext(Dispatchers.IO){require(first!=null){"First team not found."};store.promote(home.careerId,p.id,first.id)}}.onSuccess{note="Player promoted.";refresh()}.onFailure{error=it.message}}}){Text("PROMOTE")}
     }}}
     if(players.isEmpty())Text("Roster masih kosong. Buat pemain atau rekrut pemain bebas.",color=Color.LightGray)
+   }
+
+   "LINEUP"->{
+    Text("STARTING FIVE",color=Color(0xFFE34B4B),fontWeight=FontWeight.Bold)
+    listOf("exp","jungle","mid","gold","roam").forEach{slot->LineupPicker(slot.uppercase(),players,starters[slot],{id->starters=starters+ (slot to id)})}
+    Text("SUBSTITUTES (OPTIONAL)",color=Color(0xFFE34B4B),fontWeight=FontWeight.Bold)
+    listOf("exp","jungle","mid","gold","roam").forEach{slot->LineupPicker(slot.uppercase()+" SUB",players,substitutes[slot],{id->substitutes=if(id==null)substitutes-slot else substitutes+(slot to id)})}
+    Button(enabled=starters.size==5,onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.saveLineup(home.careerId,team!!.id,starters,substitutes)}}.onSuccess{note="Starting five and substitutes saved.";refresh()}.onFailure{error=it.message}}}){Text("SAVE LINEUP")}
+    Text("Pemain harus terdaftar di roster dan memiliki role utama/sekunder yang sesuai.",color=Color.LightGray,fontSize=10.sp)
    }
    "FREE AGENTS"->{
     Button(onClick={create=true}){Text("CREATE PLAYER")}
@@ -79,4 +88,21 @@ fun PlayerManagementScreen(home:CareerHome,store:PlayerManagementStore) {
  if(create)AlertDialog(onDismissRequest={create=false},title={Text("Create original player")},text={Column{OutlinedTextField(name,{name=it},label={Text("Name")});OutlinedTextField(dob,{dob=it},label={Text("Birth date YYYY-MM-DD")});OutlinedTextField(role,{role=it},label={Text("Role id: exp/jungle/mid/gold/roam")});OutlinedTextField(country,{country=it},label={Text("Country code")})}},confirmButton={TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){val id=store.createPlayer(name,dob,country,role);store.signPlayer(home.careerId,team!!.id,id,salary.toLongOrNull()?:0,duration.toIntOrNull()?:1)}}.onSuccess{create=false;name="";note="Player created and signed.";refresh()}.onFailure{error=it.message}}}){Text("CREATE & SIGN")}},dismissButton={TextButton(onClick={create=false}){Text("CANCEL")}})
  if(hire)AlertDialog(onDismissRequest={hire=false},title={Text("Hire staff")},text={Column{OutlinedTextField(staffName,{staffName=it},label={Text("Name")});OutlinedTextField(staffRole,{staffRole=it},label={Text("HEAD_COACH / ASSISTANT_COACH / ANALYST / SCOUT / PERFORMANCE_COACH / TEAM_MANAGER")})}},confirmButton={TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.hireStaff(home.careerId,staffName,staffRole,team!!.id)}}.onSuccess{hire=false;staffName="";note="Staff hired.";refresh()}.onFailure{error=it.message}}}){Text("HIRE")}},dismissButton={TextButton(onClick={hire=false}){Text("CANCEL")}})
  if(scrim)AlertDialog(onDismissRequest={scrim=false},title={Text("Schedule scrim")},text={OutlinedTextField(opponent,{opponent=it},label={Text("Opponent")})},confirmButton={TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.scrim(home.careerId,team!!.id,opponent,5)}}.onSuccess{scrim=false;opponent="";note="Scrim scheduled.";refresh()}.onFailure{error=it.message}}}){Text("SCHEDULE")}},dismissButton={TextButton(onClick={scrim=false}){Text("CANCEL")}})
+}
+
+@Composable
+private fun LineupPicker(label:String,players:List<SquadPlayer>,selectedId:String?,onSelected:(String?)->Unit) {
+ var expanded by remember(label){mutableStateOf(false)}
+ val selected=players.firstOrNull{it.id==selectedId}
+ Box(Modifier.fillMaxWidth()){
+  OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()){
+   Text(label+" • "+(selected?.name?: "Select player"),modifier=Modifier.weight(1f))
+  }
+  DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){
+   players.forEach{player->
+    DropdownMenuItem(text={Text(player.name+" • "+player.role)},onClick={onSelected(player.id);expanded=false})
+   }
+   if(selectedId!=null)DropdownMenuItem(text={Text("Clear selection")},onClick={onSelected(null);expanded=false})
+  }
+ }
 }

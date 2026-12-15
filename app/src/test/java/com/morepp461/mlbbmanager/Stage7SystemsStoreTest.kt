@@ -71,9 +71,9 @@ class Stage7SystemsStoreTest {
         val (_, orgId) = createCareer(context)
         val store = Stage7SystemsStore(context)
         val now = System.currentTimeMillis()
-        val debtId = store.createDebt(orgId, "Test lender", 100_000, 500, 10_000, now, now + 86_400_000)
-        assertEquals(60_000L, store.payDebt(debtId, 40_000))
-        assertThrows(IllegalArgumentException::class.java) { store.payDebt(debtId, 70_000) }
+        val debtId = store.createDebt(careerId, orgId, "Test lender", 100_000, 500, 10_000, now, now + 86_400_000)
+        assertEquals(60_000L, store.payDebt(careerId, debtId, 40_000))
+        assertThrows(IllegalArgumentException::class.java) { store.payDebt(careerId, debtId, 70_000) }
         store.close()
     }
 }

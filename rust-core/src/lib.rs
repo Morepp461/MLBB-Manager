@@ -134,7 +134,6 @@ mod tests {
     }
 }
 
-
 fn read_ints(env: &mut JNIEnv<'_>, array: &JIntArray<'_>) -> Option<Vec<i32>> {
     let len = env.get_array_length(array).ok()? as usize;
     let mut values = vec![0; len];
@@ -227,8 +226,15 @@ fn json_quote(value: &str) -> String {
 fn team_stats_json(stats: &match_engine::TeamStats) -> String {
     format!(
         r#"{{"kills":{},"deaths":{},"assists":{},"gold":{},"turrets":{},"turtles":{},"lords":{},"baseHealth":{},"damage":{}}}"#,
-        stats.kills, stats.deaths, stats.assists, stats.gold, stats.turrets,
-        stats.turtles, stats.lords, stats.base_health, stats.damage
+        stats.kills,
+        stats.deaths,
+        stats.assists,
+        stats.gold,
+        stats.turrets,
+        stats.turtles,
+        stats.lords,
+        stats.base_health,
+        stats.damage
     )
 }
 
@@ -242,19 +248,45 @@ fn players_json(players: &[match_engine::PlayerStats]) -> String {
 }
 
 fn game_json(game: &match_engine::GameResult) -> String {
-    let actions = game.draft.actions.iter().map(|a| format!(
-        r#"{{"teamId":{},"action":{},"heroId":{}}}"#,
-        json_quote(&a.team_id), json_quote(&a.action), json_quote(&a.hero_id)
-    )).collect::<Vec<_>>().join(",");
-    let events = game.events.iter().map(|e| format!(
-        r#"{{"minute":{},"lane":{},"kind":{},"description":{}}}"#,
-        e.minute, json_quote(&e.lane), json_quote(&e.kind), json_quote(&e.description)
-    )).collect::<Vec<_>>().join(",");
+    let actions = game
+        .draft
+        .actions
+        .iter()
+        .map(|a| {
+            format!(
+                r#"{{"teamId":{},"action":{},"heroId":{}}}"#,
+                json_quote(&a.team_id),
+                json_quote(&a.action),
+                json_quote(&a.hero_id)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    let events = game
+        .events
+        .iter()
+        .map(|e| {
+            format!(
+                r#"{{"minute":{},"lane":{},"kind":{},"description":{}}}"#,
+                e.minute,
+                json_quote(&e.lane),
+                json_quote(&e.kind),
+                json_quote(&e.description)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
     format!(
         r#"{{"winnerId":{},"durationMinutes":{},"seed":{},"home":{},"away":{},"homePlayers":{},"awayPlayers":{},"draft":[{}],"events":[{}]}}"#,
-        json_quote(&game.winner_id), game.duration_minutes, game.seed,
-        team_stats_json(&game.home), team_stats_json(&game.away),
-        players_json(&game.home_players), players_json(&game.away_players), actions, events
+        json_quote(&game.winner_id),
+        game.duration_minutes,
+        game.seed,
+        team_stats_json(&game.home),
+        team_stats_json(&game.away),
+        players_json(&game.home_players),
+        players_json(&game.away_players),
+        actions,
+        events
     )
 }
 
@@ -288,13 +320,34 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_simulateSerie
         Ok(value) => value.into(),
         Err(_) => return fail(&mut env, "Invalid away team name"),
     };
-    let hp = match read_ints(&mut env, &home_players) { Some(v) => v, None => return fail(&mut env, "Invalid home lineup") };
-    let ap = match read_ints(&mut env, &away_players) { Some(v) => v, None => return fail(&mut env, "Invalid away lineup") };
-    let hs = match read_ints(&mut env, &home_skills) { Some(v) => v, None => return fail(&mut env, "Invalid home hero proficiency") };
-    let as_ = match read_ints(&mut env, &away_skills) { Some(v) => v, None => return fail(&mut env, "Invalid away hero proficiency") };
-    let specs = match read_ints(&mut env, &hero_specs) { Some(v) => v, None => return fail(&mut env, "Invalid hero catalog") };
-    let hm = match read_ints(&mut env, &home_meta) { Some(v) => v, None => return fail(&mut env, "Invalid home tactics") };
-    let am = match read_ints(&mut env, &away_meta) { Some(v) => v, None => return fail(&mut env, "Invalid away tactics") };
+    let hp = match read_ints(&mut env, &home_players) {
+        Some(v) => v,
+        None => return fail(&mut env, "Invalid home lineup"),
+    };
+    let ap = match read_ints(&mut env, &away_players) {
+        Some(v) => v,
+        None => return fail(&mut env, "Invalid away lineup"),
+    };
+    let hs = match read_ints(&mut env, &home_skills) {
+        Some(v) => v,
+        None => return fail(&mut env, "Invalid home hero proficiency"),
+    };
+    let as_ = match read_ints(&mut env, &away_skills) {
+        Some(v) => v,
+        None => return fail(&mut env, "Invalid away hero proficiency"),
+    };
+    let specs = match read_ints(&mut env, &hero_specs) {
+        Some(v) => v,
+        None => return fail(&mut env, "Invalid hero catalog"),
+    };
+    let hm = match read_ints(&mut env, &home_meta) {
+        Some(v) => v,
+        None => return fail(&mut env, "Invalid home tactics"),
+    };
+    let am = match read_ints(&mut env, &away_meta) {
+        Some(v) => v,
+        None => return fail(&mut env, "Invalid away tactics"),
+    };
     if specs.is_empty() || specs.len() % 7 != 0 {
         return fail(&mut env, "Hero catalog is empty or malformed");
     }
@@ -333,16 +386,36 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_simulateSerie
         _ => match_engine::SpeedMode::X1,
     };
     let result = match match_engine::simulate_series(
-        &home, &away, &heroes, seed as u64, best_of.clamp(1, 9) as u8, speed
+        &home,
+        &away,
+        &heroes,
+        seed as u64,
+        best_of.clamp(1, 9) as u8,
+        speed,
     ) {
         Ok(value) => value,
-        Err(_) => return fail(&mut env, "Match simulation rejected invalid lineups, format or hero pool"),
+        Err(_) => {
+            return fail(
+                &mut env,
+                "Match simulation rejected invalid lineups, format or hero pool",
+            )
+        }
     };
-    let games = result.games.iter().map(game_json).collect::<Vec<_>>().join(",");
+    let games = result
+        .games
+        .iter()
+        .map(game_json)
+        .collect::<Vec<_>>()
+        .join(",");
     let json = format!(
         r#"{{"winnerId":{},"homeWins":{},"awayWins":{},"engineVersion":{},"games":[{}]}}"#,
-        json_quote(&result.winner_id), result.home_wins, result.away_wins,
-        json_quote(&result.engine_version), games
+        json_quote(&result.winner_id),
+        result.home_wins,
+        result.away_wins,
+        json_quote(&result.engine_version),
+        games
     );
-    env.new_string(json).map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut())
+    env.new_string(json)
+        .map(|value| value.into_raw())
+        .unwrap_or(std::ptr::null_mut())
 }

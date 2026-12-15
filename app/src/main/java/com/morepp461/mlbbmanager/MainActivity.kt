@@ -225,20 +225,19 @@ private fun CreateCareerScreen(
             }
             "UNEMPLOYED" -> Text("Mulai tanpa pekerjaan. Kalender dan dunia akan tetap berjalan ketika sistem simulasi tersedia. GM dapat melamar lowongan organisasi.",color=Muted,fontSize=12.sp)
         }
-        Button(
-            onClick={
-                val selectedCountry=country.takeIf{it.isNotBlank()}
-                onCreate(CareerStartOptions(
-                    managerName=manager,birthDate=birthDate.takeIf{it.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))},
-                    countryId=selectedCountry,background=background,difficulty=difficulty,mode=mode,
-                    organizationId=organization,organizationName=orgName,competitionId=competition,slotId=slot,
-                    ownerName=owner,boardTargetType=target,boardTargetValue=target.replace('_',' ').lowercase().replaceFirstChar{it.uppercase()}
-                ))
-            },
-            enabled=manager.isNotBlank() && (mode!="TAKE_JOB" || organization!=null) &&
-                (mode!="CREATE_ORGANIZATION" || (orgName.length>=2 && owner.isNotBlank() && competition!=null && slot!=null)),
-            colors=ButtonDefaults.buttonColors(containerColor=Accent)
-        ) { Text("CREATE CAREER",color=White) }
+        if(mode!="CREATE_ORGANIZATION") {
+            Button(
+                onClick={
+                    onCreate(CareerStartOptions(
+                        managerName=manager,birthDate=birthDate.takeIf{it.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))},
+                        countryId=country.takeIf{it.isNotBlank()},background=background,difficulty=difficulty,mode=mode,
+                        organizationId=organization
+                    ))
+                },
+                enabled=manager.isNotBlank() && (mode!="TAKE_JOB" || organization!=null),
+                colors=ButtonDefaults.buttonColors(containerColor=Accent)
+            ) { Text("CREATE CAREER",color=White) }
+        }
     }
 }
 
@@ -270,7 +269,10 @@ private fun OrganizationOverview(home: CareerHome,onRefresh:()->Unit) {
         Text("Owner: ${home.ownerName ?: "Not recorded"}",color=Muted,fontSize=13.sp)
         Text(if(home.employmentStatus=="EMPLOYED") "GM appointment: Active" else "GM appointment: Inactive",color=Muted,fontSize=12.sp)
         Text("Organization identity, ownership history, first team and academy team are persisted locally.",color=Muted,fontSize=12.sp)
-        Text("Roster, staff assignments, and team operations belong to Stage 4.",color=Color(0xFFE7B96B),fontSize=11.sp)
+        Text("Roster plan: first team ${home.firstTeamRosterTarget ?: 6}, academy ${home.academyRosterTarget ?: 6}.",color=Muted,fontSize=11.sp)
+        Text("First-team staff plan: ${home.firstTeamStaffPlan ?: "Pending Stage 4"}",color=Muted,fontSize=11.sp)
+        Text("Academy staff plan: ${home.academyStaffPlan ?: "Pending Stage 4"}",color=Muted,fontSize=11.sp)
+        Text("Roster entries and staff appointments are implemented in Stage 4.",color=Color(0xFFE7B96B),fontSize=11.sp)
         TextButton(onClick=onRefresh){Text("REFRESH",color=White)}
     }
 }

@@ -114,25 +114,7 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_scrimChemistr
     crate::domain::scrim_chemistry_delta(result_code.clamp(0, 2) as u8) as jint
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn same_seed_is_reproducible() {
-        assert_eq!(simulate_match(75, 70, 12345), simulate_match(75, 70, 12345));
-    }
-    #[test]
-    fn strengths_are_bounded() {
-        let _ = simulate_match(255, 0, 1);
-        let _ = simulate_match(0, 255, 1);
-    }
-    #[test]
-    fn equal_strengths_can_produce_both_outcomes() {
-        let outcomes: Vec<bool> = (0..100).map(|seed| simulate_match(50, 50, seed)).collect();
-        assert!(outcomes.iter().any(|v| *v));
-        assert!(outcomes.iter().any(|v| !*v));
-    }
-}
+
 
 fn read_ints(env: &mut JNIEnv<'_>, array: &JIntArray<'_>) -> Option<Vec<i32>> {
     let len = env.get_array_length(array).ok()? as usize;
@@ -418,4 +400,24 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_simulateSerie
     env.new_string(json)
         .map(|value| value.into_raw())
         .unwrap_or(std::ptr::null_mut())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn same_seed_is_reproducible() {
+        assert_eq!(simulate_match(75, 70, 12345), simulate_match(75, 70, 12345));
+    }
+    #[test]
+    fn strengths_are_bounded() {
+        let _ = simulate_match(255, 0, 1);
+        let _ = simulate_match(0, 255, 1);
+    }
+    #[test]
+    fn equal_strengths_can_produce_both_outcomes() {
+        let outcomes: Vec<bool> = (0..100).map(|seed| simulate_match(50, 50, seed)).collect();
+        assert!(outcomes.iter().any(|v| *v));
+        assert!(outcomes.iter().any(|v| !*v));
+    }
 }

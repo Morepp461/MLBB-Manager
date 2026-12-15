@@ -331,52 +331,43 @@ QA runtime pada perangkat Android fisik belum diklaim selesai; tetap menjadi rel
 
 ## Checkpoint final — Tahap 5: Kompetisi, kalender dan tim nasional
 
-- **Status:** SELESAI
+- **Status:** SELESAI pada baseline `main`; audit lanjutan menambahkan regression test khusus migrasi v10 → v11.
 - **Tanggal selesai:** 2026-12-15
-- **Branch:** `feat/stage5-competitions-calendar-national-teams`
-- **Implementation commit SHA:** `87154f3e76e6d404abc8134fe0af1fe773c5e8a5`
-- **Pull request:** [PR #13](https://github.com/Morepp461/MLBB-Manager/pull/13)
-- **CI:** [GitHub Actions run 49567322312](https://github.com/Morepp461/MLBB-Manager/actions/runs/49567322312) — SUCCESS (Rust and Android jobs).
-- **Debug APK artifact:** [mlbb-manager-debug-apk, artifact 16894836068](https://github.com/Morepp461/MLBB-Manager/actions/runs/49567322312/artifacts/16894836068).
-- **Database version:** v11; additive/idempotent migration from v10, with migration history and prior career/save data preserved.
+- **Branch implementasi:** `feat/stage5-competitions-calendar-national-teams`
+- **Implementation commit SHA:** `c734fe67268674f536b3a5cdeac507c86da66796` (implementasi dan test domain Stage 5 terakhir).
+- **Checkpoint commit SHA:** `f7e84045dd37bd7b87da9eeeb1e2c5b18e0cfbf4`.
+- **Pull request:** [PR #13](https://github.com/Morepp461/MLBB-Manager/pull/13), merged.
+- **Merge commit SHA:** `22a85f77d0510e6a2874cb1d482689c69fce1fbc`.
+- **Pre-merge CI:** [Run #49567322312](https://github.com/Morepp461/MLBB-Manager/actions/runs/49567322312) — SUCCESS pada SHA `87154f3e76e6d404abc8134fe0af1fe773c5e8a5`.
+- **Post-merge CI:** [Run #49568931740](https://github.com/Morepp461/MLBB-Manager/actions/runs/49568931740) — Rust dan Android build/package checks SUCCESS pada merge commit.
+- **Debug APK artifact:** [artifact 16894836068](https://github.com/Morepp461/MLBB-Manager/actions/runs/49567322312/artifacts/16894836068).
+- **Database version:** v11; migrasi aditif dari v10.
 
 ### Hasil implementasi
+- Snapshot format kompetisi resmi berversi dengan provenance dan SHA-256; format yang belum lengkap/tidak terverifikasi tetap fail-closed.
+- Registrasi season dan slot, eligibility, registration windows, dual-registration yang mensyaratkan kedua kompetisi mengizinkan.
+- Round-robin/group scheduling, standings, pencatatan hasil, Swiss progression/qualification, playoff bracket upper/lower, dan conditional Grand Final Reset.
+- Kalender global untuk season, fixture, playoff, national events, registration windows, dan transfer windows.
+- Tim nasional dengan eligibility kewarganegaraan, call-up/acceptance, tawaran/appointment pelatih, serta penugasan staf.
+- Kompetisi nasional dengan round-robin, group knockout, single elimination, double elimination, hasil, standings dan bracket progression.
+- Competition Hub terintegrasi ke navigasi aplikasi.
+- Kompetisi komunitas/semi-pro dapat dibuat dan dijadwalkan terpisah; tidak memperoleh jalur kualifikasi regional dan tidak dapat mengubah rules/official slots.
 
-- Official competition format profiles and immutable, version-frozen official rules snapshots with source URL, source note and SHA-256 hash. Supported verified profiles include MPL Indonesia, Philippines, Malaysia, Cambodia, Singapore and MENA; MDL Indonesia and Philippines; and MTC Türkiye. Unsupported or incomplete multi-stage formats remain explicitly unverified and fail-closed.
-- Season initialization, verified official slot/team registration, competition eligibility checks, registration windows and dual-registration validation. Dual-registration is allowed only when both participating competition seasons explicitly permit it.
-- Round-robin and group scheduling, group standings, match-result recording, Swiss round progression and qualification/elimination state.
-- Playoff bracket generation and progression, including six-team hybrid/double-elimination, eight-team single-elimination, upper/lower bracket progression and conditional Grand Final Reset.
-- Global calendar persistence for season events, regular-season fixtures, playoff matches, national events and official transfer windows. Transfer windows require an official verified competition season.
-- National-team eligibility by player citizenship, call-up records, national-team job offers/appointments, coach/staff candidate selection and national staff assignments.
-- National competition event creation, team registration, group/round-robin schedules, standings, results and group-knockout, single-elimination and double-elimination brackets.
-- Competition Hub UI integrated into the app navigation, including competition management, global calendar and national-team/event management.
-- Community competitions can be created and scheduled separately; their rules remain non-official and cannot modify official competition formats or slots.
+### Pengujian dan QA yang terverifikasi
+- Rust formatting, unit tests, dan clippy: PASS.
+- Android Rust native libraries untuk arm64-v8a, armeabi-v7a, x86_64: PASS.
+- Android debug APK build, JVM/Robolectric suite, instrumentation source compilation: PASS.
+- Native ABI/JNI verification dan debug APK artifact upload: PASS.
+- Regression tests untuk jadwal, standings, format fail-closed, Swiss five-round qualification, playoff progression, national call-up/job appointments, national group/knockout brackets, community competitions, dan dual-registration: PASS.
+- CI pre-merge dan post-merge: PASS.
 
-### Pengujian dan hasil
+### Batasan yang memang berada di tahap berikutnya
+- Format multi-stage yang belum lengkap (MAL phased, MCT Americas/SEA qualification, dan M8 wildcard-to-main) tetap unverified dan tidak dapat disimulasikan sampai seluruh fase/aturan kualifikasinya tersedia serta bersumber.
+- Hasil pertandingan kompetisi/tim nasional masih dicatat melalui management/test inputs; match simulation, draft dan statistik pertandingan adalah Tahap 6.
+- QA perangkat Android fisik, simulasi season panjang, hardening, lokalisasi dan release build adalah Tahap 8.
+- Legal review redistribusi data faktual pihak ketiga tetap diperlukan; tidak ada logo/foto tanpa lisensi yang dibundel.
 
-- Rust formatting: PASS.
-- Rust unit tests: PASS.
-- Rust clippy with warnings denied: PASS.
-- Android Rust native libraries build for arm64-v8a, armeabi-v7a and x86_64: PASS.
-- Android debug APK build: PASS.
-- JVM/Robolectric unit tests, including Stage 5 scheduling, format fail-closed, registration eligibility, standings, bracket progression, national competition and schema migration coverage: PASS.
-- Android instrumentation test source compilation: PASS.
-- APK native ABI packaging and JNI entry point verification: PASS.
-- Debug APK artifact upload: PASS.
-- GitHub Actions run 49567322312: both jobs SUCCESS.
-
-### Koreksi selama QA
-
-- CI initially could not retrieve Robolectric's instrumented Android SDK from its default Maven endpoint. Test configuration now uses the canonical Maven Central endpoint; the final run downloaded dependencies and completed successfully.
-- Six-team double-elimination creates ten bracket matches/nodes, not nine. The returned count and regression assertions were corrected; final tests pass.
-
-### Batasan dan dependensi tahap berikutnya
-
-- Incomplete multi-stage formats (including MAL phased format, MCT Americas/SEA qualification structures and M8 wildcard-to-main progression) remain unverified and cannot be simulated until their full phase/qualification rules are implemented and sourced.
-- National and competition match outcomes are recorded through management/test inputs; actual match simulation, draft execution and match statistics are Stage 6 scope.
-- Runtime QA on physical Android devices, long-season regression, performance hardening, localization and release build remain Stage 8 scope.
-- Factual third-party roster/staff redistribution rights remain subject to legal review; Stage 5 does not introduce unlicensed third-party logos or portraits.
-
-### Kriteria penerimaan Tahap 5
-
-Competition formats and eligibility are versioned and fail-closed; supported competition schedules, standings, results, playoffs and calendars are persisted; transfer-window and dual-registration rules are enforced; national teams and national competitions are manageable; database migration and regression tests pass; CI and debug APK/native packaging pass. **Tahap 5 selesai dan Tahap 6 siap dimulai.**
+### Audit lanjutan
+- Audit menemukan belum ada regression test terisolasi yang merekonstruksi database v10 tanpa tabel Stage 5 lalu menguji upgrade ke v11 sambil mempertahankan career.
+- Ditambahkan `Stage5MigrationTest` pada branch `fix/stage5-v10-migration-checkpoint`; status test dan CI follow-up harus diperbarui setelah workflow branch selesai.
+- **Keputusan baseline:** Tahap 5 telah terimplementasi, merged, dan CI post-merge lulus. Follow-up ini menutup celah bukti migrasi secara eksplisit sebelum pekerjaan tahap berikutnya dianggap aman dilanjutkan.

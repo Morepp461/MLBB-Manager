@@ -9,7 +9,7 @@ Active implementation baseline: `main`
 - **Stage 2 — Database game dan data dunia: SELESAI**
 - **Stage 3 — Karier GM dan manajemen organisasi: SELESAI**
 - **Stage 4 — Pemain, roster, staf, kontrak dan pengembangan: SELESAI**
-- **Stage 5 — Kompetisi, kalender dan tim nasional: SELESAI.** Stage 6 is ready to start; match simulation/draft execution remains Stage 6 scope.
+- **Stage 5 — Kompetisi, kalender dan tim nasional: SELESAI.** Implementasi dan regression audit migrasi v10 → v11 telah merged; seluruh CI PR yang menjadi merge gate lulus. Stage 6 siap dimulai.
 
 ## Stage 1 delivered foundation
 
@@ -133,28 +133,6 @@ Combined database totals: 67 organizations/teams, 359 player records and season 
 Do not represent placeholder screens or sample values as live game simulation. Implement domain behavior behind tested Rust services before exposing it in the UI.
 
 
-## Stage 5 implementation — final QA in progress
-
-Branch: `feat/stage5-competitions-calendar-national-teams`  
-Pull request: [#13](https://github.com/Morepp461/MLBB-Manager/pull/13)  
-Database schema: v11 (additive migration from v10).
-
-Delivered in the implementation branch:
-- Version-frozen official competition format profiles and official rule snapshots; community competitions/rules remain non-official and fail-closed.
-- Season initialization, verified team/slot registration, eligibility checks, registration windows and dual-registration requiring both competitions to allow it.
-- Round-robin/group scheduling, standings, result recording, Swiss round progression, playoff bracket generation/progression, upper/lower bracket and Grand Final Reset.
-- Global calendar events for regular-season fixtures, playoff matches, national events and transfer windows.
-- National-team player eligibility by citizenship, call-up/appointment lifecycle, national coaching offers, staff candidate selection and national staff assignments.
-- National competition event creation, registration, schedules, standings, result recording and group-knockout/single-elimination/double-elimination brackets.
-- Competition Hub UI connected to the app navigation.
-
-Final verification:
-- Rust format, unit tests and clippy passed on CI run [49566113337](https://github.com/Morepp461/MLBB-Manager/actions/runs/49566113337).
-- That run exposed one incorrect six-team double-elimination match-count expectation. The bracket contains 10 matches/nodes; the store return value and test assertions were corrected to 10.
-- Full Android/Robolectric build and test rerun is pending on [CI run 49567168558](https://github.com/Morepp461/MLBB-Manager/actions/runs/49567168558).
-- Do not mark Stage 5 complete or start Stage 6 until final CI, APK/native packaging checks, migration coverage and final documentation audit all pass.
-
-
 ## Stage 5 delivered competition, calendar and national-team systems
 
 - Database schema v11 with additive migration from v10.
@@ -167,16 +145,28 @@ Final verification:
 - Competition Hub integrated into app navigation.
 - Community competition support is isolated from official rule snapshots and team slots.
 
-### Stage 5 verification evidence
+### Stage 5 final verification evidence
 
+- Implementation PR #13 merged at `22a85f77d0510e6a2874cb1d482689c69fce1fbc`.
+- Pre-merge CI [49567322312](https://github.com/Morepp461/MLBB-Manager/actions/runs/49567322312): Rust and Android jobs SUCCESS.
+- Post-merge CI [49568931740](https://github.com/Morepp461/MLBB-Manager/actions/runs/49568931740): Rust and Android jobs SUCCESS on the main merge commit.
+- Audit PR #16 merged at `ebc4c5e78794fd44187776e442574a400cb3c55d).
+- Audit CI [49649858666](https://github.com/Morepp461/MLBB-Manager/actions/runs/49649858666): Rust and Android/package jobs SUCCESS, including the isolated v10 → v11 migration regression test.
+- Migration test reconstructs the v10 schema, preserves a career row, checks Stage 5 tables/profile/rule/slot reseeding, verifies 2026 season snapshot references, migration history, and database integrity.
 - Rust formatting, unit tests and clippy: PASS.
-- Android Rust native library build for arm64-v8a, armeabi-v7a and x86_64: PASS.
+- Android Rust native libraries for arm64-v8a, armeabi-v7a and x86_64: PASS.
 - Android debug build and JVM/Robolectric tests: PASS.
 - Android instrumentation test source compilation: PASS.
-- APK native ABI packaging and JNI entry-point verification: PASS.
-- Debug APK artifact upload: PASS.
-- CI: [GitHub Actions run 49567322312](https://github.com/Morepp461/MLBB-Manager/actions/runs/49567322312), Rust and Android jobs SUCCESS.
-- Artifact: [mlbb-manager-debug-apk, ID 16894836068](https://github.com/Morepp461/MLBB-Manager/actions/runs/49567322312/artifacts/16894836068).
-- Pull request: [PR #13](https://github.com/Morepp461/MLBB-Manager/pull/13), implementation commit `87154f3e76e6d404abc8134fe0af1fe773c5e8a5`.
+- APK native ABI packaging, JNI entry-point verification and debug APK artifact upload: PASS.
+- Follow-up debug APK artifact ID `16929784316`, SHA-256 `0708ae33a9a74611d14d2c7aa652e15bed4dfa9f30533dfe9444ca6fa1380e9b`.
+- A duplicate main push confirmation run [49651331643](https://github.com/Morepp461/MLBB-Manager/actions/runs/49651331643) was still running when this checkpoint was recorded. The required PR audit CI was fully green before merge.
 
-Stage 5 is complete. Actual match simulation, AI draft and in-match statistics are Stage 6; physical-device QA, long-season regression, hardening and release build remain Stage 8.
+### Known format boundaries
+
+- Verified profiles include MPL Indonesia, Philippines, Malaysia, Cambodia, Singapore and MENA; MDL Indonesia and Philippines; and MTC Türkiye.
+- MAL Malaysia phased format, MCT Americas/SEA qualification formats and M8 Wild Card-to-Main progression remain unverified and fail-closed. They cannot generate schedules until their full progression rules and eligibility data are implemented and verified.
+- Actual match simulation, draft execution and in-match statistics remain Stage 6.
+- Physical-device QA, long-season regression, performance hardening, localization and release build remain Stage 8.
+- Factual third-party roster/staff redistribution rights remain subject to legal review; no unlicensed logos or portraits are bundled.
+
+**Decision:** Stage 5 acceptance criteria are met. Stage 5 is complete and Stage 6 is ready to begin; the unverified formats remain explicitly blocked by fail-closed validation.

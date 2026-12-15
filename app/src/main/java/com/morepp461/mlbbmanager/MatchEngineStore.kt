@@ -175,7 +175,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
     ):MatchSimulationSummary {
         require(NativeBridge.isAvailable) { "Rust match engine tidak tersedia pada perangkat ini." }
         require(sourceColumn in setOf("national_event_match_id","national_bracket_node_id"))
-        require(bestOf in 1..9 && (bestOf%2==1 || bestOf==2)) { "National event BO format belum didukung." }
+        require(bestOf in 1..9 && (bestOf%2==1 || bestOf==2) && (!isBracket || bestOf%2==1)) { "National event BO format belum didukung." }
         val db=writableDatabase
         val heroes=loadHeroes(db)
         require(heroes.size>=20) { "Hero pool belum cukup untuk national draft." }

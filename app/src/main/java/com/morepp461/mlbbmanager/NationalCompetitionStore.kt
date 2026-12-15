@@ -223,8 +223,12 @@ fun CompetitionManagementStore.recordNationalEventResult(matchId:String,homeGame
     val needed=row[2].toInt()/2+1
     require(homeGames>=0&&awayGames>=0&&((homeGames==needed&&awayGames<needed)||(awayGames==needed&&homeGames<needed))){"Skor harus menghasilkan pemenang sesuai BO${row[2]}."}
     val winner=if(homeGames>awayGames)row[0] else row[1]
-    db.execSQL("UPDATE national_event_results SET home_games=?,away_games=?,winner_national_team_id=?,status='COMPLETED' WHERE id=? AND status='SCHEDULED'",arrayOf(homeGames,awayGames,winner,matchId))
-    db.execSQL("UPDATE calendar_events SET status='COMPLETED' WHERE id=?",arrayOf("cal:$matchId"))
+    db.beginTransaction()
+    try{
+        db.execSQL("UPDATE national_event_results SET home_games=?,away_games=?,winner_national_team_id=?,status='COMPLETED' WHERE id=? AND status='SCHEDULED'",arrayOf(homeGames,awayGames,winner,matchId))
+        db.execSQL("UPDATE calendar_events SET status='COMPLETED' WHERE id=?",arrayOf("cal:$matchId"))
+        db.setTransactionSuccessful()
+    }finally{db.endTransaction()}
 }
 
 fun CompetitionManagementStore.nationalEventStandings(eventId:String):List<Stage5NationalStanding>{

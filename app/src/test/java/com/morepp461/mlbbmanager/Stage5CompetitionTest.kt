@@ -31,7 +31,7 @@ class Stage5CompetitionTest {
         val table=store.standings("mpl-id-s18-2026")
         assertEquals(9,table.size)
         assertEquals(2,table.sumOf{it.played})
-        assertEquals(1,table.sumOf{it.wins+it.losses+it.draws})
+        assertEquals(2,table.sumOf{it.wins+it.losses+it.draws})
         assertEquals("COMPLETED",store.fixtures("mpl-id-s18-2026").first().status)
         assertTrue(store.calendar().any{it.eventType=="MATCH"})
         store.close()

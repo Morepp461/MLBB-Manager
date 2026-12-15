@@ -283,7 +283,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
     fun setHeroProficiency(playerId:String,heroId:String,value:Int) {
         require(value in 1..100) { "Hero proficiency harus 1-100." }
         writableDatabase.insertWithOnConflict("player_hero_proficiency",null,ContentValues().apply {
-            put("player_id",playerId);put("hero_id",heroId);put("proficiency",value)
+            put("player_id",playerId);put("hero_id",heroId);put("proficiency",value);put("updated_at",System.currentTimeMillis())
         },SQLiteDatabase.CONFLICT_REPLACE)
     }
 

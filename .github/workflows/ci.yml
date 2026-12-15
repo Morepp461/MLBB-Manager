@@ -71,14 +71,18 @@ jobs:
       - name: Compile Android instrumentation tests
         run: gradle compileDebugAndroidTestSources
       - name: Verify packaged native libraries and JNI entry point
+        shell: bash
         run: |
+          set -euo pipefail
           APK="app/build/outputs/apk/debug/app-debug.apk"
-          test -f "$APK"
-          unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/libmlbb_core.so$'
-          unzip -Z1 "$APK" | grep -q '^lib/armeabi-v7a/libmlbb_core.so$'
-          unzip -Z1 "$APK" | grep -q '^lib/x86_64/libmlbb_core.so$'
-          nm -D app/src/main/jniLibs/x86_64/libmlbb_core.so | grep 'Java_com_morepp461_mlbbmanager_NativeBridge_simulateMatch'
-          nm -D app/src/main/jniLibs/x86_64/libmlbb_core.so | grep 'Java_com_morepp461_mlbbmanager_NativeBridge_simulateSeries'
+          test -s "$APK"
+          unzip -Z1 "$APK" > "$RUNNER_TEMP/apk-files.txt"
+          grep -Fx "lib/arm64-v8a/libmlbb_core.so" "$RUNNER_TEMP/apk-files.txt"
+          grep -Fx "lib/armeabi-v7a/libmlbb_core.so" "$RUNNER_TEMP/apk-files.txt"
+          grep -Fx "lib/x86_64/libmlbb_core.so" "$RUNNER_TEMP/apk-files.txt"
+          nm -D app/src/main/jniLibs/x86_64/libmlbb_core.so > "$RUNNER_TEMP/native-symbols.txt"
+          grep -F "Java_com_morepp461_mlbbmanager_NativeBridge_simulateMatch" "$RUNNER_TEMP/native-symbols.txt"
+          grep -F "Java_com_morepp461_mlbbmanager_NativeBridge_simulateSeries" "$RUNNER_TEMP/native-symbols.txt"
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         if: success()

@@ -206,6 +206,88 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         )
     }
 
+    fun simulateBracketNode(nodeId:String,careerId:Long,seed:Long,speedMode:Int):MatchSimulationSummary {
+        require(NativeBridge.isAvailable) { "Rust match engine tidak tersedia pada perangkat ini." }
+        val db=writableDatabase
+        val node=db.rawQuery("""SELECT b.season_id,b.home_team_id,ht.name,b.away_team_id,at.name,b.best_of,b.status
+            FROM competition_bracket_nodes b JOIN teams ht ON ht.id=b.home_team_id
+            JOIN teams at ON at.id=b.away_team_id WHERE b.id=?""",arrayOf(nodeId)).use { c->
+            require(c.moveToFirst()) { "Bracket match tidak ditemukan." }
+            arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),
+                c.getInt(5).toString(),c.getString(6))
+        }
+        require(node[6]=="READY") { "Playoff match ini belum siap disimulasikan." }
+        val bestOf=node[5].toInt()
+        require(bestOf in setOf(1,3,5,7,9)) { "Format playoff BO" + bestOf + " belum didukung." }
+        val heroes=loadHeroes(db)
+        require(heroes.size>=20) { "Hero pool belum cukup untuk draft kompetitif." }
+        val managerTeam=userTeam(careerId)
+        val home=loadTeam(db,node[1],node[2],heroes,managerTeam==node[1])
+        val away=loadTeam(db,node[3],node[4],heroes,managerTeam==node[3])
+        val result=JSONObject(NativeBridge.simulateSeries(
+            home.name,away.name,home.playerData,away.playerData,home.heroSkills,away.heroSkills,
+            heroSpecs(heroes),home.meta,away.meta,seed,bestOf,speedMode
+        ))
+        require(!result.has("error")) { result.optString("error","Playoff simulation failed.") }
+        val homeWins=result.getInt("homeWins")
+        val awayWins=result.getInt("awayWins")
+        val winnerKey=result.getString("winnerId")
+        require(winnerKey!="DRAW") { "Playoff series tidak boleh berakhir draw." }
+        val winnerName=if(winnerKey=="HOME")home.name else away.name
+        val seriesId="match-series:"+UUID.randomUUID()
+        val now=System.currentTimeMillis()
+        val gameArray=result.getJSONArray("games")
+        val timeline=mutableListOf<MatchTimelineItem>()
+        val gameViews=mutableListOf<JSONObject>()
+        for(i in 0 until gameArray.length()) {
+            val game=gameArray.getJSONObject(i)
+            gameViews+=game
+            val events=game.getJSONArray("events")
+            for(e in 0 until events.length()) {
+                val event=events.getJSONObject(e)
+                timeline+=MatchTimelineItem(i+1,event.getInt("minute"),event.getString("lane"),
+                    event.getString("kind"),event.getString("description"))
+            }
+        }
+        val last=gameViews.last()
+        val summary=MatchSimulationSummary(
+            "bracket:"+nodeId,home.name,away.name,winnerName,homeWins,awayWins,false,
+            result.optString("engineVersion","stage6-engine"),teamSummary(last.getJSONObject("home")),
+            teamSummary(last.getJSONObject("away")),
+            playerSummaries(last.getJSONArray("homePlayers"),home,heroes),
+            playerSummaries(last.getJSONArray("awayPlayers"),away,heroes),timeline
+        )
+        val snapshot=JSONObject().apply {
+            put("bracketNodeId",nodeId);put("seasonId",node[0]);put("seed",seed);put("bestOf",bestOf)
+            put("homeTeamId",home.id);put("awayTeamId",away.id)
+            put("homePlayers",JSONArray(home.players.map{it.id}));put("awayPlayers",JSONArray(away.players.map{it.id}))
+            put("heroCatalog",JSONArray(heroes.map{it.id}))
+            put("homePhilosophy",home.meta[0]);put("awayPhilosophy",away.meta[0])
+        }.toString()
+        db.beginTransaction()
+        try {
+            db.insertOrThrow("match_series",null,ContentValues().apply {
+                put("id",seriesId);put("bracket_node_id",nodeId);put("career_id",careerId)
+                put("home_team_id",home.id);put("away_team_id",away.id)
+                put("winner_team_id",if(winnerKey=="HOME")home.id else away.id)
+                put("best_of",bestOf);put("home_wins",homeWins);put("away_wins",awayWins)
+                put("seed",seed);put("engine_version",result.optString("engineVersion","stage6-engine"))
+                put("ruleset_version",rulesVersion(db,node[0]));put("input_snapshot_json",snapshot)
+                put("created_at",now)
+            })
+            persistGames(db,gameArray,seriesId,home,away,heroes,now)
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        val competitionStore=CompetitionManagementStore(appContext)
+        try {
+            competitionStore.recordBracketResult(nodeId,homeWins,awayWins)
+        } catch(error:Throwable) {
+            db.delete("match_series","id=?",arrayOf(seriesId))
+            throw error
+        } finally { competitionStore.close() }
+        return summary
+    }
+
     fun loadResult(fixtureId:String):MatchSimulationSummary? {
         val db=readableDatabase
         val series=db.rawQuery("""SELECT s.id,s.home_team_id,ht.name,s.away_team_id,at.name,

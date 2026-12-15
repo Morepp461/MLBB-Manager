@@ -81,7 +81,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                (SELECT ow.display_name FROM ownership_history oh JOIN owners ow ON ow.id=oh.owner_id
                 WHERE oh.organization_id=o.id AND oh.ends_at IS NULL ORDER BY oh.starts_at DESC LIMIT 1)
                FROM organizations o LEFT JOIN countries c ON c.id=o.country_id
-               WHERE EXISTS(SELECT 1 FROM teams t WHERE t.organization_id=o.id AND t.is_active=1)
+               WHERE EXISTS(SELECT 1 FROM teams t WHERE t.organization_id=o.id AND t.team_type='FIRST' AND t.is_active=1)
                ORDER BY o.name COLLATE NOCASE""", null
         ).use { c -> while (c.moveToNext()) result += CareerOrganizationOption(c.getString(0),c.getString(1),c.getString(2),c.getString(3)) }
         return result
@@ -142,6 +142,16 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 put("tier_score",reputation[2]); put("roster_building",reputation[3]); put("finance",reputation[4])
                 put("youth_development",reputation[5]); put("performance",reputation[6])
             })
+            val homeRegion=options.countryId?.let { queryString(db,"SELECT region_id FROM countries WHERE id=?",arrayOf(it)) }
+            if(homeRegion!=null) db.insertOrThrow("manager_regional_reputation",null,ContentValues().apply {
+                put("manager_id",managerId); put("region_id",homeRegion); put("score",reputation[1]); put("updated_at",now)
+            })
+            db.rawQuery("SELECT DISTINCT tier FROM competitions WHERE is_active=1",null).use { tiers ->
+                while(tiers.moveToNext()) db.insertOrThrow("manager_tier_reputation",null,ContentValues().apply {
+                    put("manager_id",managerId); put("competition_tier",tiers.getString(0))
+                    put("score",reputation[2]); put("updated_at",now)
+                })
+            }
             var organizationId: String?=null
             var organizationName: String?=null
             var creationStep=2
@@ -152,7 +162,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             when(options.mode) {
                 "TAKE_JOB" -> {
                     val selected=requireNotNull(options.organizationId) { "Select an active organization." }
-                    organizationName=queryString(db,"SELECT name FROM organizations WHERE id=? AND EXISTS(SELECT 1 FROM teams WHERE organization_id=? AND is_active=1)",arrayOf(selected,selected))
+                    organizationName=queryString(db,"SELECT name FROM organizations WHERE id=? AND EXISTS(SELECT 1 FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1)",arrayOf(selected,selected))
                         ?: error("Selected organization is not available for a new career.")
                     organizationId=selected
                 }
@@ -431,6 +441,25 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
+    }
+
+    fun setRegionalReputation(careerId: Long, regionId: String, score: Int) {
+        require(score in 0..100 && exists(readableDatabase,"SELECT 1 FROM regions WHERE id=?",arrayOf(regionId))) { "Invalid regional reputation value or region." }
+        val manager=queryString(readableDatabase,"SELECT manager_id FROM career_context WHERE career_id=?",arrayOf(careerId.toString()))
+            ?: error("Career not found.")
+        writableDatabase.insertWithOnConflict("manager_regional_reputation",null,ContentValues().apply {
+            put("manager_id",manager); put("region_id",regionId); put("score",score); put("updated_at",System.currentTimeMillis())
+        },SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun setTierReputation(careerId: Long, competitionTier: String, score: Int) {
+        require(competitionTier.isNotBlank() && score in 0..100) { "Invalid competition tier reputation." }
+        val manager=queryString(readableDatabase,"SELECT manager_id FROM career_context WHERE career_id=?",arrayOf(careerId.toString()))
+            ?: error("Career not found.")
+        writableDatabase.insertWithOnConflict("manager_tier_reputation",null,ContentValues().apply {
+            put("manager_id",manager); put("competition_tier",competitionTier.trim().uppercase())
+            put("score",score); put("updated_at",System.currentTimeMillis())
+        },SQLiteDatabase.CONFLICT_REPLACE)
     }
 
     fun updateBoardTarget(careerId: Long, targetType: String, targetValue: String, rationale: String) {

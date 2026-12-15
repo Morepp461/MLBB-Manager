@@ -1,0 +1,122 @@
+package com.morepp461.mlbbmanager
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+@Composable
+fun Stage7ManagementScreen(
+    careerId: Long,
+    store: Stage7SystemsStore,
+    onMessage: (String) -> Unit,
+    onError: (String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var organizationId by remember(careerId) { mutableStateOf<String?>(null) }
+    var summary by remember(careerId) { mutableStateOf<Stage7FinanceSummary?>(null) }
+    var news by remember(careerId) { mutableStateOf(emptyList<Stage7NewsItem>()) }
+    var busy by remember { mutableStateOf(false) }
+    var tickDate by remember { mutableStateOf(LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)) }
+
+    fun refresh() {
+        scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val org = store.careerOrganizationId(careerId)
+                    Triple(org, org?.let { store.financeSummary(it) }, store.latestNews(careerId))
+                }
+            }.onSuccess {
+                organizationId = it.first
+                summary = it.second
+                news = it.third
+            }.onFailure { onError(it.message ?: "World data could not be loaded.") }
+        }
+    }
+    LaunchedEffect(careerId) { refresh() }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("LIVING WORLD", color = Color(0xFFE34B4B), fontSize = 22.sp, fontWeight = FontWeight.Black)
+        Text("AI organizations, finance ledger and career news", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("WORLD SIMULATION", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("A seeded calendar tick processes active organizations and records financial activity, news and history.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
+                Text("Tick date: $tickDate", color = Color.White, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = !busy, onClick = {
+                        busy = true
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO) { store.advanceWorldTick(careerId, tickDate, System.currentTimeMillis()) } }
+                                .onSuccess { onMessage("World tick completed: ${it.processedOrganizations} organizations processed."); refresh() }
+                                .onFailure { onError(it.message ?: "World tick failed.") }
+                            busy = false
+                        }
+                    }) { Text("RUN WORLD TICK") }
+                    OutlinedButton(enabled = !busy, onClick = { refresh() }) { Text("REFRESH") }
+                }
+                if (busy) CircularProgressIndicator(color = Color(0xFFE34B4B))
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("ORGANIZATION FINANCE", color = Color.White, fontWeight = FontWeight.Bold)
+                if (organizationId == null) {
+                    Text("No active organization is assigned to this GM career.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
+                } else {
+                    Text("Organization ID: $organizationId", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                    Text("Net ledger: ${summary?.balanceUsd ?: 0L} USD", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("Income: ${summary?.incomeUsd ?: 0L} USD   •   Expenses: ${summary?.expenseUsd ?: 0L} USD", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                    Text("Outstanding debt: ${summary?.debtUsd ?: 0L} USD   •   Status: ${summary?.status ?: "UNKNOWN"}", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                }
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("WORLD NEWS", color = Color.White, fontWeight = FontWeight.Bold)
+                if (news.isEmpty()) Text("No world news recorded for this career yet.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
+                news.forEach { item ->
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(item.headline, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(item.body, color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                        Text(item.category, color = Color(0xFFE34B4B), fontSize = 9.sp)
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
+            }
+        }
+    }
+}

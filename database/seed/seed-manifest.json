@@ -12,13 +12,13 @@
     "countries": 23,
     "languages": 7,
     "game_roles": 5,
-    "organizations": 67,
-    "teams": 67,
-    "players": 359,
-    "staff": 21,
-    "competitions": 12,
-    "competition_seasons": 20,
-    "roster_registrations": 359,
+    "organizations": 80,
+    "teams": 95,
+    "players": 551,
+    "staff": 42,
+    "competitions": 14,
+    "competition_seasons": 22,
+    "roster_registrations": 551,
     "historical_awards": 18
   },
   "bundled_packs": [
@@ -69,11 +69,31 @@
         "MPL MENA Season 10"
       ],
       "note": "Text-only first-team roster snapshot; includes main and listed substitute/DNP roster entries where the season source identifies them. No unverified staff or player attributes are invented."
+    },
+    {
+      "package_id": "community.mdl-development-2026",
+      "version": "1.0.0",
+      "license_id": "CC-BY-SA-3.0",
+      "source": "https://liquipedia.net/mobilelegends/MDL_Indonesia",
+      "record_counts": {
+        "organizations": 13,
+        "teams": 28,
+        "players": 192,
+        "staff": 21,
+        "team_staff": 21,
+        "roster_registrations": 192
+      },
+      "snapshot_date": "2026-12-15",
+      "leagues": [
+        "MDL Indonesia Season 13",
+        "MDL Philippines Season 8"
+      ],
+      "note": "Text-only first-team/academy development-league roster snapshots. Includes listed main/substitute/DNP entries where supported by the season pages. Unknown staff and player attributes are omitted rather than invented."
     }
   ],
   "restrictions": {
     "community_can_change_competition_rules": false,
     "community_can_change_team_slots": false
   },
-  "notes": "The bundled factual world-data packs cover all six active MPL regions in 2026 (Indonesia, Philippines, Malaysia, Cambodia, Singapore and MENA). Rule snapshots remain metadata-only and non-simulatable until Stage 5 verifies official formats. Textual roster data only; no third-party media is included."
+  "notes": "The bundled factual world dataset covers all six 2026 MPL regions plus the 2026 MDL Indonesia and MDL Philippines development-league seasons. Rules remain metadata-only and non-simulatable until Stage 5 verifies official formats. Textual roster data only; no third-party media is included."
 }

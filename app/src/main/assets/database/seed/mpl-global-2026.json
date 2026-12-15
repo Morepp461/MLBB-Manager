@@ -4,10 +4,10 @@
     "version": "1.0.0",
     "content_schema_version": 1,
     "min_game_version": "0.1.0",
-    "license_id": "FACTUAL_REFERENCE",
+    "license_id": "CC-BY-SA-3.0",
     "source_name": "MLBB professional league roster snapshot 2026 — MPL PH, MY, KH, SG and MENA",
     "source_url": "https://liquipedia.net/mobilelegends/Main_Page",
-    "attribution": "Factual team, player and role identifiers compiled from the season roster pages. Primary source index: https://liquipedia.net/mobilelegends/Main_Page . MPL PH cross-check: https://www.dotesports.com/mobile-legends/news/mpl-ph-season-18-rosters-teams-players and https://www.joytify.com/blog/en-ph/moba-mobile-legends-mpl-philippines-season-18/ . MPL ID remains in community.mpl-id-s18-2026. MPL MY: https://liquipedia.net/mobilelegends/MPL/Malaysia/Season_18 . MPL KH: https://liquipedia.net/mobilelegends/MPL/Cambodia/Season_11 . MPL SG: https://liquipedia.net/mobilelegends/MPL/Singapore/Season_12 . MPL MENA: https://liquipedia.net/mobilelegends/MPL/MENA/Season_10 . No logos, photos, portraits, copied editorial text, or game artwork included. The roster snapshot is a factual reference; unknown attributes, dates of birth, salaries, contracts and unverified staff are omitted.",
+    "attribution": "Derivative text-only factual roster dataset compiled from Liquipedia Mobile Legends Wiki season pages, whose textual contributions are available under CC BY-SA 3.0. MPL PH roster details were cross-checked against Dot Esports and Joytify; names and role facts only are retained. Sources: https://liquipedia.net/mobilelegends/MPL/Indonesia/Season_18 ; https://liquipedia.net/mobilelegends/MPL/Philippines/Season_18 ; https://liquipedia.net/mobilelegends/MPL/Malaysia/Season_18 ; https://liquipedia.net/mobilelegends/MPL/Cambodia/Season_11 ; https://liquipedia.net/mobilelegends/MPL/Singapore/Season_12 ; https://liquipedia.net/mobilelegends/MPL/MENA/Season_10 ; PH cross-check: https://www.dotesports.com/mobile-legends/news/mpl-ph-season-18-rosters-teams-players and https://www.joytify.com/blog/en-ph/moba-mobile-legends-mpl-philippines-season-18/ . No logos, photos, portraits, copied editorial text, or game artwork included. Redistribution of this derivative data package must preserve attribution and use CC BY-SA 3.0 or a compatible license. Unknown attributes, birth dates, salaries, contracts and unverified staff are omitted.",
     "author": "MLBB Manager data pack maintainers",
     "record_snapshot_date": "2026-12-15",
     "roster_validation_mode": "REFERENCE_SNAPSHOT"
@@ -1238,13 +1238,6 @@
       "is_fictional": false
     },
     {
-      "id": "mpl26-my-rrq-tora-player-lehtzy",
-      "display_name": "LEHTzy",
-      "primary_role_id": "exp",
-      "is_active": true,
-      "is_fictional": false
-    },
-    {
       "id": "mpl26-my-selangor-red-giants-player-kramm",
       "display_name": "Kramm",
       "primary_role_id": "exp",
@@ -1287,15 +1280,8 @@
       "is_fictional": false
     },
     {
-      "id": "mpl26-my-selangor-red-giants-player-arcadia",
-      "display_name": "Arcadia",
-      "primary_role_id": "exp",
-      "is_active": true,
-      "is_fictional": false
-    },
-    {
       "id": "mpl26-my-team-flash-player-3mar",
-      "display_name": "3Mar",
+      "display_name": "3MarTzy",
       "primary_role_id": "exp",
       "is_active": true,
       "is_fictional": false
@@ -2113,13 +2099,6 @@
       "is_fictional": false
     },
     {
-      "id": "mpl26-sg-sindicate-esports-player-albird",
-      "display_name": "Albird",
-      "primary_role_id": "mid",
-      "is_active": true,
-      "is_fictional": false
-    },
-    {
       "id": "mpl26-sg-kingdom-esports-player-yuta",
       "display_name": "Yuta",
       "primary_role_id": "exp",
@@ -2312,13 +2291,6 @@
       "id": "mpl26-sg-nexora-player-crypt",
       "display_name": "Crypt",
       "primary_role_id": "roam",
-      "is_active": true,
-      "is_fictional": false
-    },
-    {
-      "id": "mpl26-sg-nexora-player-asheee",
-      "display_name": "Asheee",
-      "primary_role_id": "gold",
       "is_active": true,
       "is_fictional": false
     },
@@ -3354,13 +3326,6 @@
       "registered_at": 1790000000000
     },
     {
-      "id": "reg-my-rrq-tora-8",
-      "team_id": "mpl26-my-team-rrq-tora",
-      "player_id": "mpl26-my-rrq-tora-player-lehtzy",
-      "competition_season_id": "mpl-my-season-18-2026",
-      "registered_at": 1790000000000
-    },
-    {
       "id": "reg-my-selangor-red-giants-1",
       "team_id": "mpl26-my-team-selangor-red-giants",
       "player_id": "mpl26-my-selangor-red-giants-player-kramm",
@@ -3399,13 +3364,6 @@
       "id": "reg-my-selangor-red-giants-6",
       "team_id": "mpl26-my-team-selangor-red-giants",
       "player_id": "mpl26-my-selangor-red-giants-player-unii",
-      "competition_season_id": "mpl-my-season-18-2026",
-      "registered_at": 1790000000000
-    },
-    {
-      "id": "reg-my-selangor-red-giants-7",
-      "team_id": "mpl26-my-team-selangor-red-giants",
-      "player_id": "mpl26-my-selangor-red-giants-player-arcadia",
       "competition_season_id": "mpl-my-season-18-2026",
       "registered_at": 1790000000000
     },
@@ -4229,13 +4187,6 @@
       "registered_at": 1790000000000
     },
     {
-      "id": "reg-sg-sindicate-esports-7",
-      "team_id": "mpl26-sg-team-sindicate-esports",
-      "player_id": "mpl26-sg-sindicate-esports-player-albird",
-      "competition_season_id": "mpl-sg-season-12-2026",
-      "registered_at": 1790000000000
-    },
-    {
       "id": "reg-sg-kingdom-esports-1",
       "team_id": "mpl26-sg-team-kingdom-esports",
       "player_id": "mpl26-sg-kingdom-esports-player-yuta",
@@ -4428,13 +4379,6 @@
       "id": "reg-sg-nexora-6",
       "team_id": "mpl26-sg-team-nexora",
       "player_id": "mpl26-sg-nexora-player-crypt",
-      "competition_season_id": "mpl-sg-season-12-2026",
-      "registered_at": 1790000000000
-    },
-    {
-      "id": "reg-sg-nexora-7",
-      "team_id": "mpl26-sg-team-nexora",
-      "player_id": "mpl26-sg-nexora-player-asheee",
       "competition_season_id": "mpl-sg-season-12-2026",
       "registered_at": 1790000000000
     },

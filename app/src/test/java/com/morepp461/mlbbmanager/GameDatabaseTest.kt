@@ -22,7 +22,7 @@ class GameDatabaseTest {
     fun createsVersionedSchemaAndSeedReferenceRows() {
         val db = GameDatabase(context())
         val sql = db.readableDatabase
-        assertEquals(9, sql.version)
+        assertEquals(10, sql.version)
         assertEquals(23, sql.rawQuery("SELECT COUNT(*) FROM countries", null).use {
             it.moveToFirst(); it.getInt(0)
         })
@@ -121,6 +121,7 @@ class GameDatabaseTest {
         assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=7",null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=8",null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=9",null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=10",null).use { it.moveToFirst(); it.getInt(0) })
         assertTrue(db.verifyIntegrity().isEmpty())
         db.close()
     }
@@ -265,12 +266,21 @@ class GameDatabaseTest {
             cursor.getString(0)
         }
         assertEquals("Legacy GM", loaded)
-        assertEquals(9, db.readableDatabase.version)
+        assertEquals(10, db.readableDatabase.version)
         assertTrue(db.verifyIntegrity().isEmpty())
         assertEquals(1, db.readableDatabase.rawQuery(
             "SELECT COUNT(*) FROM database_packages WHERE package_id='community.mpl-id-s18-2026'",
             null
         ).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(40, db.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM players WHERE id LIKE 'fa26-%' AND is_fictional=1",
+            null
+        ).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(24, db.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM staff WHERE id LIKE 'fst26-%' AND is_fictional=1",
+            null
+        ).use { it.moveToFirst(); it.getInt(0) })
+
         db.close()
     }
 }

@@ -137,7 +137,6 @@ Setiap checkpoint berikutnya harus menambahkan satu entri final dengan bukti com
 - Branch: `feat/gm-career-organization-management`.
 - Tanggal selesai: 15 Desember 2026.
 - Commit implementasi yang diverifikasi CI: `55e42f330e5a3f614222524e004a00728248dcb0`.
-- Commit checkpoint/dokumentasi final: `8c2d37dbc859f0ea563f741667d319b640fa57c8`.
 - Database schema version 4: migrasi Stage 2 v3 → Stage 3 v4 bersifat additive dan idempotent.
 - Career entry: Take a Job, Create Organization, Unemployed.
 - GM identity: nama, tanggal lahir/usia, kewarganegaraan, bahasa utama, background, difficulty.

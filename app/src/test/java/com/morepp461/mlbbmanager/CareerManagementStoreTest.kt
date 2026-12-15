@@ -91,9 +91,18 @@ class CareerManagementStoreTest {
         db.execSQL("INSERT INTO competitions(id,name,tier,is_active) VALUES('comp:b','B','PRO',1)")
         db.execSQL("INSERT INTO competition_rules(id,competition_id,rules_version,rules_json,content_hash,is_official) VALUES('rule:b','comp:b','1.0','{}','${"a".repeat(64)}',1)")
         db.execSQL("INSERT INTO official_competition_slots(id,competition_id,slot_key,slot_label,rules_version,source_hash) VALUES('slot:b','comp:b','slot-1','B Slot','1.0','${"b".repeat(64)}')")
+        val firstPlayers=(1..6).map { "player:first:$it" }
+        val academyPlayers=(7..12).map { "player:academy:$it" }
+        (firstPlayers+academyPlayers).forEachIndexed { index,playerId ->
+            db.execSQL("INSERT INTO players(id,display_name,primary_role_id,is_active,is_fictional) VALUES(?,?,'mid',1,1)",arrayOf(playerId,"Player $index"))
+        }
+        db.execSQL("INSERT INTO staff(id,display_name,specialization,is_fictional) VALUES('staff:first','First Coach','Coach',1)")
+        db.execSQL("INSERT INTO staff(id,display_name,specialization,is_fictional) VALUES('staff:academy','Academy Coach','Coach',1)")
         assertThrows(IllegalArgumentException::class.java) {
             store.startCareer(CareerStartOptions("GM",null,"ID","BEGINNER","Medium","CREATE_ORGANIZATION",
-                organizationName="Org",competitionId="comp:a",slotId="slot:b",ownerName="Owner"))
+                organizationName="Org",competitionId="comp:a",slotId="slot:b",ownerName="Owner",
+                firstTeamPlayerIds=firstPlayers,academyPlayerIds=academyPlayers,
+                firstTeamStaffIds=listOf("staff:first"),academyStaffIds=listOf("staff:academy")))
         }
         store.close()
     }

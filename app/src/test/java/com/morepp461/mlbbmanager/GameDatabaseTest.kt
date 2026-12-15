@@ -121,7 +121,8 @@ class GameDatabaseTest {
         assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=7",null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=8",null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=9",null).use { it.moveToFirst(); it.getInt(0) })
-        assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=10",null).use { it.moveToFirst(); it.getInt(0) })\n        assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=13",null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=10",null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=13",null).use { it.moveToFirst(); it.getInt(0) })
         assertTrue(db.verifyIntegrity().isEmpty())
         db.close()
     }

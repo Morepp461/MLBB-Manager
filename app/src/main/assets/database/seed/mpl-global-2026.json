@@ -2741,13 +2741,6 @@
       "primary_role_id": "mid",
       "is_active": true,
       "is_fictional": false
-    },
-    {
-      "id": "mpl26-my-team-vamos-player-sepat",
-      "display_name": "Sepat",
-      "primary_role_id": "exp",
-      "is_active": true,
-      "is_fictional": false
     }
   ],
   "roster_registrations": [
@@ -4814,13 +4807,6 @@
       "team_id": "mpl26-sg-team-sindicate-esports",
       "player_id": "mpl26-sg-albird-player",
       "competition_season_id": "mpl-sg-season-12-2026",
-      "registered_at": 1790000000000
-    },
-    {
-      "id": "reg-my-team-vamos-sepat",
-      "team_id": "mpl26-my-team-team-vamos",
-      "player_id": "mpl26-my-team-vamos-player-sepat",
-      "competition_season_id": "mpl-my-season-18-2026",
       "registered_at": 1790000000000
     }
   ]

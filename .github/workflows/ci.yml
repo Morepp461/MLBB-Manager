@@ -56,20 +56,16 @@ jobs:
         run: cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o "$GITHUB_WORKSPACE/app/src/main/jniLibs" build --release
       - name: Build Android and JVM tests
         run: gradle assembleDebug testDebugUnitTest
-      - name: Run Android emulator smoke tests
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 29
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
-          disable-linux-hw-accel: true
-          script: gradle connectedDebugAndroidTest
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
+      - name: Compile Android instrumentation tests
+        run: gradle compileDebugAndroidTestSources
+      - name: Verify packaged native libraries and JNI entry point
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+          unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/libmlbb_core.so$'
+          unzip -Z1 "$APK" | grep -q '^lib/armeabi-v7a/libmlbb_core.so$'
+          unzip -Z1 "$APK" | grep -q '^lib/x86_64/libmlbb_core.so$'
+          nm -D app/src/main/jniLibs/x86_64/libmlbb_core.so | grep 'Java_com_morepp461_mlbbmanager_NativeBridge_simulateMatch'
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         if: success()

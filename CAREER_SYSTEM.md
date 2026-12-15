@@ -86,7 +86,7 @@ GM dapat ditawari posisi pelatih tim nasional. Kelayakan bergantung reputasi, pe
 Setelah 60 season, career masuk read-only archive. Semua layar sejarah tetap tersedia. Tidak ada kalender, pertandingan, transfer, atau perubahan dunia baru.
 ## Stage 3 implementation — GM Career & Organization Management
 
-Career entry supports Take a Job, Create Organization, and Unemployed. GM identity requires a name, birth date, and nationality; background and difficulty are validated. The profile stores bounded global, home-region, and competition-tier reputation plus specialist strengths. Regional and tier reputation have separate keyed records so later world events can update each market independently.
+Career entry supports Take a Job, Create Organization, and Unemployed. GM identity requires a name, birth date, nationality, and primary language; background and difficulty are validated. Language proficiency is persisted in a separate language-profile table. The profile stores bounded global, home-region, and competition-tier reputation plus specialist strengths. Regional and tier reputation have separate keyed records so later world events can update each market independently.
 
 An employed career starts with an explicit GM contract: annual salary, 1–6 season duration, signing bonus, performance bonus, and dismissal compensation. Job applications are recorded per organization; an organization decision can issue multiple expiring offers with separate contract terms. Accepting one offer closes competing offers and creates the active contract. Resignation closes the appointment without dismissal compensation. Board dismissal closes the contract and records the agreed dismissal-compensation settlement.
 

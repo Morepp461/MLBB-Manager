@@ -10,6 +10,7 @@ import java.time.ZonedDateTime
 import java.util.UUID
 
 data class Stage5Season(val seasonId:String,val competitionId:String,val competitionName:String,val seasonLabel:String,val startsAt:String?,val endsAt:String?,val formatKey:String,val verified:Boolean,val tier:String)
+data class Stage5TeamOption(val id:String,val name:String,val organization:String,val country:String,val rosterCount:Int)
 data class Stage5Standing(val teamId:String,val teamName:String,val played:Int,val wins:Int,val draws:Int,val losses:Int,val gameFor:Int,val gameAgainst:Int,val points:Int,val rank:Int,val groupKey:String?=null)
 data class Stage5Fixture(val id:String,val stageName:String,val homeTeam:String,val awayTeam:String,val scheduledAt:Long,val status:String,val homeGames:Int?,val awayGames:Int?,val bestOf:Int,val roundLabel:String)
 data class Stage5CalendarEvent(val id:String,val title:String,val eventType:String,val startsAt:Long,val endsAt:Long?,val timezone:String,val status:String)
@@ -71,11 +72,11 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         db.beginTransaction()
         try {
             teams.forEachIndexed { index,team ->
-                db.insertOrThrow("competition_entries",null,ContentValues().apply {
+                db.insertWithOnConflict("competition_entries",null,ContentValues().apply {
                     put("season_id",seasonId);put("team_id",team.first);put("seed",index+1)
                     if(profile[3].toInt()>0) put("group_key",if(index < (teams.size+1)/2) "A" else "B")
                     put("registered_at",System.currentTimeMillis())
-                })
+                },SQLiteDatabase.CONFLICT_IGNORE)
             }
             val start=profile[5]?.let { runCatching{LocalDate.parse(it)}.getOrNull() } ?: LocalDate.now()
             val zone=ZoneId.of("Asia/Jakarta")
@@ -548,6 +549,37 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         return id
     }
 
+    fun eligibleTeams(seasonId:String):List<Stage5TeamOption> {
+        val db=readableDatabase
+        val rule=db.rawQuery("""SELECT c.country_id,c.region_id,c.tier,p.verified FROM competition_seasons s
+            JOIN competitions c ON c.id=s.competition_id JOIN competition_format_profiles p ON p.competition_id=c.id
+            WHERE s.id=?""",arrayOf(seasonId)).use { c ->
+            require(c.moveToFirst()&&c.getInt(3)==1){"Aturan eligibility season belum terverifikasi."}
+            arrayOf(if(c.isNull(0))null else c.getString(0),if(c.isNull(1))null else c.getString(1),c.getString(2))
+        }
+        val rows=mutableListOf<Stage5TeamOption>()
+        db.rawQuery("""SELECT t.id,t.name,o.name,COALESCE(t.country_id,o.country_id),COUNT(m.player_id)
+            FROM teams t JOIN organizations o ON o.id=t.organization_id
+            LEFT JOIN team_roster_memberships m ON m.team_id=t.id AND m.left_at IS NULL
+            WHERE t.is_active=1 AND t.team_type IN ('FIRST','ACADEMY')
+            AND NOT EXISTS(SELECT 1 FROM competition_entries e WHERE e.season_id=? AND e.team_id=t.id)
+            GROUP BY t.id,t.name,o.name,COALESCE(t.country_id,o.country_id)
+            HAVING COUNT(m.player_id)>=5 ORDER BY o.name,t.name""",arrayOf(seasonId)).use { c ->
+            while(c.moveToNext()) {
+                val country=if(c.isNull(3))"" else c.getString(3)
+                val type=q(db,"SELECT team_type FROM teams WHERE id=?",arrayOf(c.getString(0))) ?: "FIRST"
+                val eligibleType=rule[2]=="DEVELOPMENT" || type=="FIRST"
+                val eligibleCountry=when {
+                    rule[0]!=null -> country==rule[0]
+                    rule[1]!=null -> q(db,"SELECT region_id FROM countries WHERE id=?",arrayOf(country))==rule[1]
+                    else -> true
+                }
+                if(eligibleType&&eligibleCountry) rows+=Stage5TeamOption(c.getString(0),c.getString(1),c.getString(2),country,c.getInt(4))
+            }
+        }
+        return rows
+    }
+
     fun registerTeamForSeason(seasonId:String,teamId:String) {
         val db=writableDatabase
         val rule=db.rawQuery("""SELECT c.country_id,c.region_id,c.tier,p.verified,w.opens_at,w.closes_at
@@ -572,8 +604,19 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         }
         val now=System.currentTimeMillis()
         if(rule[3]!=null) require(now>=rule[3]!!.toLong() && now<=rule[4]!!.toLong()){"Pendaftaran kompetisi sedang ditutup."}
-        val registered=q(db,"SELECT 1 FROM roster_registrations WHERE team_id=? AND competition_season_id=? AND released_at IS NULL LIMIT 1",arrayOf(teamId,seasonId))
-        require(registered!=null){"Tim belum memiliki registrasi roster aktif pada season ini."}
+        val roster=mutableListOf<String>()
+        db.rawQuery("SELECT player_id FROM team_roster_memberships WHERE team_id=? AND left_at IS NULL ORDER BY joined_at,player_id",arrayOf(teamId)).use { c ->
+            while(c.moveToNext())roster+=c.getString(0)
+        }
+        require(roster.size>=5){"Tim harus memiliki minimal lima pemain aktif sebelum mendaftar."}
+        roster.forEach { playerId ->
+            val already=q(db,"SELECT 1 FROM roster_registrations WHERE team_id=? AND player_id=? AND competition_season_id=? AND released_at IS NULL",
+                arrayOf(teamId,playerId,seasonId))
+            if(already==null) db.insertOrThrow("roster_registrations",null,ContentValues().apply {
+                put("id","stage5:$seasonId:$teamId:$playerId");put("team_id",teamId);put("player_id",playerId)
+                put("competition_season_id",seasonId);put("registered_at",now)
+            })
+        }
         val org=q(db,"SELECT organization_id FROM teams WHERE id=?",arrayOf(teamId))
         require(q(db,"SELECT 1 FROM competition_entries e JOIN teams t ON t.id=e.team_id WHERE e.season_id=? AND t.organization_id=? AND e.entry_status='ACTIVE'",arrayOf(seasonId,org ?: ""))==null){"Organisasi sudah memiliki tim aktif pada kompetisi ini."}
         db.insertOrThrow("competition_entries",null,ContentValues().apply {

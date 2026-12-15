@@ -73,11 +73,14 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         db.beginTransaction()
         try {
             teams.forEachIndexed { index,team ->
+                val groupKey=if(profile[3].toInt()>0) if(index < (teams.size+1)/2) "A" else "B" else null
                 db.insertWithOnConflict("competition_entries",null,ContentValues().apply {
                     put("season_id",seasonId);put("team_id",team.first);put("seed",index+1)
-                    if(profile[3].toInt()>0) put("group_key",if(index < (teams.size+1)/2) "A" else "B")
+                    if(groupKey!=null) put("group_key",groupKey)
                     put("registered_at",System.currentTimeMillis())
                 },SQLiteDatabase.CONFLICT_IGNORE)
+                db.execSQL("UPDATE competition_entries SET seed=CASE WHEN seed=0 THEN ? ELSE seed END,group_key=COALESCE(group_key,?) WHERE season_id=? AND team_id=?",
+                    arrayOf(index+1,groupKey,seasonId,team.first))
             }
             val start=profile[5]?.let { runCatching{LocalDate.parse(it)}.getOrNull() } ?: LocalDate.now()
             val zone=ZoneId.of("Asia/Jakarta")

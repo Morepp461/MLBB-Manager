@@ -66,6 +66,17 @@ class Stage6MatchEngineTest {
         val fixtures=matchStore.fixtures()
         assertTrue(fixtures.isNotEmpty())
         assertTrue(fixtures.any{it.status=="SCHEDULED" && it.bestOf in 1..9})
+        val nationalEvent=competitions.createNationalEvent("Stage Six Invitational","INVITATIONAL","ROUND_ROBIN",3,1000,2000)
+        competitions.registerNationalTeam(nationalEvent,"ID",1)
+        competitions.registerNationalTeam(nationalEvent,"PH",2)
+        assertEquals(1,competitions.generateNationalEventSchedule(nationalEvent))
+        val nationalKnockout=competitions.createNationalEvent("Stage Six Knockout","REGIONAL","SINGLE_ELIMINATION",3,3000,5000)
+        listOf("ID","PH","MY","SG").forEachIndexed { index,country->
+            competitions.registerNationalTeam(nationalKnockout,country,index+1)
+        }
+        assertEquals(3,competitions.generateNationalEventSchedule(nationalKnockout))
+        assertTrue(matchStore.nationalMatches().any{it.eventId==nationalEvent})
+        assertTrue(matchStore.nationalBracketMatches().any{it.eventId==nationalKnockout && it.status=="READY"})
         matchStore.close()
         competitions.close()
     }

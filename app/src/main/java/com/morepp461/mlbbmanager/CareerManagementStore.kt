@@ -36,7 +36,7 @@ data class CareerOrganizationOption(val id: String, val name: String, val countr
 data class CareerCompetitionOption(val id: String, val name: String)
 data class CareerSlotOption(val id: String, val label: String, val currentOrganization: String?)
 private data class OfficialSlotData(val competitionId: String, val organizationId: String?, val label: String, val eligibilityJson: String)
-data class CareerJobOffer(val id: String, val organizationName: String, val salaryUsd: Long, val expiresAt: Long)
+data class CareerJobOffer(val id: String, val organizationName: String, val salaryUsd: Long, val expiresAt: Long, val contractSeasons: Int, val signingBonusUsd: Long, val performanceBonusUsd: Long, val dismissalCompensationUsd: Long)
 data class CareerPlayerOption(val id: String, val name: String, val roleName: String, val age: Int?)
 data class CareerStaffOption(val id: String, val name: String, val specialization: String)
 data class CareerHome(
@@ -359,8 +359,9 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         } finally { db.endTransaction() }
     }
 
-    fun issueJobOffer(careerId: Long, applicationId: String, salaryUsd: Long, expiresAt: Long): String {
-        require(salaryUsd >= 0) { "Salary cannot be negative." }
+    fun issueJobOffer(careerId: Long, applicationId: String, salaryUsd: Long, expiresAt: Long, contractSeasons: Int = 1, signingBonusUsd: Long = 0, performanceBonusUsd: Long = 0, dismissalCompensationUsd: Long = 0): String {
+        require(salaryUsd >= 0 && signingBonusUsd >= 0 && performanceBonusUsd >= 0 && dismissalCompensationUsd >= 0) { "Contract compensation cannot be negative." }
+        require(contractSeasons in 1..6) { "GM contracts must last 1–6 seasons." }
         require(expiresAt > System.currentTimeMillis()) { "Offer expiry must be in the future." }
         val db=writableDatabase; db.beginTransaction()
         try {
@@ -374,6 +375,11 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 put("offered_at",System.currentTimeMillis()); put("expires_at",expiresAt)
                 put("salary_usd",salaryUsd); put("status","PENDING")
             })
+            db.insertOrThrow("job_offer_terms",null,ContentValues().apply {
+                put("offer_id",offerId); put("contract_seasons",contractSeasons)
+                put("signing_bonus_usd",signingBonusUsd); put("performance_bonus_usd",performanceBonusUsd)
+                put("dismissal_compensation_usd",dismissalCompensationUsd)
+            })
             db.execSQL("UPDATE job_applications SET status='OFFERED' WHERE id=?",arrayOf(applicationId))
             db.setTransactionSuccessful()
             return offerId
@@ -384,11 +390,13 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         val manager=queryString(readableDatabase,"SELECT manager_id FROM career_context WHERE career_id=?",arrayOf(careerId.toString())) ?: return emptyList()
         val result=mutableListOf<CareerJobOffer>()
         readableDatabase.rawQuery(
-            """SELECT jo.id,o.name,jo.salary_usd,jo.expires_at FROM job_offers jo
-               JOIN organizations o ON o.id=jo.organization_id
+            """SELECT jo.id,o.name,jo.salary_usd,jo.expires_at,COALESCE(jt.contract_seasons,1),
+               COALESCE(jt.signing_bonus_usd,0),COALESCE(jt.performance_bonus_usd,0),COALESCE(jt.dismissal_compensation_usd,0)
+               FROM job_offers jo JOIN organizations o ON o.id=jo.organization_id
+               LEFT JOIN job_offer_terms jt ON jt.offer_id=jo.id
                WHERE jo.manager_id=? AND jo.status='PENDING' AND jo.expires_at>=?
                ORDER BY jo.offered_at DESC""",arrayOf(manager,System.currentTimeMillis().toString())
-        ).use { c -> while(c.moveToNext()) result += CareerJobOffer(c.getString(0),c.getString(1),c.getLong(2),c.getLong(3)) }
+        ).use { c -> while(c.moveToNext()) result += CareerJobOffer(c.getString(0),c.getString(1),c.getLong(2),c.getLong(3),c.getInt(4),c.getLong(5),c.getLong(6),c.getLong(7)) }
         return result
     }
 

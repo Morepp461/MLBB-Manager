@@ -84,6 +84,9 @@ internal object DatabaseSeed2026 {
             "UPDATE database_packages SET is_active=1 WHERE package_id=?",
             arrayOf(PACKAGE_ID)
         )
+        // Content imports can run on an existing v7/v8 database, so rebuild
+        // Stage 4's derived career roster/development rows after the seed changes.
+        Stage4Schema.ensure(db)
     }
 
     private fun seedDevelopmentLeagueCatalog(db: SQLiteDatabase) {

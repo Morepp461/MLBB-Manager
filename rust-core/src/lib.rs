@@ -154,7 +154,11 @@ fn build_team(
     hero_count: usize,
 ) -> Option<match_engine::TeamInput> {
     use match_engine::{CoachInput, HeroSkill, PlayerInput, TeamInput};
-    if player_data.len() != 35 || skill_data.len() != 5 * hero_count || meta.len() != 6 {
+    if player_data.len() != 35
+        || skill_data.len() != 5 * hero_count
+        || meta.len() != 6
+        || !(0..=5).contains(&meta[0])
+    {
         return None;
     }
     let mut players = Vec::with_capacity(5);
@@ -331,6 +335,9 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_simulateSerie
     if specs.is_empty() || specs.len() % 7 != 0 {
         return fail(&mut env, "Hero catalog is empty or malformed");
     }
+    if !(1..=9).contains(&best_of) || (best_of % 2 == 0 && best_of != 2) {
+        return fail(&mut env, "Unsupported best-of format");
+    }
     let hero_count = specs.len() / 7;
     let mut heroes = Vec::with_capacity(hero_count);
     for index in 0..hero_count {
@@ -370,7 +377,7 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_simulateSerie
         &away,
         &heroes,
         seed as u64,
-        best_of.clamp(1, 9) as u8,
+        best_of as u8,
         speed,
     ) {
         Ok(value) => value,

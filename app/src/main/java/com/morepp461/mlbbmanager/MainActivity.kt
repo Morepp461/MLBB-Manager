@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ManagerApp(store: CareerManagementStore) {
     val scope= rememberCoroutineScope()
+    DisposableEffect(store) { onDispose { store.close() } }
     var home by remember { mutableStateOf<CareerHome?>(null) }
     var organizations by remember { mutableStateOf(emptyList<CareerOrganizationOption>()) }
     var competitions by remember { mutableStateOf(emptyList<CareerCompetitionOption>()) }
@@ -171,6 +172,7 @@ private fun CreateCareerScreen(
     var academyRoster by remember { mutableStateOf(6) }
     var firstStaff by remember { mutableStateOf("Head coach and analyst to be appointed in Stage 4") }
     var academyStaff by remember { mutableStateOf("Dedicated academy coach and support staff to be appointed in Stage 4") }
+    LaunchedEffect(countries) { if(country.isBlank() && countries.isNotEmpty()) country=countries.first().first }
 
     PanelCard {
         Text("CREATE NEW CAREER",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)

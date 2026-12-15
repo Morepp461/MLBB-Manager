@@ -119,8 +119,9 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         require(bestOf in 1..9 && (bestOf%2==1 || bestOf==2)) { "Format BO" + bestOf + " belum didukung engine." }
         val heroes=loadHeroes(db)
         require(heroes.size>=10) { "Hero pool belum cukup untuk draft. Perbarui database game terlebih dahulu." }
-        val home=loadTeam(db,fixture[0],fixture[1],heroes)
-        val away=loadTeam(db,fixture[2],fixture[3],heroes)
+        val managerTeam=userTeam(careerId)
+        val home=loadTeam(db,fixture[0],fixture[1],heroes,managerTeam==fixture[0])
+        val away=loadTeam(db,fixture[2],fixture[3],heroes,managerTeam==fixture[2])
         val resultText=NativeBridge.simulateSeries(
             home.name,away.name,home.playerData,away.playerData,
             home.heroSkills,away.heroSkills,heroSpecs(heroes),home.meta,away.meta,
@@ -260,7 +261,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         return rows
     }
 
-    private fun loadTeam(db:SQLiteDatabase,teamId:String,teamName:String,heroes:List<MatchHero>):MatchTeamInput {
+    private fun loadTeam(db:SQLiteDatabase,teamId:String,teamName:String,heroes:List<MatchHero>,isUserControlled:Boolean):MatchTeamInput {
         val candidates=mutableListOf<MatchPlayer>()
         db.rawQuery("""SELECT p.id,p.display_name,COALESCE(p.primary_role_id,''),
             COALESCE(dp.fatigue,0),COALESCE(dp.morale,50),COALESCE(dp.confidence,50)
@@ -323,8 +324,20 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
                 skills[index*heroes.size+heroIndex]=p.proficiency[hero.id] ?: 0
             }
         }
-        val philosophy=db.rawQuery("SELECT philosophy_key FROM team_tactics_profiles WHERE team_id=?",arrayOf(teamId)).use{c->
+        val storedPhilosophy=db.rawQuery("SELECT philosophy_key FROM team_tactics_profiles WHERE team_id=?",arrayOf(teamId)).use{c->
             if(c.moveToFirst())c.getString(0) else "OBJECTIVE_CONTROL"
+        }
+        val philosophy=if(isUserControlled) storedPhilosophy else {
+            val teamplay=ordered.map{average(it.attributes,listOf("communication","coordination"))}.average().toInt()
+            val mechanics=ordered.map{average(it.attributes,listOf("micro","execution","reaction","precision"))}.average().toInt()
+            val tactics=ordered.map{average(it.attributes,listOf("map_awareness","rotation","decision_making","objective_reading"))}.average().toInt()
+            when {
+                teamplay>=75 -> "TEAMFIGHT"
+                mechanics>=75 -> "PICK_OFF"
+                tactics>=72 -> "OBJECTIVE_CONTROL"
+                ordered.map{it.attributes["consistency"] ?: 50}.average()>=70 -> "LATE_SCALING"
+                else -> "EARLY_AGGRESSION"
+            }
         }
         val chemistry=db.rawQuery("SELECT score FROM team_chemistry WHERE team_id=?",arrayOf(teamId)).use{c->
             if(c.moveToFirst())c.getInt(0) else 50
@@ -341,8 +354,8 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         }
         val meta=intArrayOf(
             philosophyCode[philosophy] ?: 5,chemistry,
-            coachValue("draft_knowledge"),coachValue("meta_knowledge"),
-            coachValue("adaptation"),coachValue("tactical_preparation")
+            coachValue("game_knowledge"),coachValue("analysis"),
+            coachValue("leadership"),coachValue("development")
         )
         return MatchTeamInput(teamId,teamName,ordered,playerData,skills,meta)
     }

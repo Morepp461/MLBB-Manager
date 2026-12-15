@@ -135,12 +135,21 @@ The supplemental package is a text-only CC BY-SA 3.0 derivative with attribution
 
 ## Stage 4 data migration — schema v8
 
-Schema v8 is an additive, idempotent content migration layered on the v7 database. It preserves existing career, organization, player, roster, staff, contract, loan and history rows. The bundled `community.mdl-development-2026` package adds two verified development competitions and their latest 2026 season snapshots:
+Schema v8 is an additive, idempotent content migration layered on the v7 database. It preserves existing career, organization, player, roster, staff, contract, loan and history rows. The bundled `community.development-leagues-2026` package adds three verified development competitions and their latest 2026 season snapshots:
 
 - MDL Indonesia Season 13: 16 teams, 116 player roster records.
 - MDL Philippines Season 8: 12 teams, 76 player roster records.
-- Combined: 28 teams, 192 player records/season registrations, 21 staff records and 21 team-staff assignments.
-- Nine MPL-affiliated academy teams reuse their parent MPL organization identity; 13 independent organizations are added.
+- MDL + MAL combined: 40 teams, 268 player records/season registrations, 34 staff records and 34 team-staff assignments.
+- Eleven MPL-affiliated academy teams reuse their parent MPL organization identity; 23 independent organizations are added.
 - Competition, season and stage metadata is seeded separately from the community roster package. Rule snapshots remain non-official and metadata-only until Stage 5 verifies the official format.
 
 The package uses CC BY-SA 3.0 with source URLs and attribution in its manifest. Only published names, roles and named staff assignments are included. Unknown attributes, ages, salaries, contracts and staff identities are omitted. The `REFERENCE_SNAPSHOT` mode is restricted to factual roster imports and does not weaken the career roster requirement of 6–10 players.
+
+
+## Stage 4 data migration — schema v9
+
+Schema v9 is an additive, idempotent migration that imports the supplemental global MPL staff package without rebuilding or replacing existing roster, career or contract data. It adds 87 named staff records and 87 team-staff assignments across 41 of the 44 supplemental MPL teams. Together with the existing MPL Indonesia and development-league staff data, the bundled world database contains 142 staff records and 142 team-staff assignments.
+
+Three supplemental MPL teams have no verifiable named staff in the consulted season sources and therefore have no staff assignment. The staff package is marked `FACTUAL_REFERENCE`; this is a factual-data provenance marker, not an open redistribution license. Third-party redistribution remains subject to legal review. The database migration itself is independent of that external redistribution review.
+
+Schema v9 preserves the one-active-package invariant. The MPL staff and development-league packages are imported as data content; the active package remains the original base package unless the user explicitly activates another package.

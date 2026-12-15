@@ -7,7 +7,7 @@
     "license_id": "CC-BY-SA-3.0",
     "source_name": "MLBB development league roster snapshot 2026 — MDL Indonesia S13, MDL Philippines S8 and MAL Malaysia S6",
     "source_url": "https://liquipedia.net/mobilelegends/MDL/Indonesia/Season_13",
-    "attribution": "Text-only factual team, player, role and staff roster data adapted from Liquipedia Mobile Legends Wiki season pages: https://liquipedia.net/mobilelegends/MDL/Indonesia/Season_13 ; https://liquipedia.net/mobilelegends/MDL/Philippines/Season_8 ; https://liquipedia.net/mobilelegends/MLBB_Academy_League/Season_6. Liquipedia textual content is available under CC BY-SA 3.0; this derivative package is redistributed under CC BY-SA 3.0. No logos, photos, portraits or game artwork included. Unverified birth dates, attributes, salaries and contract details are omitted. Listed DNP/substitute entries are retained only where explicitly identified in the season pages.",
+    "attribution": "Text-only factual team, player, role and staff roster data adapted from Liquipedia Mobile Legends Wiki season pages: https://liquipedia.net/mobilelegends/MDL/Indonesia/Season_13 ; https://liquipedia.net/mobilelegends/MDL/Philippines/Season_8 ; https://liquipedia.net/mobilelegends/MLBB_Academy_League/Season_6. Liquipedia textual content is available under CC BY-SA 3.0; this derivative package is redistributed under CC BY-SA 3.0. No logos, photos, portraits or game artwork included. Unverified birth dates, attributes, salaries and contract details are omitted. All published main and substitute/DNP entries are retained; entries marked Former or Left are excluded. Staff names and roles are added only when explicitly identified. MAL MY Season 6 source: https://liquipedia.net/mobilelegends/MLBB_Academy_League/Season_6. The package covers 12 main-stage participants, not all 16 teams in the wider tournament/qualifier field.",
     "author": "MLBB Manager data pack maintainers",
     "record_snapshot_date": "2026-12-15",
     "roster_validation_mode": "REFERENCE_SNAPSHOT"
@@ -2103,14 +2103,6 @@
       "is_fictional": false
     },
     {
-      "id": "dev26-my-player-srg-academy-killztzy",
-      "display_name": "KillzTzy",
-      "nationality_country_id": "MY",
-      "primary_role_id": "jungle",
-      "is_active": true,
-      "is_fictional": false
-    },
-    {
       "id": "dev26-my-player-team-rey-x-pdrm-esports-zero",
       "display_name": "Zero",
       "nationality_country_id": "MY",
@@ -2653,6 +2645,190 @@
       "primary_role_id": "mid",
       "is_active": true,
       "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-team-rey-x-pdrm-esports-eren",
+      "display_name": "Eren",
+      "nationality_country_id": "MY",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-team-rey-x-pdrm-esports-djam",
+      "display_name": "Djam",
+      "nationality_country_id": "MY",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-pixel-esports-killztzy",
+      "display_name": "KillzTzy",
+      "nationality_country_id": "MY",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-pixel-esports-bazzi",
+      "display_name": "BAZZI",
+      "nationality_country_id": "MY",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-pixel-esports-darr",
+      "display_name": "Darr",
+      "nationality_country_id": "MY",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-gamesmy-kelantan-kymm",
+      "display_name": "Kymm",
+      "nationality_country_id": "MY",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-arif-esports-kidzztzy",
+      "display_name": "KidzzTzy",
+      "nationality_country_id": "MY",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-arif-esports-xniel",
+      "display_name": "Xniel",
+      "nationality_country_id": "MY",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-arif-esports-gud-abui",
+      "display_name": "Gud Abui",
+      "nationality_country_id": "MY",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-outcast-myraa",
+      "display_name": "Myraa",
+      "nationality_country_id": "MY",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-outcast-riot",
+      "display_name": "Riot",
+      "nationality_country_id": "MY",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-borneo-arcanis-fusion-esports-super-g",
+      "display_name": "Super G",
+      "nationality_country_id": "MY",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-borneo-arcanis-fusion-esports-ggmountain55",
+      "display_name": "GGMountain55",
+      "nationality_country_id": "MY",
+      "primary_role_id": null,
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-on-point-esports-qiqimeow",
+      "display_name": "Qiqimeow",
+      "nationality_country_id": "MY",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-dx-kingz-kingz",
+      "display_name": "Kingz",
+      "nationality_country_id": "MY",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-dx-kingz-syhinnn",
+      "display_name": "Syhinnn",
+      "nationality_country_id": "MY",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-stark-origin-haqimchi",
+      "display_name": "Haqimchi",
+      "nationality_country_id": "MY",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-stark-origin-wanpetrii",
+      "display_name": "WanPetrii",
+      "nationality_country_id": "MY",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-vlad-esports-owgwan",
+      "display_name": "OwgWan",
+      "nationality_country_id": "MY",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-vlad-esports-i-see",
+      "display_name": "I-See",
+      "nationality_country_id": "MY",
+      "primary_role_id": null,
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-hg-x-originz-yhwach",
+      "display_name": "Yhwach",
+      "nationality_country_id": "MY",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-hg-x-originz-valeria",
+      "display_name": "Valeria",
+      "nationality_country_id": "MY",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-player-hg-x-originz-superminz",
+      "display_name": "SuperMinz",
+      "nationality_country_id": "MY",
+      "primary_role_id": null,
+      "is_active": true,
+      "is_fictional": false
     }
   ],
   "staff": [
@@ -2893,6 +3069,20 @@
       "specialization": "Coach",
       "country_id": null,
       "is_fictional": false
+    },
+    {
+      "id": "dev26-my-staff-team-rey-x-pdrm-esports-frost",
+      "display_name": "Frost",
+      "specialization": "Coach",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "dev26-my-staff-hg-x-originz-superminz",
+      "display_name": "SuperMinz",
+      "specialization": "Coach",
+      "country_id": null,
+      "is_fictional": false
     }
   ],
   "team_staff": [
@@ -3097,6 +3287,18 @@
     {
       "team_id": "dev26-my-team-vlad-esports",
       "staff_id": "dev26-my-staff-vlad-esports-jeyyy",
+      "role": "Coach",
+      "starts_at": 1787529600000
+    },
+    {
+      "team_id": "dev26-my-team-team-rey-x-pdrm-esports",
+      "staff_id": "dev26-my-staff-team-rey-x-pdrm-esports-frost",
+      "role": "Coach",
+      "starts_at": 1787529600000
+    },
+    {
+      "team_id": "dev26-my-team-hg-x-originz",
+      "staff_id": "dev26-my-staff-hg-x-originz-superminz",
       "role": "Coach",
       "starts_at": 1787529600000
     }
@@ -4496,13 +4698,6 @@
       "registered_at": 1787529600000
     },
     {
-      "id": "dev26-my-reg-srg-academy-killztzy",
-      "team_id": "dev26-my-team-srg-academy",
-      "player_id": "dev26-my-player-srg-academy-killztzy",
-      "competition_season_id": "mal-my-s6-2026",
-      "registered_at": 1787529600000
-    },
-    {
       "id": "dev26-my-reg-team-rey-x-pdrm-esports-zero",
       "team_id": "dev26-my-team-team-rey-x-pdrm-esports",
       "player_id": "dev26-my-player-team-rey-x-pdrm-esports-zero",
@@ -4975,6 +5170,167 @@
       "id": "dev26-my-reg-hg-x-originz-deltod",
       "team_id": "dev26-my-team-hg-x-originz",
       "player_id": "dev26-my-player-hg-x-originz-deltod",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-team-rey-x-pdrm-esports-eren",
+      "team_id": "dev26-my-team-team-rey-x-pdrm-esports",
+      "player_id": "dev26-my-player-team-rey-x-pdrm-esports-eren",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-team-rey-x-pdrm-esports-djam",
+      "team_id": "dev26-my-team-team-rey-x-pdrm-esports",
+      "player_id": "dev26-my-player-team-rey-x-pdrm-esports-djam",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-pixel-esports-killztzy",
+      "team_id": "dev26-my-team-pixel-esports",
+      "player_id": "dev26-my-player-pixel-esports-killztzy",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-pixel-esports-bazzi",
+      "team_id": "dev26-my-team-pixel-esports",
+      "player_id": "dev26-my-player-pixel-esports-bazzi",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-pixel-esports-darr",
+      "team_id": "dev26-my-team-pixel-esports",
+      "player_id": "dev26-my-player-pixel-esports-darr",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-gamesmy-kelantan-kymm",
+      "team_id": "dev26-my-team-gamesmy-kelantan",
+      "player_id": "dev26-my-player-gamesmy-kelantan-kymm",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-arif-esports-kidzztzy",
+      "team_id": "dev26-my-team-arif-esports",
+      "player_id": "dev26-my-player-arif-esports-kidzztzy",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-arif-esports-xniel",
+      "team_id": "dev26-my-team-arif-esports",
+      "player_id": "dev26-my-player-arif-esports-xniel",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-arif-esports-gud-abui",
+      "team_id": "dev26-my-team-arif-esports",
+      "player_id": "dev26-my-player-arif-esports-gud-abui",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-outcast-myraa",
+      "team_id": "dev26-my-team-outcast",
+      "player_id": "dev26-my-player-outcast-myraa",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-outcast-riot",
+      "team_id": "dev26-my-team-outcast",
+      "player_id": "dev26-my-player-outcast-riot",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-borneo-arcanis-fusion-esports-super-g",
+      "team_id": "dev26-my-team-borneo-arcanis-fusion-esports",
+      "player_id": "dev26-my-player-borneo-arcanis-fusion-esports-super-g",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-borneo-arcanis-fusion-esports-ggmountain55",
+      "team_id": "dev26-my-team-borneo-arcanis-fusion-esports",
+      "player_id": "dev26-my-player-borneo-arcanis-fusion-esports-ggmountain55",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-on-point-esports-qiqimeow",
+      "team_id": "dev26-my-team-on-point-esports",
+      "player_id": "dev26-my-player-on-point-esports-qiqimeow",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-dx-kingz-kingz",
+      "team_id": "dev26-my-team-dx-kingz",
+      "player_id": "dev26-my-player-dx-kingz-kingz",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-dx-kingz-syhinnn",
+      "team_id": "dev26-my-team-dx-kingz",
+      "player_id": "dev26-my-player-dx-kingz-syhinnn",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-stark-origin-haqimchi",
+      "team_id": "dev26-my-team-stark-origin",
+      "player_id": "dev26-my-player-stark-origin-haqimchi",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-stark-origin-wanpetrii",
+      "team_id": "dev26-my-team-stark-origin",
+      "player_id": "dev26-my-player-stark-origin-wanpetrii",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-vlad-esports-owgwan",
+      "team_id": "dev26-my-team-vlad-esports",
+      "player_id": "dev26-my-player-vlad-esports-owgwan",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-vlad-esports-i-see",
+      "team_id": "dev26-my-team-vlad-esports",
+      "player_id": "dev26-my-player-vlad-esports-i-see",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-hg-x-originz-yhwach",
+      "team_id": "dev26-my-team-hg-x-originz",
+      "player_id": "dev26-my-player-hg-x-originz-yhwach",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-hg-x-originz-valeria",
+      "team_id": "dev26-my-team-hg-x-originz",
+      "player_id": "dev26-my-player-hg-x-originz-valeria",
+      "competition_season_id": "mal-my-s6-2026",
+      "registered_at": 1787529600000
+    },
+    {
+      "id": "dev26-my-reg-hg-x-originz-superminz",
+      "team_id": "dev26-my-team-hg-x-originz",
+      "player_id": "dev26-my-player-hg-x-originz-superminz",
       "competition_season_id": "mal-my-s6-2026",
       "registered_at": 1787529600000
     }

@@ -328,6 +328,8 @@ private fun OrganizationOverview(home: CareerHome,onRefresh:()->Unit) {
         Text("ORGANIZATION",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
         Text(home.organizationName ?: "No organization",color=White,fontSize=22.sp,fontWeight=FontWeight.Bold)
         Text("Owner: ${home.ownerName ?: "Not recorded"}",color=Muted,fontSize=13.sp)
+        Text("Owner personality: ${home.ownerPersonality?.replace('_',' ') ?: "Not recorded"}",color=Muted,fontSize=12.sp)
+        Text("Starting capital: USD ${home.startingCapitalUsd ?: 0}",color=Muted,fontSize=12.sp)
         Text(if(home.employmentStatus=="EMPLOYED") "GM appointment: Active" else "GM appointment: Inactive",color=Muted,fontSize=12.sp)
         Text("Organization identity, ownership history, first team and academy team are persisted locally.",color=Muted,fontSize=12.sp)
         Text("Roster plan: first team ${home.firstTeamRosterTarget ?: 6}, academy ${home.academyRosterTarget ?: 6}.",color=Muted,fontSize=11.sp)

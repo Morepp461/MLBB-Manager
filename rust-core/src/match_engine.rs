@@ -1,6 +1,6 @@
 //! Full seeded match simulation: AI draft, tactical pressure, objectives, structures,
 //! player/team statistics and replayable event timelines. No proprietary game assets.
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Philosophy { EarlyAggression, LateScaling, PickOff, Teamfight, SplitPush, ObjectiveControl }
@@ -136,10 +136,15 @@ pub fn run_ai_draft(home: &TeamInput, away: &TeamInput, heroes: &[HeroCandidate]
     // Three bans per side, prioritising the opponent's strongest known comfort picks.
     for (team, opponent) in [(home, away), (away, home)] {
         for _ in 0..3 {
-            let target = opponent.players.iter().flat_map(|p| p.hero_pool.iter())
-                .filter(|h| !banned.contains(&h.hero_id))
-                .max_by_key(|h| h.proficiency).map(|h| h.hero_id.clone())
-                .or_else(|| heroes.iter().filter(|h| !banned.contains(&h.id)).max_by_key(|h| h.power).map(|h| h.id.clone()));
+            let target = heroes.iter()
+                .filter(|candidate| !banned.contains(&candidate.id))
+                .max_by_key(|candidate| {
+                    let comfort = opponent.players.iter()
+                        .map(|player| hero_proficiency(player, &candidate.id))
+                        .max().unwrap_or(0);
+                    comfort * 2 + i32::from(candidate.power)
+                })
+                .map(|candidate| candidate.id.clone());
             if let Some(id) = target {
                 banned.insert(id.clone());
                 actions.push(DraftAction { team_id: team.id.clone(), action: "BAN".into(), hero_id: id });
@@ -172,9 +177,14 @@ pub fn run_ai_draft(home: &TeamInput, away: &TeamInput, heroes: &[HeroCandidate]
     })
 }
 fn player_stats(team: &TeamInput, picks: &[String]) -> Vec<PlayerStats> {
-    team.players.iter().zip(picks.iter()).map(|(p,h)| PlayerStats {
-        player_id:p.id.clone(), hero_id:h.clone(), kills:0, deaths:0, assists:0,
-        gold:2000, damage:0, rating:50,
+    let roles = [Role::Jungle, Role::Mid, Role::Gold, Role::Roam, Role::Exp];
+    team.players.iter().map(|player| {
+        let hero = roles.iter().position(|role| *role == player.role)
+            .and_then(|index| picks.get(index)).cloned().unwrap_or_default();
+        PlayerStats {
+            player_id: player.id.clone(), hero_id: hero, kills: 0, deaths: 0, assists: 0,
+            gold: 2000, damage: 0, rating: 50,
+        }
     }).collect()
 }
 fn record_event(events: &mut Vec<MatchEvent>, minute:u16, lane:&str, kind:&str, desc:String) {
@@ -217,12 +227,16 @@ pub fn simulate_game(home: &TeamInput, away: &TeamInput, heroes: &[HeroCandidate
             let home_wins_fight = edge >= 0;
             if home_wins_fight {
                 home_stats.kills += 1; away_stats.deaths += 1; home_stats.assists += 2;
-                if let Some(p)=hp.get_mut(rng.range(5) as usize) { p.kills+=1; p.gold+=350; p.damage+=900; }
+                let killer = rng.range(5) as usize;
+                if let Some(p)=hp.get_mut(killer) { p.kills+=1; p.gold+=350; p.damage+=900; }
+                for _ in 0..2 { if let Some(p)=hp.get_mut(rng.range(5) as usize) { p.assists+=1; p.gold+=100; p.damage+=300; } }
                 if let Some(p)=ap.get_mut(rng.range(5) as usize) { p.deaths+=1; p.damage+=250; }
                 home_stats.damage+=2200; away_stats.damage+=1100;
             } else {
                 away_stats.kills += 1; home_stats.deaths += 1; away_stats.assists += 2;
-                if let Some(p)=ap.get_mut(rng.range(5) as usize) { p.kills+=1; p.gold+=350; p.damage+=900; }
+                let killer = rng.range(5) as usize;
+                if let Some(p)=ap.get_mut(killer) { p.kills+=1; p.gold+=350; p.damage+=900; }
+                for _ in 0..2 { if let Some(p)=ap.get_mut(rng.range(5) as usize) { p.assists+=1; p.gold+=100; p.damage+=300; } }
                 if let Some(p)=hp.get_mut(rng.range(5) as usize) { p.deaths+=1; p.damage+=250; }
                 away_stats.damage+=2200; home_stats.damage+=1100;
             }
@@ -245,8 +259,8 @@ pub fn simulate_game(home: &TeamInput, away: &TeamInput, heroes: &[HeroCandidate
         }
         if tick % 8 == 0 {
             let lane_name=["EXP","MID","GOLD"][lane];
-            if lane_pressure[lane] >= 0 && home_towers>0 { home_towers-=1; home_stats.turrets+=1; record_event(&mut events,minute,lane_name,"TURRET",format!("{} menghancurkan turret.",home.name)); }
-            else if away_towers>0 { away_towers-=1; away_stats.turrets+=1; record_event(&mut events,minute,lane_name,"TURRET",format!("{} menghancurkan turret.",away.name)); }
+            if lane_pressure[lane] >= 0 && away_towers>0 { away_towers-=1; home_stats.turrets+=1; record_event(&mut events,minute,lane_name,"TURRET",format!("{} menghancurkan turret.",home.name)); }
+            else if home_towers>0 { home_towers-=1; away_stats.turrets+=1; record_event(&mut events,minute,lane_name,"TURRET",format!("{} menghancurkan turret.",away.name)); }
         }
         if tick >= 30 && tick % 3 == 0 {
             if home_stats.gold + home_lord as u32 * 3000 > away_stats.gold + away_lord as u32 * 3000 { away_base=(away_base-12).max(0); }

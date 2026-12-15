@@ -123,4 +123,30 @@ class GameDatabaseTest {
         assertTrue(db.verifyIntegrity().isEmpty())
         db.close()
     }
+
+    @Test
+    fun versionTwoDatabaseMigratesToThreeWithoutLosingCareerRows() {
+        val context=context()
+        val initial=GameDatabase(context)
+        val db=initial.writableDatabase
+        db.execSQL("INSERT INTO careers(manager_name,organization_name,difficulty,created_at) VALUES('Stage Two GM','Stage Two Org','Medium',123)")
+        listOf("career_slot_replacements","organization_creation_steps","organization_board_targets","career_organization_boards","manager_reputation","career_context","official_competition_slots").forEach { table ->
+            db.execSQL("DROP TABLE IF EXISTS $table")
+        }
+        db.version=2
+        initial.close()
+
+        val upgraded=GameDatabase(context)
+        val upgradedDb=upgraded.readableDatabase
+        assertEquals(3,upgradedDb.version)
+        assertEquals("Stage Two GM",upgradedDb.rawQuery("SELECT manager_name FROM careers WHERE manager_name='Stage Two GM'",null).use {
+            assertTrue(it.moveToFirst()); it.getString(0)
+        })
+        assertEquals(1,upgradedDb.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=3",null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertTrue(upgraded.verifyIntegrity().isEmpty())
+        upgraded.close()
+    }
+
 }

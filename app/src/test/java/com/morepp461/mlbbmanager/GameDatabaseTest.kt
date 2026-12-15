@@ -133,7 +133,9 @@ class GameDatabaseTest {
         val db = helper.writableDatabase
         val importer = DatabasePackageImporter(db)
         val invalid = """{"manifest":{"package_id":"community.demo","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"CC0-1.0","source_name":"Fixture"},"organizations":[{"id":"org-demo","name":"Demo"}],"teams":[{"id":"team-demo","organization_id":"missing","name":"Demo","team_type":"FIRST"}]}"""
-        assertThrows(SQLiteConstraintException::class.java) { importer.importJson(invalid) }
+        val failure = assertThrows(IllegalStateException::class.java) { importer.importJson(invalid) }
+        assertTrue(failure.cause is SQLiteConstraintException)
+        assertTrue(failure.message.orEmpty().contains("teams[0]"))
         assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM organizations WHERE id='org-demo'", null).use {
             it.moveToFirst(); it.getInt(0)
         })

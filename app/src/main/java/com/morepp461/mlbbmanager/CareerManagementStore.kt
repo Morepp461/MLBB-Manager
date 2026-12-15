@@ -65,7 +65,10 @@ data class CareerHome(
     val activeContractSeasons: Int?,
     val activeSigningBonusUsd: Long?,
     val activePerformanceBonusUsd: Long?,
-    val activeDismissalCompensationUsd: Long?
+    val activeDismissalCompensationUsd: Long?,
+    val tierReputation: Int,
+    val birthDate: String?,
+    val countryName: String?
 )
 
 class CareerManagementStore(context: Context) : GameDatabase(context) {
@@ -465,7 +468,10 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                (SELECT mt.contract_seasons FROM manager_contracts mc JOIN manager_contract_terms mt ON mt.contract_id=mc.id WHERE mc.manager_id=cc.manager_id AND mc.ends_at IS NULL ORDER BY mc.starts_at DESC LIMIT 1),
                (SELECT mt.signing_bonus_usd FROM manager_contracts mc JOIN manager_contract_terms mt ON mt.contract_id=mc.id WHERE mc.manager_id=cc.manager_id AND mc.ends_at IS NULL ORDER BY mc.starts_at DESC LIMIT 1),
                (SELECT mt.performance_bonus_usd FROM manager_contracts mc JOIN manager_contract_terms mt ON mt.contract_id=mc.id WHERE mc.manager_id=cc.manager_id AND mc.ends_at IS NULL ORDER BY mc.starts_at DESC LIMIT 1),
-               (SELECT mt.dismissal_compensation_usd FROM manager_contracts mc JOIN manager_contract_terms mt ON mt.contract_id=mc.id WHERE mc.manager_id=cc.manager_id AND mc.ends_at IS NULL ORDER BY mc.starts_at DESC LIMIT 1)
+               (SELECT mt.dismissal_compensation_usd FROM manager_contracts mc JOIN manager_contract_terms mt ON mt.contract_id=mc.id WHERE mc.manager_id=cc.manager_id AND mc.ends_at IS NULL ORDER BY mc.starts_at DESC LIMIT 1),
+               mr.tier_score,
+               (SELECT mp.birth_date FROM manager_profiles mp WHERE mp.id=cc.manager_id),
+               (SELECT co.name FROM manager_profiles mp LEFT JOIN countries co ON co.id=mp.country_id WHERE mp.id=cc.manager_id)
                FROM careers c JOIN career_context cc ON cc.career_id=c.id
                JOIN manager_reputation mr ON mr.manager_id=cc.manager_id
                LEFT JOIN organizations o ON o.id=cc.current_organization_id
@@ -482,7 +488,8 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 c.getInt(15),c.getInt(16),c.getInt(17),c.getInt(18),c.getInt(19),c.getInt(20),
                 if(c.isNull(21)) null else c.getLong(21),if(c.isNull(22)) null else c.getLong(22),
                 if(c.isNull(23)) null else c.getInt(23),if(c.isNull(24)) null else c.getLong(24),
-                if(c.isNull(25)) null else c.getLong(25),if(c.isNull(26)) null else c.getLong(26))
+                if(c.isNull(25)) null else c.getLong(25),if(c.isNull(26)) null else c.getLong(26),
+                c.getInt(27),if(c.isNull(28)) null else c.getString(28),if(c.isNull(29)) null else c.getString(29))
         }
     }
 

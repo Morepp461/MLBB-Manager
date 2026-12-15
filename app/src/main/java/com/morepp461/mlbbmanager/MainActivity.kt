@@ -183,6 +183,7 @@ private fun CreateCareerScreen(
     var slot by remember { mutableStateOf<String?>(null) }
     var target by remember { mutableStateOf("TOP_HALF") }
     var creationStep by remember { mutableStateOf(1) }
+    var teamShellCreated by remember { mutableStateOf(false) }
     var firstRoster by remember { mutableStateOf(6) }
     var academyRoster by remember { mutableStateOf(6) }
     var firstStaffPlan by remember { mutableStateOf("Head coach and analyst to be appointed in Stage 4") }
@@ -232,23 +233,27 @@ private fun CreateCareerScreen(
             "CREATE_ORGANIZATION" -> {
                 if(creationStep==1) {
                     Text("Tahap 1 dari 2 • Identitas, liga, dan slot",color=White,fontWeight=FontWeight.SemiBold)
-                    OutlinedTextField(orgName,{orgName=it},label={Text("Organization name")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                    OutlinedTextField(orgName,{orgName=it; teamShellCreated=false; slot=null},label={Text("Organization name")},singleLine=true,modifier=Modifier.fillMaxWidth())
                     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                         Button(onClick={logoPicker.launch(arrayOf("image/*"))}){Text(if(organizationLogoUri==null) "CHOOSE LOGO" else "CHANGE LOGO")}
                         Text(if(organizationLogoUri==null) "No custom logo selected" else "Custom logo selected",color=Muted,fontSize=11.sp)
                     }
                     Text("Organization country",color=Muted,fontSize=11.sp)
-                    ChoiceRow(countries.map{it.second to it.first},organizationCountry){organizationCountry=it}
+                    ChoiceRow(countries.map{it.second to it.first},organizationCountry){organizationCountry=it; teamShellCreated=false; slot=null}
                     Text("Competition",color=Muted,fontSize=11.sp)
                     ChoiceRow(competitions.map{it.name to it.id},competition ?: "") {
-                        competition=it; slot=null
+                        competition=it; slot=null; teamShellCreated=false
                         onCompetition(it)
                     }
                     if(competitions.isEmpty()) Text("Belum ada kompetisi resmi aktif. Slot replacement hanya dapat berasal dari konfigurasi resmi game, bukan data komunitas.",color=Color(0xFFE7B96B),fontSize=12.sp)
-                    Text("Official slot",color=Muted,fontSize=11.sp)
-                    if(slots.isEmpty()) Text("Tidak ada slot resmi tersedia untuk kompetisi ini.",color=Muted,fontSize=12.sp)
-                    slots.forEach { item -> SelectableCard(item.label,item.currentOrganization?.let{"Menggantikan: $it"} ?: "Slot kosong",slot==item.id){slot=item.id} }
-                    Button(onClick={creationStep=2},enabled=orgName.length>=2 && competition!=null && slot!=null,colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("NEXT: ROSTER & STAFF")}
+                    Button(onClick={teamShellCreated=true; slot=null},enabled=orgName.length>=2 && organizationCountry.isNotBlank() && competition!=null,colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text(if(teamShellCreated) "TEAM SHELL READY" else "CREATE TEAM SHELL")}
+                    if(teamShellCreated) {
+                        Text("First team dan academy shell sudah dibuat untuk career draft. Pilih slot resmi setelah team shell tersedia.",color=Muted,fontSize=11.sp)
+                        Text("Official slot",color=Muted,fontSize=11.sp)
+                        if(slots.isEmpty()) Text("Tidak ada slot resmi tersedia untuk kompetisi ini. Muat data slot resmi melalui update game.",color=Color(0xFFE7B96B),fontSize=12.sp)
+                        slots.forEach { item -> SelectableCard(item.label,item.currentOrganization?.let{"Menggantikan: $it"} ?: "Slot kosong",slot==item.id){slot=item.id} }
+                        Button(onClick={creationStep=2},enabled=slot!=null,colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("NEXT: ROSTER & STAFF")}
+                    }
                 } else {
                     Text("Tahap 2 dari 2 • Rencana roster dan staf",color=White,fontWeight=FontWeight.SemiBold)
                     Text("Tetapkan kapasitas roster awal untuk first team dan academy. Registrasi pemain aktual, kontrak pemain, perekrutan staf, dan atribut dikerjakan pada Tahap 4.",color=Muted,fontSize=11.sp)

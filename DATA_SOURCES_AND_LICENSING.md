@@ -55,7 +55,7 @@ The package does not import competition formats, official rules or team slots. T
 
 ## 9. Bundled 2026 development-league roster snapshots
 
-The bundled development-league package contains text-only roster facts for MDL Indonesia Season 13, MDL Philippines Season 8, and MLBB Academy League Malaysia Season 6. The package manifest records both Liquipedia season-page sources, the 2026-12-15 snapshot date, CC BY-SA 3.0 license and share-alike attribution. It includes 40 teams, 297 player registration records and 43 named staff assignments. The MAL MY package covers the 12 main-stage participants whose rosters are published in the season source, including all published main/substitute/DNP entries and excluding players marked Former or Left. MPL-affiliated development teams reuse their existing organization identity and are stored as academy teams; independent participants retain their own organizations.
+The bundled development-league package contains text-only roster facts for MDL Indonesia Season 13, MDL Philippines Season 8, and MLBB Academy League Malaysia Season 6. The package manifest records both Liquipedia season-page sources, the 2026-12-15 snapshot date, CC BY-SA 3.0 license and share-alike attribution. It includes 40 teams, 297 player registration records and 45 named staff assignments. The MAL MY package covers the 12 main-stage participants whose rosters are published in the season source, including all published main/substitute/DNP entries and excluding players marked Former or Left. MPL-affiliated development teams reuse their existing organization identity and are stored as academy teams; independent participants retain their own organizations.
 
 Roster entries are limited to published player names and positions. DNP/substitute entries are retained where explicitly listed. Staff are added only where the source provides a name and role. Unpublished staff, birth dates, player attributes, salaries, contract values and unverified details remain unknown. The package contains no third-party logos, portraits, photos, or artwork.
 
@@ -67,3 +67,6 @@ MDL competition/season/stage rows are seeded as metadata-only snapshots. They do
 The additional global MPL staff package adds 94 named staff records and 94 team assignments across 43 of the 44 supplemental MPL teams. The consulted season roster source does not expose a named staff identity for EverGarden, so that assignment remains absent rather than using an invented placeholder.
 
 The package uses the `FACTUAL_REFERENCE` provenance marker. This is not an open-license grant: it records that only factual names and team-role labels are retained, with no source prose or media copied. The package manifest lists source URLs and cross-checks. Legal review remains required before third-party redistribution.
+
+
+Development staff coverage is 45 named assignments across 33 of 40 teams. Unverified named-staff gaps: MDL ID S13 (Kagendra, Cosmic Frogs, Pabz Esports); MDL PH S8 (Martial Mayhem TM, TEAM FUEGO, Panthera DE); MAL MY S6 (On Point Esports). All 17 MPL-affiliated academy teams have separate named staff assignments. No placeholder identities are created.

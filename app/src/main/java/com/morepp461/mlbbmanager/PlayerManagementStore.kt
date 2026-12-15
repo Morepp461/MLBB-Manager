@@ -9,6 +9,8 @@ import java.util.UUID
 data class SquadTeam(val id:String,val name:String,val type:String,val count:Int,val chemistry:Int)
 data class SquadPlayer(val id:String,val name:String,val birthDate:String?,val age:Int?,val role:String,val overall:Int,val potential:Int,val fatigue:Int,val salary:Long?)
 data class SquadStaff(val id:String,val name:String,val specialization:String,val team:String)
+data class SquadLoan(val id:String,val player:String,val parentOrganization:String,val endsAt:Long)
+data class SquadScreenData(val teams:List<SquadTeam>,val selected:SquadTeam?,val roster:List<SquadPlayer>,val freeAgents:List<SquadPlayer>,val staff:List<SquadStaff>,val reports:List<String>,val market:List<SquadPlayer>,val loans:List<SquadLoan>)
 data class SquadWarning(val count:Int,val missingRoles:List<String>,val sizeWarning:String?)
 
 class PlayerManagementStore(context:Context):GameDatabase(context) {
@@ -27,6 +29,33 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   } }
   return result
  }
+
+ fun externalPlayers(career:Long):List<SquadPlayer> {
+  val orgId=org(career);val result=mutableListOf<SquadPlayer>();val now=System.currentTimeMillis()
+  readableDatabase.rawQuery("""SELECT p.id,p.display_name,p.birth_date,COALESCE(r.name,'Unassigned'),COALESCE((SELECT CAST(AVG(value) AS INTEGER) FROM player_attributes a WHERE a.player_id=p.id),50),COALESCE(dp.potential,70),COALESCE(dp.fatigue,0),c.salary_usd FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' JOIN players p ON p.id=c.player_id LEFT JOIN game_roles r ON r.id=p.primary_role_id LEFT JOIN player_development_profiles dp ON dp.player_id=p.id WHERE c.organization_id<>? AND c.ends_at>=? AND EXISTS(SELECT 1 FROM team_roster_memberships m WHERE m.player_id=p.id AND m.left_at IS NULL) AND NOT EXISTS(SELECT 1 FROM loans l WHERE l.player_id=p.id AND l.ends_at>=?) ORDER BY p.display_name LIMIT 200""",arrayOf(orgId,now.toString(),now.toString())).use{c->while(c.moveToNext()){val dob=if(c.isNull(2))null else c.getString(2);result+=SquadPlayer(c.getString(0),c.getString(1),dob,age(dob),c.getString(3),c.getInt(4),c.getInt(5),c.getInt(6),c.getLong(7))}}
+  return result
+ }
+ fun activeLoans(career:Long):List<SquadLoan> {
+  val orgId=org(career);val result=mutableListOf<SquadLoan>()
+  readableDatabase.rawQuery("""SELECT l.id,p.display_name,l.parent_organization_id,l.ends_at FROM loans l JOIN players p ON p.id=l.player_id WHERE l.loan_organization_id=? AND EXISTS(SELECT 1 FROM team_roster_memberships m WHERE m.player_id=l.player_id AND m.left_at IS NULL AND m.membership_type='LOAN') ORDER BY l.ends_at""",arrayOf(orgId)).use{c->while(c.moveToNext())result+=SquadLoan(c.getString(0),c.getString(1),c.getString(2),c.getLong(3))}
+  return result
+ }
+ fun renewPlayerContract(career:Long,player:String,salary:Long,seasons:Int,buyout:Long?=null) {
+  require(salary>=0&&(if(NativeBridge.isAvailable) NativeBridge.validateContractSeasons(seasons) else seasons in 1..6)&&(buyout==null||buyout>=0)){"Term perpanjangan kontrak tidak valid."}
+  val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis();db.beginTransaction()
+  try {
+   val old=db.rawQuery("SELECT id FROM contracts WHERE player_id=? AND organization_id=? AND ends_at>=? ORDER BY starts_at DESC LIMIT 1",arrayOf(player,orgId,now.toString())).use{c->require(c.moveToFirst()){"Kontrak aktif tidak ditemukan."};c.getString(0)}
+   db.execSQL("UPDATE player_contract_terms SET status='TERMINATED' WHERE contract_id=?",arrayOf(old))
+   val id="contract:"+UUID.randomUUID()
+   db.insertOrThrow("contracts",null,ContentValues().apply{put("id",id);put("player_id",player);put("organization_id",orgId);put("starts_at",now);put("ends_at",now+seasons*365L*86400000L);put("salary_usd",salary);if(buyout==null)putNull("buyout_usd")else put("buyout_usd",buyout)})
+   db.insertOrThrow("player_contract_terms",null,ContentValues().apply{put("contract_id",id);put("contract_seasons",seasons);put("status","ACTIVE");put("signed_at",now)})
+   db.setTransactionSuccessful()
+  }finally{db.endTransaction()}
+ }
+ fun rejectPlayerContractOffer(offer:String) {
+  require(writableDatabase.update("player_contract_negotiations",ContentValues().apply{put("status","REJECTED")},"id=? AND status='PENDING'",arrayOf(offer))==1){"Offer tidak ditemukan atau sudah diproses."}
+ }
+
  fun availablePlayers():List<SquadPlayer> {
   val result=mutableListOf<SquadPlayer>()
   readableDatabase.rawQuery("""SELECT p.id,p.display_name,p.birth_date,COALESCE(r.name,'Unassigned'),COALESCE((SELECT CAST(AVG(value) AS INTEGER) FROM player_attributes a WHERE a.player_id=p.id),50),COALESCE(dp.potential,70),COALESCE(dp.fatigue,0) FROM players p LEFT JOIN game_roles r ON r.id=p.primary_role_id LEFT JOIN player_development_profiles dp ON dp.player_id=p.id WHERE p.is_active=1 AND NOT EXISTS(SELECT 1 FROM team_roster_memberships m WHERE m.player_id=p.id AND m.left_at IS NULL) AND NOT EXISTS(SELECT 1 FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' WHERE c.player_id=p.id AND c.ends_at>=?) ORDER BY p.display_name LIMIT 300""",arrayOf(System.currentTimeMillis().toString())).use { c -> while(c.moveToNext()) {

@@ -59,6 +59,13 @@ class Stage4ManagementTest {
         store.hireStaff(home.careerId,"First Coach","HEAD_COACH",first,25_000,2)
         store.hireStaff(home.careerId,"Academy Coach","HEAD_COACH",academy,15_000,2)
         assertEquals(2,db.rawQuery("SELECT COUNT(DISTINCT team_id) FROM team_staff ts JOIN teams t ON t.id=ts.team_id WHERE t.organization_id=?",arrayOf(organization)).use{it.moveToFirst();it.getInt(0)})
+        val firstTeamName=teams.first{it.id==first}.name
+        val academyTeamName=teams.first{it.id==academy}.name
+        val academyStaff=store.staff(home.careerId).single{it.team==academyTeamName}
+        store.reassignStaff(home.careerId,academyStaff.id,first)
+        assertEquals(firstTeamName,store.staff(home.careerId).single{it.id==academyStaff.id}.team)
+        store.releaseStaff(home.careerId,academyStaff.id)
+        assertFalse(store.staff(home.careerId).any{it.id==academyStaff.id})
 
         val firstPlayer=store.createPlayer("First Team Player",LocalDate.now().minusYears(20).toString(),"ID","mid",85)
         store.signPlayer(home.careerId,first,firstPlayer,40_000,2)

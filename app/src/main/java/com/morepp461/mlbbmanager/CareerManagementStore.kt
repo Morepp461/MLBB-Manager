@@ -407,18 +407,33 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 if(it.moveToFirst()) it.getString(0) to it.getString(1) else null
             } ?: error("Career not found.")
             require(context.second in setOf("UNEMPLOYED","RESIGNED","DISMISSED")) { "GM must be unemployed to accept a new offer." }
-            val offer=db.rawQuery("SELECT organization_id,salary_usd,expires_at,status FROM job_offers WHERE id=? AND manager_id=?",arrayOf(offerId,context.first)).use {
-                if(it.moveToFirst()) arrayOf(it.getString(0),it.getLong(1).toString(),it.getLong(2).toString(),it.getString(3)) else null
+            val offer=db.rawQuery("""SELECT jo.organization_id,jo.salary_usd,jo.expires_at,jo.status,
+                COALESCE(jt.contract_seasons,1),COALESCE(jt.signing_bonus_usd,0),
+                COALESCE(jt.performance_bonus_usd,0),COALESCE(jt.dismissal_compensation_usd,0)
+                FROM job_offers jo LEFT JOIN job_offer_terms jt ON jt.offer_id=jo.id
+                WHERE jo.id=? AND jo.manager_id=?""",arrayOf(offerId,context.first)).use {
+                if(it.moveToFirst()) arrayOf(it.getString(0),it.getLong(1).toString(),it.getLong(2).toString(),it.getString(3),
+                    it.getLong(4).toString(),it.getLong(5).toString(),it.getLong(6).toString(),it.getLong(7).toString()) else null
             } ?: error("Job offer not found.")
             require(offer[3]=="PENDING" && offer[2]!!.toLong()>=System.currentTimeMillis()) { "Job offer has expired or is no longer active." }
+            require(exists(db,"SELECT 1 FROM organizations o WHERE o.id=? AND EXISTS(SELECT 1 FROM teams t WHERE t.organization_id=o.id AND t.is_active=1)",arrayOf(offer[0]!!))) { "The organization is no longer active." }
             db.execSQL("UPDATE job_offers SET status='ACCEPTED' WHERE id=?",arrayOf(offerId))
             db.execSQL("UPDATE job_offers SET status='DECLINED' WHERE manager_id=? AND id<>? AND status='PENDING'",arrayOf(context.first,offerId))
             db.execSQL("UPDATE job_applications SET status=CASE WHEN organization_id=? THEN 'ACCEPTED' ELSE 'CLOSED' END WHERE manager_id=? AND status IN ('PENDING','OFFERED')",arrayOf(offer[0],context.first))
             db.execSQL("UPDATE career_context SET current_organization_id=?,employment_status='EMPLOYED' WHERE career_id=?",arrayOf(offer[0],careerId))
             db.execSQL("UPDATE careers SET organization_name=(SELECT name FROM organizations WHERE id=?) WHERE id=?",arrayOf(offer[0],careerId))
+            val contractId=id("gm-contract")
+            val contractStart=System.currentTimeMillis()
+            val contractEnd=java.time.Instant.ofEpochMilli(contractStart).atZone(java.time.ZoneOffset.UTC)
+                .plusYears(offer[4]!!.toLong()).toInstant().toEpochMilli()
             db.insertOrThrow("manager_contracts",null,ContentValues().apply {
-                put("id",id("gm-contract")); put("manager_id",context.first); put("organization_id",offer[0])
-                put("starts_at",System.currentTimeMillis()); put("salary_usd",offer[1]!!.toLong())
+                put("id",contractId); put("manager_id",context.first); put("organization_id",offer[0])
+                put("starts_at",contractStart); put("ends_at",contractEnd); put("salary_usd",offer[1]!!.toLong())
+            })
+            db.insertOrThrow("manager_contract_terms",null,ContentValues().apply {
+                put("contract_id",contractId); put("contract_seasons",offer[4]!!.toInt())
+                put("signing_bonus_usd",offer[5]!!.toLong()); put("performance_bonus_usd",offer[6]!!.toLong())
+                put("dismissal_compensation_usd",offer[7]!!.toLong())
             })
             db.insertOrThrow("career_events",null,ContentValues().apply {
                 put("id",id("event")); put("career_id",careerId); put("event_type","JOB_OFFER_ACCEPTED")
@@ -451,6 +466,16 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             val manager=queryString(db,"SELECT manager_id FROM career_context WHERE career_id=? AND employment_status='EMPLOYED'",arrayOf(careerId.toString()))
                 ?: error("No active GM appointment to dismiss.")
             val now=System.currentTimeMillis()
+            val activeContract=db.rawQuery("""SELECT mc.id,mc.organization_id,COALESCE(mt.dismissal_compensation_usd,0)
+                FROM manager_contracts mc LEFT JOIN manager_contract_terms mt ON mt.contract_id=mc.id
+                WHERE mc.manager_id=? AND mc.ends_at IS NULL ORDER BY mc.starts_at DESC LIMIT 1""",arrayOf(manager)).use {
+                if(it.moveToFirst()) Triple(it.getString(0),it.getString(1),it.getLong(2)) else null
+            }
+            if(activeContract!=null) db.insertOrThrow("manager_contract_settlements",null,ContentValues().apply {
+                put("id",id("settlement")); put("contract_id",activeContract.first); put("manager_id",manager)
+                put("organization_id",activeContract.second); put("settlement_type","DISMISSAL_COMPENSATION")
+                put("amount_usd",activeContract.third); put("reason",reason.trim()); put("paid_at",now)
+            })
             db.execSQL("UPDATE manager_contracts SET ends_at=? WHERE manager_id=? AND ends_at IS NULL",arrayOf(now,manager))
             db.execSQL("UPDATE career_context SET current_organization_id=NULL,employment_status='DISMISSED' WHERE career_id=?",arrayOf(careerId))
             db.execSQL("UPDATE careers SET organization_name='Unemployed' WHERE id=?",arrayOf(careerId))

@@ -702,6 +702,14 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         return rows
     }
 
+    private fun allowsDualRegistration(db:SQLiteDatabase,seasonId:String,otherSeasonId:String):Boolean {
+        fun allowed(id:String):Boolean {
+            val json=q(db,"SELECT eligibility_json FROM competition_registration_windows WHERE season_id=? ORDER BY opens_at DESC LIMIT 1",arrayOf(id)) ?: return false
+            return runCatching { JSONObject(json).optBoolean("allow_dual_registration",false) }.getOrDefault(false)
+        }
+        return allowed(seasonId) && allowed(otherSeasonId)
+    }
+
     fun registerTeamForSeason(seasonId:String,teamId:String,careerId:Long,slotId:String) {
         val db=writableDatabase
         db.beginTransaction()
@@ -740,6 +748,15 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             while(c.moveToNext())roster+=c.getString(0)
         }
         require(roster.size in 5..10){"Roster kompetisi harus berisi 5-10 pemain aktif."}
+        roster.forEach { playerId ->
+            val otherSeasons=mutableListOf<String>()
+            db.rawQuery("SELECT DISTINCT competition_season_id FROM roster_registrations WHERE player_id=? AND released_at IS NULL AND competition_season_id<>?",arrayOf(playerId,seasonId)).use { c ->
+                while(c.moveToNext())otherSeasons+=c.getString(0)
+            }
+            require(otherSeasons.all { allowsDualRegistration(db,seasonId,it) }) {
+                "Pemain sudah terdaftar pada kompetisi lain; dual-registration harus diizinkan oleh aturan kedua kompetisi."
+            }
+        }
         roster.forEach { playerId ->
             val already=q(db,"SELECT 1 FROM roster_registrations WHERE team_id=? AND player_id=? AND competition_season_id=? AND released_at IS NULL",
                 arrayOf(teamId,playerId,seasonId))

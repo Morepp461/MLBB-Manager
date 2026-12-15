@@ -486,8 +486,9 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         },SQLiteDatabase.CONFLICT_REPLACE)
     }
 
-    fun updateBoardTarget(careerId: Long, targetType: String, targetValue: String, rationale: String) {
+    fun updateBoardTarget(careerId: Long, targetType: String, targetValue: String, rationale: String, seasonNumber: Int = 1) {
         require(targetType in BOARD_TARGETS) { "Unsupported board target." }
+        require(seasonNumber in 1..60) { "Season number must be between 1 and 60." }
         require(targetValue.isNotBlank() && rationale.isNotBlank()) { "Target and rationale are required." }
         val db=writableDatabase; db.beginTransaction()
         try {
@@ -496,13 +497,13 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             db.execSQL("UPDATE organization_board_targets SET status='SUPERSEDED',updated_at=? WHERE career_id=? AND status='ACTIVE'",arrayOf(System.currentTimeMillis(),careerId))
             db.insertOrThrow("organization_board_targets",null,ContentValues().apply {
                 put("id",id("target")); put("career_id",careerId); put("organization_id",org)
-                put("season_number",1); put("target_type",targetType); put("target_value",targetValue)
+                put("season_number",seasonNumber); put("target_type",targetType); put("target_value",targetValue)
                 put("rationale",rationale); put("status","ACTIVE"); put("created_at",System.currentTimeMillis()); put("updated_at",System.currentTimeMillis())
             })
             db.insertOrThrow("career_events",null,ContentValues().apply {
                 put("id",id("event")); put("career_id",careerId); put("event_type","BOARD_TARGET_CHANGED")
                 put("occurred_at",System.currentTimeMillis())
-                put("payload_json",JSONObject().put("target_type",targetType).put("target_value",targetValue).put("rationale",rationale).toString())
+                put("payload_json",JSONObject().put("season_number",seasonNumber).put("target_type",targetType).put("target_value",targetValue).put("rationale",rationale).toString())
             })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }

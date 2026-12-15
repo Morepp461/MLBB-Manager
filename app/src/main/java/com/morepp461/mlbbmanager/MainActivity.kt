@@ -335,6 +335,13 @@ private fun CareerOverview(home: CareerHome,onResign:()->Unit) {
         Text(if(home.employmentStatus=="EMPLOYED") "GM aktif di ${home.organizationName}" else "GM sedang tidak memiliki pekerjaan",color=White,fontSize=18.sp,fontWeight=FontWeight.Bold)
         Text("Mode: ${home.mode.replace('_',' ')} • Board confidence: ${home.boardConfidence}/100",color=Muted,fontSize=12.sp)
         Text("Specialties • Roster ${home.rosterBuilding} | Finance ${home.financeKnowledge} | Youth ${home.youthDevelopment} | Performance ${home.performanceKnowledge}",color=Muted,fontSize=11.sp)
+        if(home.activeSalaryUsd!=null) {
+            HorizontalDivider(color=Raised)
+            Text("GM CONTRACT",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
+            Text("Salary: USD ${home.activeSalaryUsd}/year • Duration: ${home.activeContractSeasons ?: 1} season(s)",color=White,fontSize=12.sp)
+            Text("Signing bonus: USD ${home.activeSigningBonusUsd ?: 0} • Performance bonus: USD ${home.activePerformanceBonusUsd ?: 0}",color=Muted,fontSize=11.sp)
+            Text("Dismissal compensation: USD ${home.activeDismissalCompensationUsd ?: 0}",color=Muted,fontSize=11.sp)
+        }
         if(home.employmentStatus=="EMPLOYED") Button(onClick=onResign,colors=ButtonDefaults.buttonColors(containerColor=Raised)){Text("RESIGN")}
     }
     if(home.mode=="CREATE_ORGANIZATION") PanelCard {

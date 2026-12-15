@@ -188,8 +188,16 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
      * legal, existing organizations are considered. It never mutates official rules or slots.
      */
     fun advanceWorldTick(careerId: Long, tickDate: String, seed: Long): Stage7TickResult {
-        require(tickDate.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))) { "Date must use YYYY-MM-DD" }
+        val parsedDate = runCatching { java.time.LocalDate.parse(tickDate) }.getOrNull()
+            ?: throw IllegalArgumentException("Date must be a valid ISO calendar date")
         val db = helper.writableDatabase
+        val existing = db.rawQuery("SELECT id,seed,event_count FROM world_ticks WHERE career_id=? AND tick_date=? AND status='COMPLETED' LIMIT 1", arrayOf(careerId.toString(), parsedDate.toString())).use {
+            if (it.moveToFirst()) Triple(it.getString(0), it.getLong(1), it.getInt(2)) else null
+        }
+        if (existing != null) {
+            val count = db.rawQuery("SELECT COUNT(DISTINCT o.id) FROM organizations o JOIN teams t ON t.organization_id=o.id WHERE t.is_active=1", null).use { it.moveToFirst(); it.getInt(0) }
+            return Stage7TickResult(existing.first, count, existing.third, existing.second)
+        }
         val tickId = UUID.randomUUID().toString()
         var organizations = 0
         var events = 0

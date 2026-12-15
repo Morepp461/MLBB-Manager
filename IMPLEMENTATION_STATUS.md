@@ -8,8 +8,8 @@ Active implementation baseline: `main`
 - **Stage 1 — Fondasi aplikasi dan toolchain: SELESAI**
 - **Stage 2 — Database game dan data dunia: SELESAI**
 - **Stage 3 — Karier GM dan manajemen organisasi: SELESAI**
-- **Stage 4 — Pemain, roster, staf, kontrak dan pengembangan: SIAP DIMULAI**
-- Stages 5–8 remain blocked until their immediate predecessor has a verified final checkpoint.
+- **Stage 4 — Pemain, roster, staf, kontrak dan pengembangan: SELESAI**
+- Stage 5 is ready to start. Stages 6–8 remain blocked until their immediate predecessor has a verified final checkpoint.
 
 ## Stage 1 delivered foundation
 
@@ -91,6 +91,42 @@ Hosted CI did not provide a compatible accelerated Android runtime; no emulator/
 - Pull request: [PR #4](https://github.com/Morepp461/MLBB-Manager/pull/4), merged at `454dba5ac32f6272781fe78009ec9b646a4eb464`.
 
 Hosted CI did not provide a compatible accelerated Android runtime; no device/emulator runtime pass is claimed. Real-device runtime QA remains a Stage 8 release gate.
+
+
+## Stage 4 delivered player, roster, staff and development systems
+
+- First team and academy roster management; career roster bounds 6–10; academy age 13–19; promotion eligibility from age 16; role composition warnings.
+- Player signing, free agents, release, contracts, pending contract offers, renewal, buyout and transfer/loan lifecycles.
+- Staff profiles, contracts, separate first-team/academy assignments, reassignment and release history.
+- GM lineup management (five starters and up to five substitutes), secondary roles, scouting reports, player training, fatigue/burnout recovery, scrims and chemistry.
+- Loan return history and staff contract termination history preserve original planned contract/loan end dates.
+- Career/team authorization is enforced for roster, staff, scrim, offer and transfer/loan operations.
+- SQLite database schema v7 adds an idempotent global MPL roster seed migration for existing v6 installations.
+
+### Stage 4 world roster coverage
+
+The 2026 database contains all six active MPL regions researched for this snapshot:
+
+| League | Season | Teams | Player registrations |
+|---|---:|---:|---:|
+| MPL Indonesia | S18 | 9 | 64 |
+| MPL Philippines | S18 | 8 | 50 |
+| MPL Malaysia | S18 | 8 | 51 |
+| MPL Cambodia | S11 | 10 | 74 |
+| MPL Singapore | S12 | 10 | 68 |
+| MPL MENA | S10 | 8 | 52 |
+| **Total** | | **53** | **359** |
+
+Combined database totals: 67 organizations/teams, 359 player records and season registrations, 21 staff records, 12 competitions and 20 competition-season records. The supplemental five-region package is text-only, source-attributed and contains no third-party logos, portraits or game artwork. Unverified staff and player attributes are omitted rather than invented. Professional reference snapshots may contain five-player lineups; career roster rules remain 6–10.
+
+### Stage 4 verification
+
+- PR #10: [global MPL roster completion](https://github.com/Morepp461/MLBB-Manager/pull/10), merged at `0fa6d18d5be911eb2442187412fe06c245057e62`.
+- PR CI: [49514717597](https://github.com/Morepp461/MLBB-Manager/actions/runs/49514717597) — SUCCESS.
+- Main post-merge CI: [49515330162](https://github.com/Morepp461/MLBB-Manager/actions/runs/49515330162) — SUCCESS.
+- Rust formatting, tests and lints: PASS.
+- Android debug build, JVM/Robolectric tests, instrumentation compilation, native library/JNI verification and APK artifact upload: PASS.
+- Physical-device runtime QA remains a Stage 8 release gate.
 
 ## Engineering rule
 

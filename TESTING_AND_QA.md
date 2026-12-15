@@ -86,17 +86,19 @@ No release until:
 
 ## Stage 4 acceptance coverage
 
-- Schema v5 creates all Stage 4 tables/indexes and retains foreign-key/integrity checks.
+- Schema v6 creates Stage 4 tables/indexes and loan/staff lifecycle timestamps; migration from v4/v5 preserves career, roster and contract rows.
 - Player creation validates name, date of birth, nationality, role, and potential; player attributes and development profile are initialized atomically.
 - First-team and academy memberships are team-scoped; roster signing is capped at 10 and warns below six.
 - Academy registration enforces age 13–19; academy-to-first-team promotion enforces minimum age 16 and moves the membership atomically.
-- Separate staff hires create their own staff profile, attributes, contract term, and team assignment.
+- Separate staff hires create their own staff profile, attributes, contract term, and team assignment; reassignment closes the previous assignment and release terminates the active staff contract while preserving history.
 - Scouting writes an uncertainty range rather than exposing exact potential as a report.
 - Training validates team membership, focus and intensity, applies bounded attribute gain/fatigue, and records a session; recovery updates player condition.
 - Scrim planning/completion records result and chemistry events.
 - Contract offers validate expiry/ownership/terms; acceptance creates a contract and roster membership atomically; renewal requires an active roster membership and active contract.
 - Permanent transfer terminates the parent contract, closes the previous membership, writes transfer history, and creates the destination contract/membership in one transaction.
-- Loan creates a loan record, moves active membership without terminating the parent contract, and return restores membership to the parent club.
+- Loan creates a loan record, moves active membership without terminating the parent contract, and return restores membership to the parent club while preserving scheduled expiry and recording actual return time.
+- Recovery rejects players outside the active career team's roster; scrim completion rejects records outside the active career.
+- Transfer and loan source membership must belong to the organization holding the active player contract.
 - Foreign-key and database integrity checks remain clean after representative Stage 4 operations.
 - Android/Rust build, JVM/Robolectric tests, instrumentation source compilation, native packaging and JNI checks must pass on the final Stage 4 head.
 

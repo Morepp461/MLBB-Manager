@@ -129,7 +129,7 @@ The Android local store currently exposes the following domain operations; each 
 - scouting.create_report — persist a potential range and confidence, not exact scouting certainty.
 - training.execute / training.recover(career, team, player) — apply bounded development/condition deltas only to a player on the active career team's roster and append session history.
 - scrim.schedule / scrim.complete(career, scrimId) / scrim.cancel — persist the career-owned scrim lifecycle and chemistry event; completion rejects scrims outside the active career.
-- contract.propose / contract.accept(career, offer, team) / contract.reject(career, offer) / contract.renew — validate terms, expiry, active career ownership and roster membership; offer decisions cannot be applied across careers.
+- contract.propose / contract.pending_offers / contract.accept(career, offer, team) / contract.reject(career, offer) / contract.renew — validate terms, expiry, active career ownership and roster membership; offer decisions cannot be applied across careers.
 - transfer.complete — atomically update contract, membership and transfer history.
 - loan.create / loan.return — retain parent contract and restore the parent-team membership on return; `returned_at` preserves actual return history without overwriting scheduled expiry.
 

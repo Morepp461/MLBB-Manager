@@ -39,14 +39,17 @@ File: `app/src/main/assets/database/seed/development-leagues-2026.json`
 - Source: Liquipedia Mobile Legends Wiki, MDL Indonesia Season 13, MDL Philippines Season 8 and MLBB Academy League Malaysia Season 6.
 - License: CC BY-SA 3.0; redistribution must preserve attribution and use CC BY-SA 3.0 or a compatible license.
 - Snapshot: 2026-12-15.
-- Coverage: 40 teams, 297 player roster records/season registrations, 43 named staff and 43 team-staff assignments across:
-  - MDL Indonesia Season 13 (2026): 16 teams, 116 player records and 15 staff assignments.
+- Coverage: 40 teams, 297 player roster records/season registrations, 45 named staff and 45 team-staff assignments across:
+  - MDL Indonesia Season 13 (2026): 16 teams, 116 player records and 17 staff assignments.
   - MDL Philippines Season 8 (2026): 12 teams, 83 player records and 13 staff assignments.
   - MLBB Academy League Malaysia Season 6 (2026): 12 main-stage teams, 98 player records and 15 staff assignments.
 - Seventeen MPL-affiliated academy teams reuse their existing parent organization identity; independent participants retain their own organizations.
 - Listed substitute/DNP entries are retained where explicitly identified. Unknown ages, attributes, salaries and contracts are omitted rather than invented.
 - No third-party logos, player portraits, photos or game artwork are included.
 - Competition rule snapshots remain metadata-only until Stage 5 validates official formats.
+
+- Named staff coverage gaps in development data: MDL ID S13 — Kagendra, Cosmic Frogs and Pabz Esports; MDL PH S8 — Martial Mayhem TM, TEAM FUEGO and Panthera DE; MAL MY S6 — On Point Esports. No placeholder identities are created.
+- All 17 MPL-affiliated academy teams have their own staff assignment.
 
 ### Global MPL staff snapshot
 

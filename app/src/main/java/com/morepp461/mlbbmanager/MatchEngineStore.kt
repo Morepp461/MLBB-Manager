@@ -319,7 +319,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         val bestOf=fixture[4].toInt()
         require(bestOf in 1..9 && (bestOf%2==1 || bestOf==2)) { "Format BO" + bestOf + " belum didukung engine." }
         val heroes=loadHeroes(db)
-        require(heroes.size>=10) { "Hero pool belum cukup untuk draft. Perbarui database game terlebih dahulu." }
+        require(heroes.size>=20) { "Hero pool belum cukup untuk draft. Perbarui database game terlebih dahulu." }
         val managerTeam=userTeam(careerId)
         val home=loadTeam(db,fixture[0],fixture[1],heroes,managerTeam==fixture[0])
         val away=loadTeam(db,fixture[2],fixture[3],heroes,managerTeam==fixture[2])
@@ -446,6 +446,10 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             put("homeTeamId",home.id);put("awayTeamId",away.id)
             put("homePlayers",JSONArray(home.players.map{it.id}));put("awayPlayers",JSONArray(away.players.map{it.id}))
             put("heroCatalog",JSONArray(heroes.map{it.id}))
+            put("homePlayerData",JSONArray(home.playerData.toList()));put("awayPlayerData",JSONArray(away.playerData.toList()))
+            put("homeHeroSkills",JSONArray(home.heroSkills.toList()));put("awayHeroSkills",JSONArray(away.heroSkills.toList()))
+            put("heroSpecs",JSONArray(heroSpecs(heroes).toList()))
+            put("homeMeta",JSONArray(home.meta.toList()));put("awayMeta",JSONArray(away.meta.toList()))
             put("homePhilosophy",home.meta[0]);put("awayPhilosophy",away.meta[0])
         }.toString()
         db.beginTransaction()
@@ -606,7 +610,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
                 if(player!=null) selected[c.getString(0)]=player
             }
         }
-        if(selected.size!=5) {
+        if(!roleOrder.all{selected[it]!=null}) {
             selected.clear()
             val used=mutableSetOf<String>()
             roleOrder.forEach { role->
@@ -630,7 +634,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             playerData[offset+3]=average(p.attributes,listOf("communication","coordination"))
             playerData[offset+4]=average(p.attributes,listOf("composure","confidence","discipline"))
             playerData[offset+5]=p.fatigue.coerceIn(0,100)
-            playerData[offset+6]=p.morale.coerceIn(0,100)
+            playerData[offset+6]=((p.morale+p.confidence)/2).coerceIn(0,100)
             heroes.forEachIndexed { heroIndex,hero->
                 skills[index*heroes.size+heroIndex]=p.proficiency[hero.id] ?: 0
             }
@@ -719,7 +723,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             playerData[offset+3]=average(p.attributes,listOf("communication","coordination"))
             playerData[offset+4]=average(p.attributes,listOf("composure","confidence","discipline"))
             playerData[offset+5]=p.fatigue.coerceIn(0,100)
-            playerData[offset+6]=p.morale.coerceIn(0,100)
+            playerData[offset+6]=((p.morale+p.confidence)/2).coerceIn(0,100)
             heroes.forEachIndexed { heroIndex,hero->skills[index*heroes.size+heroIndex]=p.proficiency[hero.id] ?: 0 }
         }
         val teamplay=ordered.map{average(it.attributes,listOf("communication","coordination"))}.average().toInt()

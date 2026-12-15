@@ -288,6 +288,25 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         }
     }
 
+    private fun scheduleBracketCalendar(db:SQLiteDatabase,seasonId:String) {
+        val now=System.currentTimeMillis()
+        val base=q(db,"SELECT COALESCE(MAX(f.scheduled_at),?) FROM fixtures f JOIN stages st ON st.id=f.stage_id WHERE st.season_id=?",arrayOf(now.toString(),seasonId))?.toLongOrNull() ?: now
+        db.rawQuery("""SELECT b.id,b.round_label,b.round_order,h.name,a.name FROM competition_bracket_nodes b
+            LEFT JOIN teams h ON h.id=b.home_team_id LEFT JOIN teams a ON a.id=b.away_team_id
+            WHERE b.season_id=? ORDER BY b.round_order,b.match_order""",arrayOf(seasonId)).use { rows ->
+            while(rows.moveToNext()) {
+                val id=rows.getString(0)
+                db.insertWithOnConflict("calendar_events",null,ContentValues().apply {
+                    put("id","cal:$id");put("event_type","MATCH")
+                    put("title","${rows.getString(1)} • ${rows.getString(3) ?: "TBD"} vs ${rows.getString(4) ?: "TBD"}")
+                    put("starts_at",base+rows.getInt(2).toLong()*86400000L);put("timezone_id","Asia/Jakarta")
+                    put("competition_season_id",seasonId);put("status","SCHEDULED")
+                    put("details","Playoff bracket match: $id");put("created_at",now)
+                },SQLiteDatabase.CONFLICT_REPLACE)
+            }
+        }
+    }
+
     fun buildPlayoffBracket(seasonId:String):Int {
         val db=writableDatabase
         val profile=db.rawQuery("""SELECT p.playoff_teams,p.playoff_format,p.verified,p.group_count,p.playoff_early_best_of
@@ -336,6 +355,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
                 addNode("SF",2,1,"Semifinal",homeSource="br:$seasonId:QF:1",homeOutcome="WINNER",awaySource="br:$seasonId:QF:2",awayOutcome="WINNER",bo=5)
                 addNode("SF",2,2,"Semifinal",homeSource="br:$seasonId:QF:3",homeOutcome="WINNER",awaySource="br:$seasonId:QF:4",awayOutcome="WINNER",bo=5)
                 addNode("GF",3,1,"Grand Final",homeSource="br:$seasonId:SF:1",homeOutcome="WINNER",awaySource="br:$seasonId:SF:2",awayOutcome="WINNER",bo=7)
+                scheduleBracketCalendar(db,seasonId)
                 db.setTransactionSuccessful()
                 return 7
             }
@@ -353,6 +373,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             addNode("L3",4,1,"Lower Semifinal",homeSource="br:$seasonId:L2:1",homeOutcome="WINNER",awaySource="br:$seasonId:U2:2",awayOutcome="LOSER",bo=5)
             addNode("LF",5,1,"Lower Final",homeSource="br:$seasonId:L3:1",homeOutcome="WINNER",awaySource="br:$seasonId:UF:1",awayOutcome="LOSER",bo=5)
             addNode("GF",6,1,"Grand Final",homeSource="br:$seasonId:UF:1",homeOutcome="WINNER",awaySource="br:$seasonId:LF:1",awayOutcome="WINNER",bo=7)
+            scheduleBracketCalendar(db,seasonId)
             db.setTransactionSuccessful()
             return 9
         } finally { db.endTransaction() }
@@ -373,9 +394,9 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
 
     fun recordBracketResult(nodeId:String,homeGames:Int,awayGames:Int) {
         val db=writableDatabase
-        val node=db.rawQuery("SELECT home_team_id,away_team_id,best_of,status FROM competition_bracket_nodes WHERE id=?",arrayOf(nodeId)).use { c ->
+        val node=db.rawQuery("SELECT home_team_id,away_team_id,best_of,status,season_id,round_label,stage_id,bracket_key FROM competition_bracket_nodes WHERE id=?",arrayOf(nodeId)).use { c ->
             require(c.moveToFirst()&&c.getString(3)=="READY"){"Bracket match belum siap."}
-            arrayOf(c.getString(0),c.getString(1),c.getInt(2).toString())
+            arrayOf(c.getString(0),c.getString(1),c.getInt(2).toString(),c.getString(4),c.getString(5),c.getString(6),c.getString(7))
         }
         val bo=node[2].toInt()
         require(homeGames in 0..bo && awayGames in 0..bo && homeGames!=awayGames && maxOf(homeGames,awayGames)==bo/2+1){"Skor bracket tidak valid."}
@@ -384,6 +405,24 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         db.beginTransaction()
         try {
             db.execSQL("UPDATE competition_bracket_nodes SET winner_team_id=?,loser_team_id=?,status='COMPLETED' WHERE id=?",arrayOf(winner,loser,nodeId))
+            db.execSQL("UPDATE calendar_events SET status='COMPLETED' WHERE id=?",arrayOf("cal:$nodeId"))
+            val playoffFormat=q(db,"SELECT p.playoff_format FROM competition_format_profiles p JOIN competition_seasons s ON s.competition_id=p.competition_id WHERE s.id=?",arrayOf(node[3]))
+            if(playoffFormat in setOf("DOUBLE_ELIMINATION","HYBRID_DOUBLE_ELIMINATION") && node[4]=="Grand Final" && winner==node[1]) {
+                val resetId="br:${node[3]}:GF_RESET:1"
+                val nextRound=(q(db,"SELECT COALESCE(MAX(round_order),0)+1 FROM competition_bracket_nodes WHERE season_id=?",arrayOf(node[3]))?.toIntOrNull() ?: 1)
+                db.insertOrThrow("competition_bracket_nodes",null,ContentValues().apply {
+                    put("id",resetId);put("season_id",node[3]);put("stage_id",node[5]);put("bracket_key","GF_RESET")
+                    put("round_order",nextRound);put("match_order",1);put("round_label","Grand Final Reset")
+                    put("home_team_id",node[0]);put("away_team_id",node[1]);put("best_of",node[2].toInt());put("status","READY")
+                })
+                val now=System.currentTimeMillis()
+                val base=q(db,"SELECT COALESCE(MAX(f.scheduled_at),?) FROM fixtures f JOIN stages st ON st.id=f.stage_id WHERE st.season_id=?",arrayOf(now.toString(),node[3]))?.toLongOrNull() ?: now
+                db.insertOrThrow("calendar_events",null,ContentValues().apply {
+                    put("id","cal:$resetId");put("event_type","MATCH");put("title","Grand Final Reset • ${q(db,"SELECT name FROM teams WHERE id=?",arrayOf(node[0])) ?: node[0]} vs ${q(db,"SELECT name FROM teams WHERE id=?",arrayOf(node[1])) ?: node[1]}")
+                    put("starts_at",base+nextRound.toLong()*86400000L);put("timezone_id","Asia/Jakarta")
+                    put("competition_season_id",node[3]);put("status","SCHEDULED");put("details","Double-elimination bracket reset");put("created_at",now)
+                })
+            }
             db.rawQuery("""SELECT id,home_source_node,home_source_outcome,away_source_node,away_source_outcome
                 FROM competition_bracket_nodes WHERE home_source_node=? OR away_source_node=?""",arrayOf(nodeId,nodeId)).use { c ->
                 while(c.moveToNext()) {

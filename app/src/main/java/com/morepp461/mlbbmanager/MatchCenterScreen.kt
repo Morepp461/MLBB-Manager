@@ -426,6 +426,17 @@ fun MatchCenterScreen(
                         MatchTeamStatsCard(result.homeName,result.homeStats,MatchRed,Modifier.weight(1f))
                         MatchTeamStatsCard(result.awayName,result.awayStats,MatchGold,Modifier.weight(1f))
                     }
+                    Text("AI DRAFT • BANS & PICKS",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp)
+                    result.draft.groupBy{it.game}.forEach { (gameNumber,actions)->
+                        Text("GAME "+gameNumber,color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                        actions.forEach { action->
+                            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                                Text(action.action,color=if(action.action=="BAN")MatchRed else MatchGold,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                                Text(action.teamName,color=Color.White,fontSize=9.sp,modifier=Modifier.weight(1f))
+                                Text(action.heroName,color=MatchMuted,fontSize=9.sp)
+                            }
+                        }
+                    }
                     Text("PLAYER PERFORMANCE",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp)
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         MatchPlayerList(result.homeName,result.homePlayers,Modifier.weight(1f))

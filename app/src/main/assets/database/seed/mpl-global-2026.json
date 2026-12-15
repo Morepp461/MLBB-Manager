@@ -1966,13 +1966,6 @@
       "is_fictional": false
     },
     {
-      "id": "mpl26-sg-ignite-gaming-player-drinn",
-      "display_name": "DRINN",
-      "primary_role_id": "exp",
-      "is_active": true,
-      "is_fictional": false
-    },
-    {
       "id": "mpl26-sg-evil-player-gear",
       "display_name": "Gear",
       "primary_role_id": "exp",
@@ -2760,6 +2753,27 @@
       "id": "mpl26-mena-axe-okami-player-randy",
       "display_name": "Randy",
       "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-bladee-player",
+      "display_name": "Bladee",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-tzu-player",
+      "display_name": "Tzu",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-albird-player",
+      "display_name": "Albird",
+      "primary_role_id": "mid",
       "is_active": true,
       "is_fictional": false
     }
@@ -4054,13 +4068,6 @@
       "registered_at": 1790000000000
     },
     {
-      "id": "reg-sg-ignite-gaming-6",
-      "team_id": "mpl26-sg-team-ignite-gaming",
-      "player_id": "mpl26-sg-ignite-gaming-player-drinn",
-      "competition_season_id": "mpl-sg-season-12-2026",
-      "registered_at": 1790000000000
-    },
-    {
       "id": "reg-sg-evil-1",
       "team_id": "mpl26-sg-team-evil",
       "player_id": "mpl26-sg-evil-player-gear",
@@ -4096,15 +4103,15 @@
       "registered_at": 1790000000000
     },
     {
-      "id": "reg-sg-evil-6",
-      "team_id": "mpl26-sg-team-evil",
+      "id": "reg-sg-lefaucheux-esports-brock",
+      "team_id": "mpl26-sg-team-lefaucheux-esports",
       "player_id": "mpl26-sg-evil-player-brock",
       "competition_season_id": "mpl-sg-season-12-2026",
       "registered_at": 1790000000000
     },
     {
-      "id": "reg-sg-evil-7",
-      "team_id": "mpl26-sg-team-evil",
+      "id": "reg-sg-lefaucheux-esports-ridakk",
+      "team_id": "mpl26-sg-team-lefaucheux-esports",
       "player_id": "mpl26-sg-evil-player-ridakk",
       "competition_season_id": "mpl-sg-season-12-2026",
       "registered_at": 1790000000000
@@ -4849,6 +4856,27 @@
       "team_id": "mpl26-mena-team-axe-okami",
       "player_id": "mpl26-mena-axe-okami-player-randy",
       "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evil-bladee",
+      "team_id": "mpl26-sg-team-evil",
+      "player_id": "mpl26-sg-bladee-player",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evil-tzu",
+      "team_id": "mpl26-sg-team-evil",
+      "player_id": "mpl26-sg-tzu-player",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-sindicate-esports-albird",
+      "team_id": "mpl26-sg-team-sindicate-esports",
+      "player_id": "mpl26-sg-albird-player",
+      "competition_season_id": "mpl-sg-season-12-2026",
       "registered_at": 1790000000000
     }
   ]

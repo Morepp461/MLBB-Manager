@@ -1,0 +1,1306 @@
+{
+  "manifest": {
+    "package_id": "community.mpl-id-s18-2026",
+    "version": "1.0.0",
+    "content_schema_version": 1,
+    "min_game_version": "0.1.0",
+    "license_id": "CC-BY-SA-3.0",
+    "source_name": "Liquipedia Mobile Legends Wiki — MPL Indonesia Season 18",
+    "source_url": "https://liquipedia.net/mobilelegends/MPL/Indonesia/Season_18",
+    "attribution": "Roster facts adapted from Liquipedia Mobile Legends Wiki, MPL Indonesia Season 18 (textual content under CC BY-SA 3.0). Cross-reference: Thoriq Az Zuhri Yunus, SKOR.id, “Daftar Roster Lengkap Semua Tim MPL Indonesia Season 18”, 18 September 2026, https://skor.id/posts/774673/daftar-roster-lengkap-semua-tim-mpl-indonesia-season-18. This derivative roster dataset is CC BY-SA 3.0. No images, logos, portraits, or other media are included.",
+    "author": "MLBB Manager data pack maintainers",
+    "record_snapshot_date": "2026-09-18"
+  },
+  "organizations": [
+    {
+      "id": "org-alter-ego",
+      "name": "Alter Ego",
+      "short_name": "AE",
+      "country_id": "ID",
+      "is_fictional": false
+    },
+    {
+      "id": "org-bigetron-by-vitality",
+      "name": "Bigetron by Vitality",
+      "short_name": "BTR",
+      "country_id": "ID",
+      "is_fictional": false
+    },
+    {
+      "id": "org-dewa-united",
+      "name": "Dewa United Esports",
+      "short_name": "DEWA",
+      "country_id": "ID",
+      "is_fictional": false
+    },
+    {
+      "id": "org-evos",
+      "name": "EVOS",
+      "short_name": "EVOS",
+      "country_id": "ID",
+      "is_fictional": false
+    },
+    {
+      "id": "org-geek-fam-id",
+      "name": "Geek Fam ID",
+      "short_name": "GEEK",
+      "country_id": "ID",
+      "is_fictional": false
+    },
+    {
+      "id": "org-natus-vincere",
+      "name": "Natus Vincere",
+      "short_name": "NAVI",
+      "country_id": "ID",
+      "is_fictional": false
+    },
+    {
+      "id": "org-onic",
+      "name": "ONIC",
+      "short_name": "ONIC",
+      "country_id": "ID",
+      "is_fictional": false
+    },
+    {
+      "id": "org-rrq-hoshi",
+      "name": "RRQ Hoshi",
+      "short_name": "RRQ",
+      "country_id": "ID",
+      "is_fictional": false
+    },
+    {
+      "id": "org-team-liquid-id",
+      "name": "Team Liquid ID",
+      "short_name": "TLID",
+      "country_id": "ID",
+      "is_fictional": false
+    }
+  ],
+  "teams": [
+    {
+      "id": "mplid-s18-team-alter-ego",
+      "organization_id": "org-alter-ego",
+      "name": "Alter Ego",
+      "team_type": "FIRST",
+      "country_id": "ID",
+      "is_active": true
+    },
+    {
+      "id": "mplid-s18-team-bigetron-by-vitality",
+      "organization_id": "org-bigetron-by-vitality",
+      "name": "Bigetron by Vitality",
+      "team_type": "FIRST",
+      "country_id": "ID",
+      "is_active": true
+    },
+    {
+      "id": "mplid-s18-team-dewa-united",
+      "organization_id": "org-dewa-united",
+      "name": "Dewa United Esports",
+      "team_type": "FIRST",
+      "country_id": "ID",
+      "is_active": true
+    },
+    {
+      "id": "mplid-s18-team-evos",
+      "organization_id": "org-evos",
+      "name": "EVOS",
+      "team_type": "FIRST",
+      "country_id": "ID",
+      "is_active": true
+    },
+    {
+      "id": "mplid-s18-team-geek-fam-id",
+      "organization_id": "org-geek-fam-id",
+      "name": "Geek Fam ID",
+      "team_type": "FIRST",
+      "country_id": "ID",
+      "is_active": true
+    },
+    {
+      "id": "mplid-s18-team-natus-vincere",
+      "organization_id": "org-natus-vincere",
+      "name": "Natus Vincere",
+      "team_type": "FIRST",
+      "country_id": "ID",
+      "is_active": true
+    },
+    {
+      "id": "mplid-s18-team-onic",
+      "organization_id": "org-onic",
+      "name": "ONIC",
+      "team_type": "FIRST",
+      "country_id": "ID",
+      "is_active": true
+    },
+    {
+      "id": "mplid-s18-team-rrq-hoshi",
+      "organization_id": "org-rrq-hoshi",
+      "name": "RRQ Hoshi",
+      "team_type": "FIRST",
+      "country_id": "ID",
+      "is_active": true
+    },
+    {
+      "id": "mplid-s18-team-team-liquid-id",
+      "organization_id": "org-team-liquid-id",
+      "name": "Team Liquid ID",
+      "team_type": "FIRST",
+      "country_id": "ID",
+      "is_active": true
+    }
+  ],
+  "players": [
+    {
+      "id": "mplid-s18-alter-ego-nino",
+      "display_name": "Nino",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-alter-ego-reyy",
+      "display_name": "Reyy",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-alter-ego-affan",
+      "display_name": "Affan",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-alter-ego-dalvin",
+      "display_name": "Dalvin",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-alter-ego-halim",
+      "display_name": "Halim",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-alter-ego-dingarai",
+      "display_name": "Dingarai",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-alter-ego-alexander",
+      "display_name": "Alexander",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-alter-ego-ivann",
+      "display_name": "Ivann",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-bigetron-by-vitality-shogun",
+      "display_name": "Shogun",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-bigetron-by-vitality-nnael",
+      "display_name": "Nnael",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-bigetron-by-vitality-moreno",
+      "display_name": "Moreno",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-bigetron-by-vitality-emann",
+      "display_name": "EMANN",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-bigetron-by-vitality-finn",
+      "display_name": "Finn",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-bigetron-by-vitality-miguel",
+      "display_name": "Miguel",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-dewa-united-qinn",
+      "display_name": "QINN",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-dewa-united-hazle",
+      "display_name": "Hazle",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-dewa-united-octa",
+      "display_name": "Octa",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-dewa-united-maybeee",
+      "display_name": "Maybeee",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-dewa-united-itoshi-kesu",
+      "display_name": "Itoshi Kesu",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-dewa-united-shanee",
+      "display_name": "Shanee",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-dewa-united-rul-good",
+      "display_name": "RuL Good",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-evos-rendyy",
+      "display_name": "Rendyy",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-evos-vell",
+      "display_name": "Vell",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-evos-alberttt",
+      "display_name": "Alberttt",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-evos-ryzaa",
+      "display_name": "Ryzaa",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-evos-erlan",
+      "display_name": "Erlan",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-evos-muezza",
+      "display_name": "Muezza",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-evos-egatzy",
+      "display_name": "EgaTzy",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-geek-fam-id-marcel",
+      "display_name": "MarceL",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-geek-fam-id-febriii",
+      "display_name": "Febriii",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-geek-fam-id-nazara",
+      "display_name": "Nazara",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-geek-fam-id-maykids",
+      "display_name": "Maykids",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-geek-fam-id-aboy",
+      "display_name": "Aboy",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-geek-fam-id-kennzyyskie",
+      "display_name": "KennzyySkie",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-geek-fam-id-frenzyy",
+      "display_name": "Frenzyy",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-natus-vincere-karss",
+      "display_name": "Karss",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-natus-vincere-febbb",
+      "display_name": "Febbb",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-natus-vincere-andoryuuu",
+      "display_name": "Andoryuuu",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-natus-vincere-joshua",
+      "display_name": "Joshua",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-natus-vincere-jiizee",
+      "display_name": "Jiizee",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-natus-vincere-zeonn",
+      "display_name": "Zeonn",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-natus-vincere-aphro",
+      "display_name": "APHRO",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-onic-lutpiii",
+      "display_name": "Lutpiii",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-onic-kairi",
+      "display_name": "Kairi",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-onic-sanz",
+      "display_name": "Sanz",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-onic-killuaa",
+      "display_name": "Killuaa",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-onic-kelra",
+      "display_name": "Kelra",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-onic-kiboy",
+      "display_name": "Kiboy",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-onic-samuel",
+      "display_name": "SamueL",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-rrq-hoshi-joshua",
+      "display_name": "Joshua",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-rrq-hoshi-demonkite",
+      "display_name": "Demonkite",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-rrq-hoshi-faviannn",
+      "display_name": "Faviannn",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-rrq-hoshi-hajirin",
+      "display_name": "Hajirin",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-rrq-hoshi-clayyy",
+      "display_name": "Clayyy",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-rrq-hoshi-arthur",
+      "display_name": "Arthur",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-rrq-hoshi-habil",
+      "display_name": "Habil",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-rrq-hoshi-said",
+      "display_name": "Said",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-rrq-hoshi-excellent99",
+      "display_name": "Excellent99",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-team-liquid-id-aran",
+      "display_name": "Aran",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-team-liquid-id-kevin",
+      "display_name": "Kevin",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-team-liquid-id-anaver",
+      "display_name": "Anaver",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-team-liquid-id-drichel",
+      "display_name": "Drichel",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-team-liquid-id-keven",
+      "display_name": "Keven",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-team-liquid-id-lyoni",
+      "display_name": "Lyoni",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    }
+  ],
+  "staff": [
+    {
+      "id": "mplid-s18-alter-ego-staff-xepher",
+      "display_name": "Xepher",
+      "specialization": "Head Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-alter-ego-staff-styx",
+      "display_name": "Styx",
+      "specialization": "Assistant Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-bigetron-by-vitality-staff-k-dot",
+      "display_name": "K Dot",
+      "specialization": "Head Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-bigetron-by-vitality-staff-rubenhood",
+      "display_name": "Rubenhood",
+      "specialization": "Assistant Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-bigetron-by-vitality-staff-her",
+      "display_name": "Her",
+      "specialization": "Analyst",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-dewa-united-staff-right",
+      "display_name": "Right",
+      "specialization": "Head Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-dewa-united-staff-link",
+      "display_name": "Link",
+      "specialization": "Assistant Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-dewa-united-staff-laufeyson",
+      "display_name": "Laufeyson",
+      "specialization": "Analyst",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-evos-staff-aldo",
+      "display_name": "Aldo",
+      "specialization": "Head Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-evos-staff-samoht",
+      "display_name": "SamoHt",
+      "specialization": "Analyst",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-geek-fam-id-staff-erpang",
+      "display_name": "Erpang",
+      "specialization": "Head Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-geek-fam-id-staff-vivy",
+      "display_name": "Vivy",
+      "specialization": "Assistant Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-natus-vincere-staff-ynot",
+      "display_name": "YnoT",
+      "specialization": "Head Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-natus-vincere-staff-jacklee",
+      "display_name": "Jacklee",
+      "specialization": "Assistant Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-natus-vincere-staff-han",
+      "display_name": "Han",
+      "specialization": "Analyst",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-onic-staff-cw",
+      "display_name": "CW",
+      "specialization": "Head Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-onic-staff-baloyskie",
+      "display_name": "Baloyskie",
+      "specialization": "Assistant Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-rrq-hoshi-staff-adi",
+      "display_name": "Adi",
+      "specialization": "Head Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-rrq-hoshi-staff-caleb",
+      "display_name": "Caleb",
+      "specialization": "Assistant Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-team-liquid-id-staff-honjaw",
+      "display_name": "Honjaw",
+      "specialization": "Head Coach",
+      "is_fictional": false
+    },
+    {
+      "id": "mplid-s18-team-liquid-id-staff-facehugger",
+      "display_name": "Facehugger",
+      "specialization": "Assistant Coach",
+      "is_fictional": false
+    }
+  ],
+  "team_staff": [
+    {
+      "team_id": "mplid-s18-team-alter-ego",
+      "staff_id": "mplid-s18-alter-ego-staff-xepher",
+      "role": "Head Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-alter-ego",
+      "staff_id": "mplid-s18-alter-ego-staff-styx",
+      "role": "Assistant Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-bigetron-by-vitality",
+      "staff_id": "mplid-s18-bigetron-by-vitality-staff-k-dot",
+      "role": "Head Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-bigetron-by-vitality",
+      "staff_id": "mplid-s18-bigetron-by-vitality-staff-rubenhood",
+      "role": "Assistant Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-bigetron-by-vitality",
+      "staff_id": "mplid-s18-bigetron-by-vitality-staff-her",
+      "role": "Analyst",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-dewa-united",
+      "staff_id": "mplid-s18-dewa-united-staff-right",
+      "role": "Head Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-dewa-united",
+      "staff_id": "mplid-s18-dewa-united-staff-link",
+      "role": "Assistant Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-dewa-united",
+      "staff_id": "mplid-s18-dewa-united-staff-laufeyson",
+      "role": "Analyst",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-evos",
+      "staff_id": "mplid-s18-evos-staff-aldo",
+      "role": "Head Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-evos",
+      "staff_id": "mplid-s18-evos-staff-samoht",
+      "role": "Analyst",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-geek-fam-id",
+      "staff_id": "mplid-s18-geek-fam-id-staff-erpang",
+      "role": "Head Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-geek-fam-id",
+      "staff_id": "mplid-s18-geek-fam-id-staff-vivy",
+      "role": "Assistant Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-natus-vincere",
+      "staff_id": "mplid-s18-natus-vincere-staff-ynot",
+      "role": "Head Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-natus-vincere",
+      "staff_id": "mplid-s18-natus-vincere-staff-jacklee",
+      "role": "Assistant Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-natus-vincere",
+      "staff_id": "mplid-s18-natus-vincere-staff-han",
+      "role": "Analyst",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-onic",
+      "staff_id": "mplid-s18-onic-staff-cw",
+      "role": "Head Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-onic",
+      "staff_id": "mplid-s18-onic-staff-baloyskie",
+      "role": "Assistant Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-rrq-hoshi",
+      "staff_id": "mplid-s18-rrq-hoshi-staff-adi",
+      "role": "Head Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-rrq-hoshi",
+      "staff_id": "mplid-s18-rrq-hoshi-staff-caleb",
+      "role": "Assistant Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-team-liquid-id",
+      "staff_id": "mplid-s18-team-liquid-id-staff-honjaw",
+      "role": "Head Coach",
+      "starts_at": 1789689600000
+    },
+    {
+      "team_id": "mplid-s18-team-team-liquid-id",
+      "staff_id": "mplid-s18-team-liquid-id-staff-facehugger",
+      "role": "Assistant Coach",
+      "starts_at": 1789689600000
+    }
+  ],
+  "roster_registrations": [
+    {
+      "id": "reg-mplid-s18-alter-ego-nino",
+      "team_id": "mplid-s18-team-alter-ego",
+      "player_id": "mplid-s18-alter-ego-nino",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-alter-ego-reyy",
+      "team_id": "mplid-s18-team-alter-ego",
+      "player_id": "mplid-s18-alter-ego-reyy",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-alter-ego-affan",
+      "team_id": "mplid-s18-team-alter-ego",
+      "player_id": "mplid-s18-alter-ego-affan",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-alter-ego-dalvin",
+      "team_id": "mplid-s18-team-alter-ego",
+      "player_id": "mplid-s18-alter-ego-dalvin",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-alter-ego-halim",
+      "team_id": "mplid-s18-team-alter-ego",
+      "player_id": "mplid-s18-alter-ego-halim",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-alter-ego-dingarai",
+      "team_id": "mplid-s18-team-alter-ego",
+      "player_id": "mplid-s18-alter-ego-dingarai",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-alter-ego-alexander",
+      "team_id": "mplid-s18-team-alter-ego",
+      "player_id": "mplid-s18-alter-ego-alexander",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-alter-ego-ivann",
+      "team_id": "mplid-s18-team-alter-ego",
+      "player_id": "mplid-s18-alter-ego-ivann",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-bigetron-by-vitality-shogun",
+      "team_id": "mplid-s18-team-bigetron-by-vitality",
+      "player_id": "mplid-s18-bigetron-by-vitality-shogun",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-bigetron-by-vitality-nnael",
+      "team_id": "mplid-s18-team-bigetron-by-vitality",
+      "player_id": "mplid-s18-bigetron-by-vitality-nnael",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-bigetron-by-vitality-moreno",
+      "team_id": "mplid-s18-team-bigetron-by-vitality",
+      "player_id": "mplid-s18-bigetron-by-vitality-moreno",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-bigetron-by-vitality-emann",
+      "team_id": "mplid-s18-team-bigetron-by-vitality",
+      "player_id": "mplid-s18-bigetron-by-vitality-emann",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-bigetron-by-vitality-finn",
+      "team_id": "mplid-s18-team-bigetron-by-vitality",
+      "player_id": "mplid-s18-bigetron-by-vitality-finn",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-bigetron-by-vitality-miguel",
+      "team_id": "mplid-s18-team-bigetron-by-vitality",
+      "player_id": "mplid-s18-bigetron-by-vitality-miguel",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-dewa-united-qinn",
+      "team_id": "mplid-s18-team-dewa-united",
+      "player_id": "mplid-s18-dewa-united-qinn",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-dewa-united-hazle",
+      "team_id": "mplid-s18-team-dewa-united",
+      "player_id": "mplid-s18-dewa-united-hazle",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-dewa-united-octa",
+      "team_id": "mplid-s18-team-dewa-united",
+      "player_id": "mplid-s18-dewa-united-octa",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-dewa-united-maybeee",
+      "team_id": "mplid-s18-team-dewa-united",
+      "player_id": "mplid-s18-dewa-united-maybeee",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-dewa-united-itoshi-kesu",
+      "team_id": "mplid-s18-team-dewa-united",
+      "player_id": "mplid-s18-dewa-united-itoshi-kesu",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-dewa-united-shanee",
+      "team_id": "mplid-s18-team-dewa-united",
+      "player_id": "mplid-s18-dewa-united-shanee",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-dewa-united-rul-good",
+      "team_id": "mplid-s18-team-dewa-united",
+      "player_id": "mplid-s18-dewa-united-rul-good",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-evos-rendyy",
+      "team_id": "mplid-s18-team-evos",
+      "player_id": "mplid-s18-evos-rendyy",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-evos-vell",
+      "team_id": "mplid-s18-team-evos",
+      "player_id": "mplid-s18-evos-vell",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-evos-alberttt",
+      "team_id": "mplid-s18-team-evos",
+      "player_id": "mplid-s18-evos-alberttt",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-evos-ryzaa",
+      "team_id": "mplid-s18-team-evos",
+      "player_id": "mplid-s18-evos-ryzaa",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-evos-erlan",
+      "team_id": "mplid-s18-team-evos",
+      "player_id": "mplid-s18-evos-erlan",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-evos-muezza",
+      "team_id": "mplid-s18-team-evos",
+      "player_id": "mplid-s18-evos-muezza",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-evos-egatzy",
+      "team_id": "mplid-s18-team-evos",
+      "player_id": "mplid-s18-evos-egatzy",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-geek-fam-id-marcel",
+      "team_id": "mplid-s18-team-geek-fam-id",
+      "player_id": "mplid-s18-geek-fam-id-marcel",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-geek-fam-id-febriii",
+      "team_id": "mplid-s18-team-geek-fam-id",
+      "player_id": "mplid-s18-geek-fam-id-febriii",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-geek-fam-id-nazara",
+      "team_id": "mplid-s18-team-geek-fam-id",
+      "player_id": "mplid-s18-geek-fam-id-nazara",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-geek-fam-id-maykids",
+      "team_id": "mplid-s18-team-geek-fam-id",
+      "player_id": "mplid-s18-geek-fam-id-maykids",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-geek-fam-id-aboy",
+      "team_id": "mplid-s18-team-geek-fam-id",
+      "player_id": "mplid-s18-geek-fam-id-aboy",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-geek-fam-id-kennzyyskie",
+      "team_id": "mplid-s18-team-geek-fam-id",
+      "player_id": "mplid-s18-geek-fam-id-kennzyyskie",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-geek-fam-id-frenzyy",
+      "team_id": "mplid-s18-team-geek-fam-id",
+      "player_id": "mplid-s18-geek-fam-id-frenzyy",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-natus-vincere-karss",
+      "team_id": "mplid-s18-team-natus-vincere",
+      "player_id": "mplid-s18-natus-vincere-karss",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-natus-vincere-febbb",
+      "team_id": "mplid-s18-team-natus-vincere",
+      "player_id": "mplid-s18-natus-vincere-febbb",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-natus-vincere-andoryuuu",
+      "team_id": "mplid-s18-team-natus-vincere",
+      "player_id": "mplid-s18-natus-vincere-andoryuuu",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-natus-vincere-joshua",
+      "team_id": "mplid-s18-team-natus-vincere",
+      "player_id": "mplid-s18-natus-vincere-joshua",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-natus-vincere-jiizee",
+      "team_id": "mplid-s18-team-natus-vincere",
+      "player_id": "mplid-s18-natus-vincere-jiizee",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-natus-vincere-zeonn",
+      "team_id": "mplid-s18-team-natus-vincere",
+      "player_id": "mplid-s18-natus-vincere-zeonn",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-natus-vincere-aphro",
+      "team_id": "mplid-s18-team-natus-vincere",
+      "player_id": "mplid-s18-natus-vincere-aphro",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-onic-lutpiii",
+      "team_id": "mplid-s18-team-onic",
+      "player_id": "mplid-s18-onic-lutpiii",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-onic-kairi",
+      "team_id": "mplid-s18-team-onic",
+      "player_id": "mplid-s18-onic-kairi",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-onic-sanz",
+      "team_id": "mplid-s18-team-onic",
+      "player_id": "mplid-s18-onic-sanz",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-onic-killuaa",
+      "team_id": "mplid-s18-team-onic",
+      "player_id": "mplid-s18-onic-killuaa",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-onic-kelra",
+      "team_id": "mplid-s18-team-onic",
+      "player_id": "mplid-s18-onic-kelra",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-onic-kiboy",
+      "team_id": "mplid-s18-team-onic",
+      "player_id": "mplid-s18-onic-kiboy",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-onic-samuel",
+      "team_id": "mplid-s18-team-onic",
+      "player_id": "mplid-s18-onic-samuel",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-rrq-hoshi-joshua",
+      "team_id": "mplid-s18-team-rrq-hoshi",
+      "player_id": "mplid-s18-rrq-hoshi-joshua",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-rrq-hoshi-demonkite",
+      "team_id": "mplid-s18-team-rrq-hoshi",
+      "player_id": "mplid-s18-rrq-hoshi-demonkite",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-rrq-hoshi-faviannn",
+      "team_id": "mplid-s18-team-rrq-hoshi",
+      "player_id": "mplid-s18-rrq-hoshi-faviannn",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-rrq-hoshi-hajirin",
+      "team_id": "mplid-s18-team-rrq-hoshi",
+      "player_id": "mplid-s18-rrq-hoshi-hajirin",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-rrq-hoshi-clayyy",
+      "team_id": "mplid-s18-team-rrq-hoshi",
+      "player_id": "mplid-s18-rrq-hoshi-clayyy",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-rrq-hoshi-arthur",
+      "team_id": "mplid-s18-team-rrq-hoshi",
+      "player_id": "mplid-s18-rrq-hoshi-arthur",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-rrq-hoshi-habil",
+      "team_id": "mplid-s18-team-rrq-hoshi",
+      "player_id": "mplid-s18-rrq-hoshi-habil",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-rrq-hoshi-said",
+      "team_id": "mplid-s18-team-rrq-hoshi",
+      "player_id": "mplid-s18-rrq-hoshi-said",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-rrq-hoshi-excellent99",
+      "team_id": "mplid-s18-team-rrq-hoshi",
+      "player_id": "mplid-s18-rrq-hoshi-excellent99",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-team-liquid-id-aran",
+      "team_id": "mplid-s18-team-team-liquid-id",
+      "player_id": "mplid-s18-team-liquid-id-aran",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-team-liquid-id-kevin",
+      "team_id": "mplid-s18-team-team-liquid-id",
+      "player_id": "mplid-s18-team-liquid-id-kevin",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-team-liquid-id-anaver",
+      "team_id": "mplid-s18-team-team-liquid-id",
+      "player_id": "mplid-s18-team-liquid-id-anaver",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-team-liquid-id-drichel",
+      "team_id": "mplid-s18-team-team-liquid-id",
+      "player_id": "mplid-s18-team-liquid-id-drichel",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-team-liquid-id-keven",
+      "team_id": "mplid-s18-team-team-liquid-id",
+      "player_id": "mplid-s18-team-liquid-id-keven",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    },
+    {
+      "id": "reg-mplid-s18-team-liquid-id-lyoni",
+      "team_id": "mplid-s18-team-team-liquid-id",
+      "player_id": "mplid-s18-team-liquid-id-lyoni",
+      "competition_season_id": "mpl-id-s18-2026",
+      "registered_at": 1789689600000
+    }
+  ]
+}

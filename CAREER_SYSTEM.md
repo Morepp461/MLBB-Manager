@@ -84,3 +84,20 @@ GM dapat ditawari posisi pelatih tim nasional. Kelayakan bergantung reputasi, pe
 ## 10. Arsip akhir karier
 
 Setelah 60 season, career masuk read-only archive. Semua layar sejarah tetap tersedia. Tidak ada kalender, pertandingan, transfer, atau perubahan dunia baru.
+## Stage 3 implementation — GM Career & Organization Management
+
+Career entry supports Take a Job, Create Organization, and Unemployed. GM identity requires a name, birth date, and nationality; background and difficulty are validated. The profile stores bounded global, home-region, and competition-tier reputation plus specialist strengths. Regional and tier reputation have separate keyed records so later world events can update each market independently.
+
+An employed career starts with an explicit GM contract: annual salary, 1–6 season duration, signing bonus, performance bonus, and dismissal compensation. Job applications are recorded per organization; an organization decision can issue multiple expiring offers with separate contract terms. Accepting one offer closes competing offers and creates the active contract. Resignation closes the appointment without dismissal compensation. Board dismissal closes the contract and records the agreed dismissal-compensation settlement.
+
+Organization creation has two stages:
+1. Identity and league: organization name, optional local logo, independent organization country, active competition, and official replacement-slot selection.
+2. Setup plan: first-team and academy roster targets (6–10 each), distinct staff plans, owner name/personality, customizable starting capital, board target, and initial GM contract.
+
+The final confirmation persists the organization, optional local logo reference, country, owner/personality, ownership history, starting-capital profile, first-team and academy shells, board state, GM contract, and career-scoped slot replacement in one transaction. No temporary team shell is created while navigating the wizard. A replacement requires an active competition, an active slot linked to an official rule snapshot for the same competition/version, a valid SHA-256 source hash, and satisfied country/region eligibility. The career records the replaced organization without mutating the base competition rules.
+
+Actual player registrations, player contracts, academy age validation, staff appointments, and roster role-composition checks are Stage 4 work. Stage 3 persists only the 6–10 roster capacity targets and separate staff plans; it does not invent players or staff. Starting capital is stored as a career setup value for the financial system to initialize in its later stage. Signing/performance bonus terms are stored; their payout evaluation belongs to the world/finance simulation.
+
+Owner personality keys are Balanced, Ambitious, Patient, Strict, Investor, and Development-focused. Owner/board confidence and patience are stored per career. Board target revisions retain history, accept the actual season number, and supersede rather than overwrite the prior directive. The Board screen exposes the full directive history, including superseded targets. Expired job offers are marked EXPIRED together with their offered applications, which releases the GM to apply again to that organization. Home-region reputation updates also synchronize the manager's displayed regional score.
+
+The generic Stage 2 seed intentionally has no licensed active competition slot definitions. The wizard therefore shows an empty state until a verified official slot/rules package is installed; it must never fabricate a slot or accept community-imported rules.

@@ -88,3 +88,31 @@ Rust emits domain events such as:
 - `CareerArchived`
 
 Android maps them to inbox items and UI refresh signals.
+## Stage 3 career and organization commands
+
+- career.start — create a career in Take a Job, Create Organization, or Unemployed mode with a validated GM profile.
+- career.get_summary — return current employment, organization, owner/board, target, reputation, and creation-plan summary.
+- career.apply_for_job — submit an application while unemployed/resigned/dismissed.
+- career.issue_job_offer — record an expiring offer from an organization decision.
+- career.accept_job_offer — accept one offer, close competing offers, and create a manager contract.
+- career.resign — end the active appointment and return the GM to the job market.
+- organization.get_available_slots — list official active slots for a selected competition.
+- organization.create_career_organization — validate official slot replacement and create organization, owner, first team, academy team, board, and target in one transaction.
+- organization.update_board_target — supersede the previous target and append a new active target.
+
+All creation and employment transitions are transactional. Slot replacement records are career-scoped and do not mutate the bundled competition rules.
+- career.dismiss — record a board dismissal, close the active GM contract, and return the GM to the job market.
+
+## Stage 3 contract and ownership details
+
+- `career.start` requires a GM name, valid birth date, nationality, background, and difficulty. Employed starts additionally require a positive annual salary and a 1–6 season GM contract.
+- Initial/accepted GM contracts persist salary, season duration, signing bonus, performance bonus, and dismissal compensation.
+- `career.apply_for_job` rejects duplicate active applications to the same organization and only accepts active first-team organizations.
+- `career.issue_job_offer` requires a positive salary, future expiry, valid season duration, and nonnegative bonus/compensation terms. Multiple pending offers are allowed.
+- `career.accept_job_offer` validates that the organization remains active, creates the active contract, and closes competing offers.
+- `career.dismiss` records dismissal compensation as a contract settlement. `career.resign` closes the contract without that settlement.
+- `career.set_regional_reputation` and `career.set_tier_reputation` update independent manager reputation records.
+- `organization.create_career_organization` persists organization country/logo, owner personality, starting capital, first-team/academy shells, separate roster/staff plans, board target, GM contract, and career-scoped official slot replacement atomically.
+- `organization.update_board_target` includes the season number and retains target history.
+
+The initial capital and bonus terms are persisted as setup/contract data. The later finance/world-simulation stage is responsible for applying capital to the live finance ledger and evaluating bonus payouts. Actual player/staff registrations are Stage 4.

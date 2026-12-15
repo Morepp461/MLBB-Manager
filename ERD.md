@@ -36,3 +36,17 @@ erDiagram
 - `Match` is the fixture result container; each BO game is a `Game`.
 - `CareerSave` owns all dynamic state and event history for an independent world.
 - `DatabasePackage` is separate from career state and is versioned.
+
+
+## Additional domain relationships represented in schema v2
+
+- Sponsor → SponsorshipContract ← Organization.
+- Organization → FinanceAccount → FinanceTransaction; Organization → LoanAgreement and Facility.
+- Team → TrainingPlan → TrainingSession; Team → Scrim (optional opponent Team).
+- ManagerProfile → ManagerContract / JobOffer / JobApplication ← Organization.
+- NewsItem may reference Organization, Team and Player.
+- Rivalry references two distinct Organizations.
+- CompetitionSeason → Award / Record; career metadata → SaveMetadata / EventLog.
+- DataSource → DatabasePackage and imported world records; package provenance is retained on supported content entities.
+
+The schema also includes StaffAttribute, PlayerCitizenship, PlayerAttribute, PlayerHeroProficiency and ImportHistory. These records are normalized and use foreign keys where the relationship is stable.

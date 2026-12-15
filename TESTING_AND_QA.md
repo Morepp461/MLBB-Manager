@@ -68,3 +68,17 @@ No release until:
 - localization reviewed,
 - performance target met on representative devices,
 - legal/data provenance review completed.
+
+## Stage 3 acceptance coverage
+
+- Career start supports Take a Job, Create Organization, and Unemployed with required GM name, birth date, nationality, background, and difficulty validation.
+- Global, home-region, and competition-tier reputation plus specialist strengths persist; regional and tier values can be updated independently.
+- Direct employment and accepted offers create active GM contracts with salary, 1–6 season duration, signing/performance bonuses, and dismissal compensation.
+- Multiple pending offers can coexist; accepting one closes competing offers. Duplicate active applications to the same organization are rejected.
+- Resignation closes an active contract without dismissal compensation; dismissal closes it and records the contractual settlement.
+- Organization setup stores a custom local logo reference, independent organization country, owner/personality, starting capital, board target, and first-team/academy shells.
+- First-team and academy roster capacity targets both enforce 6–10; separate staff plans are required. Actual registrations/appointments are deferred to Stage 4.
+- Official slot replacement requires an active competition, matching official rule snapshot/version, valid SHA-256 source hash, and satisfied country/region eligibility. Slot replacement is career-scoped and does not mutate base rules.
+- Board target revisions retain history and accept the actual season number.
+- Version 3 → 4 migration preserves Stage 2 world/seed rows and creates the Stage 3 career schema.
+- UI and database validation agree on required identity, contract, organization, and official-slot fields.

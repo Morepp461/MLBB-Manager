@@ -1,0 +1,310 @@
+package com.morepp461.mlbbmanager
+
+import android.content.ContentValues
+import android.database.sqlite.SQLiteDatabase
+import org.json.JSONObject
+import java.security.MessageDigest
+
+data class PackageImportResult(
+    val packageId: String,
+    val version: String,
+    val importedCounts: Map<String, Int>,
+    val checksumSha256: String
+)
+
+/** Atomic community-content importer; competition rules and team-slot configuration are forbidden. */
+class DatabasePackageImporter(private val db: SQLiteDatabase) {
+    fun importJson(json: String): PackageImportResult {
+        require(json.toByteArray(Charsets.UTF_8).size <= MAX_PACKAGE_BYTES) {
+            "Package exceeds 20 MiB"
+        }
+        val root = JSONObject(json)
+        val manifest = root.getJSONObject("manifest")
+        val packageId = manifest.getString("package_id").trim()
+        val version = manifest.getString("version").trim()
+        val schema = manifest.getInt("content_schema_version")
+        val license = manifest.getString("license_id").trim()
+        val sourceName = manifest.getString("source_name").trim()
+        val minimumVersion = manifest.getString("min_game_version").trim()
+        val maximumVersion = manifest.optString("max_game_version").trim()
+
+        require(ID.matches(packageId)) { "Invalid package id" }
+        require(SEMVER.matches(version) && SEMVER.matches(minimumVersion)) {
+            "Invalid semantic version"
+        }
+        require(schema == SUPPORTED_SCHEMA) { "Unsupported content schema" }
+        require(compareVersions(minimumVersion, CURRENT_GAME_VERSION) <= 0) {
+            "Package requires a newer game version"
+        }
+        require(maximumVersion.isBlank() || (SEMVER.matches(maximumVersion) && compareVersions(maximumVersion, CURRENT_GAME_VERSION) >= 0)) {
+            "Package is not compatible with this game version"
+        }
+        require(license.isNotBlank() && sourceName.isNotBlank()) {
+            "License and source provenance are required"
+        }
+        require(
+            !root.has("competition_rules") &&
+                !root.has("team_slots") &&
+                !root.has("slot_configuration")
+        ) {
+            "Community packages cannot modify competition rules or team slots"
+        }
+
+        val checksum = MessageDigest.getInstance("SHA-256")
+            .digest(json.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val sourceId = "package:$packageId"
+        val counts = linkedMapOf<String, Int>()
+
+        db.beginTransaction()
+        try {
+            db.insertOrThrow("data_sources", null, ContentValues().apply {
+                put("source_id", sourceId)
+                put("source_name", sourceName)
+                put("source_url", manifest.optString("source_url").takeIf { it.isNotBlank() })
+                put("license_id", license)
+                put("retrieved_at", System.currentTimeMillis())
+                put("notes", manifest.optString("attribution"))
+            })
+            db.insertOrThrow("database_packages", null, ContentValues().apply {
+                put("package_id", packageId)
+                put("version", version)
+                put("content_schema_version", schema)
+                put("min_game_version", minimumVersion)
+                put("max_game_version", maximumVersion.takeIf { it.isNotBlank() })
+                put("source_id", sourceId)
+                put("license_id", license)
+                put("checksum_sha256", checksum)
+                put("author", manifest.optString("author"))
+                put("created_at", System.currentTimeMillis())
+                put("is_active", 0)
+            })
+
+            counts["organizations"] = rows(root, "organizations") { row ->
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("name", required(row, "name", 100))
+                    put("short_name", row.optString("short_name").takeIf { it.isNotBlank() })
+                    put("country_id", row.optString("country_id").takeIf { it.isNotBlank() })
+                    put("founded_year", if (row.has("founded_year")) row.getInt("founded_year") else null)
+                    put("is_fictional", if (row.optBoolean("is_fictional", false)) 1 else 0)
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["owners"] = rows(root, "owners") { row ->
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("display_name", required(row, "display_name", 100))
+                    put("country_id", row.optString("country_id").takeIf { it.isNotBlank() })
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["ownership_history"] = rows(root, "ownership_history") { row ->
+                val share = row.getDouble("share_percent")
+                require(share > 0.0 && share <= 100.0) { "Invalid ownership share" }
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("organization_id", required(row, "organization_id", 80))
+                    put("owner_id", required(row, "owner_id", 80))
+                    put("starts_at", row.getLong("starts_at"))
+                    put("ends_at", if (row.has("ends_at")) row.getLong("ends_at") else null)
+                    put("share_percent", share)
+                }
+            }
+            counts["teams"] = rows(root, "teams") { row ->
+                val type = required(row, "team_type", 10)
+                require(type == "FIRST" || type == "ACADEMY") { "Invalid team type" }
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("organization_id", required(row, "organization_id", 80))
+                    put("name", required(row, "name", 100))
+                    put("team_type", type)
+                    put("country_id", row.optString("country_id").takeIf { it.isNotBlank() })
+                    put("is_active", if (row.optBoolean("is_active", true)) 1 else 0)
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["players"] = rows(root, "players") { row ->
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("display_name", required(row, "display_name", 80))
+                    put("birth_date", row.optString("birth_date").takeIf { it.isNotBlank() })
+                    put("nationality_country_id", row.optString("nationality_country_id").takeIf { it.isNotBlank() })
+                    put("primary_role_id", row.optString("primary_role_id").takeIf { it.isNotBlank() })
+                    put("is_active", if (row.optBoolean("is_active", true)) 1 else 0)
+                    put("is_fictional", if (row.optBoolean("is_fictional", false)) 1 else 0)
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["player_citizenships"] = rows(root, "player_citizenships") { row ->
+                ContentValues().apply {
+                    put("player_id", required(row, "player_id", 80))
+                    put("country_id", required(row, "country_id", 2))
+                    put("is_primary", if (row.optBoolean("is_primary", false)) 1 else 0)
+                }
+            }
+            counts["player_attributes"] = rows(root, "player_attributes") { row ->
+                val value = row.getInt("value")
+                require(value in 1..100) { "Player attribute must be between 1 and 100" }
+                ContentValues().apply {
+                    put("player_id", required(row, "player_id", 80))
+                    put("attribute_key", required(row, "attribute_key", 60))
+                    put("value", value)
+                }
+            }
+            counts["heroes"] = rows(root, "heroes") { row ->
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("display_name", required(row, "display_name", 80))
+                    put("is_active", if (row.optBoolean("is_active", true)) 1 else 0)
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["player_hero_proficiency"] = rows(root, "player_hero_proficiency") { row ->
+                val value = row.getInt("proficiency")
+                require(value in 1..100) { "Hero proficiency must be between 1 and 100" }
+                ContentValues().apply {
+                    put("player_id", required(row, "player_id", 80))
+                    put("hero_id", required(row, "hero_id", 80))
+                    put("proficiency", value)
+                }
+            }
+            counts["staff"] = rows(root, "staff") { row ->
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("display_name", required(row, "display_name", 80))
+                    put("specialization", required(row, "specialization", 60))
+                    put("country_id", row.optString("country_id").takeIf { it.isNotBlank() })
+                    put("is_fictional", if (row.optBoolean("is_fictional", false)) 1 else 0)
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["staff_attributes"] = rows(root, "staff_attributes") { row ->
+                val value = row.getInt("value")
+                require(value in 1..100) { "Staff attribute must be between 1 and 100" }
+                ContentValues().apply {
+                    put("staff_id", required(row, "staff_id", 80))
+                    put("attribute_key", required(row, "attribute_key", 60))
+                    put("value", value)
+                }
+            }
+            counts["team_staff"] = rows(root, "team_staff") { row ->
+                ContentValues().apply {
+                    put("team_id", required(row, "team_id", 80))
+                    put("staff_id", required(row, "staff_id", 80))
+                    put("role", required(row, "role", 60))
+                    put("starts_at", row.getLong("starts_at"))
+                    put("ends_at", if (row.has("ends_at")) row.getLong("ends_at") else null)
+                }
+            }
+            counts["roster_registrations"] = rows(root, "roster_registrations") { row ->
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("team_id", required(row, "team_id", 80))
+                    put("player_id", required(row, "player_id", 80))
+                    put("competition_season_id", required(row, "competition_season_id", 80))
+                    put("registered_at", row.getLong("registered_at"))
+                    put("released_at", if (row.has("released_at")) row.getLong("released_at") else null)
+                }
+            }
+            counts["sponsors"] = rows(root, "sponsors") { row ->
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("name", required(row, "name", 100))
+                    put("industry", row.optString("industry").takeIf { it.isNotBlank() })
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["competitions"] = rows(root, "competitions") { row ->
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("name", required(row, "name", 120))
+                    put("region_id", row.optString("region_id").takeIf { it.isNotBlank() })
+                    put("country_id", row.optString("country_id").takeIf { it.isNotBlank() })
+                    put("tier", row.optString("tier", "PRO"))
+                    put("is_active", if (row.optBoolean("is_active", true)) 1 else 0)
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+
+            db.execSQL(
+                "INSERT INTO import_history(package_id,package_version,checksum_sha256,imported_at,result) VALUES(?,?,?,?,?)",
+                arrayOf(packageId, version, checksum, System.currentTimeMillis(), "SUCCESS")
+            )
+            validateActiveRosterSizes()
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return PackageImportResult(packageId, version, counts, checksum)
+    }
+
+    private fun validateActiveRosterSizes() {
+        db.rawQuery(
+            """
+            SELECT team_id, competition_season_id, COUNT(DISTINCT player_id)
+            FROM roster_registrations
+            WHERE released_at IS NULL
+            GROUP BY team_id, competition_season_id
+            HAVING COUNT(DISTINCT player_id) < 6 OR COUNT(DISTINCT player_id) > 10
+            LIMIT 1
+            """.trimIndent(),
+            null
+        ).use { cursor ->
+            if (cursor.moveToFirst()) {
+                throw IllegalArgumentException(
+                    "Active roster for team ${cursor.getString(0)} in season ${cursor.getString(1)} " +
+                        "must contain 6–10 players; found ${cursor.getInt(2)}"
+                )
+            }
+        }
+    }
+
+    private fun rows(
+        root: JSONObject,
+        table: String,
+        map: (JSONObject) -> ContentValues
+    ): Int {
+        val array = root.optJSONArray(table) ?: return 0
+        require(array.length() <= MAX_ROWS) { "Too many $table records" }
+        for (index in 0 until array.length()) {
+            db.insertOrThrow(table, null, map(array.getJSONObject(index)))
+        }
+        return array.length()
+    }
+
+    private fun recordId(row: JSONObject): String =
+        required(row, "id", 80).also { require(ID.matches(it)) { "Invalid record id" } }
+
+    private fun required(row: JSONObject, key: String, max: Int): String =
+        row.getString(key).trim().also {
+            require(it.isNotBlank() && it.length <= max) { "Invalid $key" }
+        }
+
+    private fun compareVersions(left: String, right: String): Int {
+        val a = left.substringBefore('-').substringBefore('+').split('.').map(String::toInt)
+        val b = right.substringBefore('-').substringBefore('+').split('.').map(String::toInt)
+        for (index in 0..2) {
+            val result = a[index].compareTo(b[index])
+            if (result != 0) return result
+        }
+        return 0
+    }
+
+    companion object {
+        const val SUPPORTED_SCHEMA = 1
+        private const val CURRENT_GAME_VERSION = "0.1.0"
+        private const val MAX_PACKAGE_BYTES = 20 * 1024 * 1024
+        private const val MAX_ROWS = 50_000
+        private val ID = Regex("^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$")
+        private val SEMVER = Regex("^\\d+\\.\\d+\\.\\d+(?:[-+][A-Za-z0-9.-]+)?$")
+    }
+}

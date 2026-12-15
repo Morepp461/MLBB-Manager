@@ -171,3 +171,53 @@ Setiap perubahan harus:
 - memperbarui dokumen terkait,
 - menjaga kompatibilitas save atau menyediakan migrasi,
 - tidak mengubah slot/aturan kompetisi melalui mod komunitas.
+
+## 15. Aturan tahapan pengerjaan dan batch
+
+Aturan ini mengikat seluruh proses implementasi MLBB Manager dan menjadi prioritas terhadap rencana teknis atau kebiasaan pengerjaan lain.
+
+1. **Maksimal delapan (8) tahap pengerjaan untuk keseluruhan proyek.**
+2. **Satu tahap pengerjaan = tepat satu batch pengerjaan.** Satu tahap tidak boleh dipecah menjadi beberapa batch, sub-batch, gelombang, sprint, atau paket pengerjaan terpisah.
+3. Seluruh ruang lingkup satu tahap harus diselesaikan dalam batch tahap tersebut. Tugas internal boleh memiliki urutan teknis, tetapi tidak boleh diperlakukan atau dilaporkan sebagai batch terpisah.
+4. Tahap harus mengikuti urutan dependensi. Tahap berikutnya baru dimulai setelah tahap sebelumnya memenuhi kriteria selesai dan checkpoint-nya didokumentasikan.
+5. Jangan menambah tahap kesembilan. Jika ada pekerjaan tambahan, masukkan ke tahap yang paling relevan selama masih sesuai ruang lingkup produk. Perubahan ruang lingkup wajib dicatat sesuai Bagian 14.
+6. Jangan menyatakan suatu tahap selesai hanya karena kode telah ditulis atau commit telah dibuat. Kriteria penerimaan, pengujian yang relevan, integrasi, dan dokumentasi tahap harus selesai.
+7. Jangan menggabungkan beberapa tahap menjadi satu batch. Jangan pula memecah satu tahap menjadi beberapa batch hanya karena tahap tersebut besar.
+8. Pengerjaan menggunakan branch kerja. Perubahan baru masuk ke `main` setelah tahap terkait lolos pemeriksaan, CI, dan QA yang relevan.
+
+### 15.1 Delapan tahap resmi
+
+| Tahap | Nama tahap | Ruang lingkup dan hasil akhir yang wajib tersedia |
+|---|---|---|
+| 1 | Fondasi aplikasi dan toolchain | Struktur Android native + Rust, build reproducible, CI, navigasi dasar, penyimpanan lokal dasar, arsitektur modul, logging dan penanganan error. |
+| 2 | Database game dan data dunia | Skema SQLite final yang terversi, model domain, migrasi, validasi/import data, seed database awal yang legal dan terverifikasi, indeks serta relasi data inti. |
+| 3 | Karier GM dan manajemen organisasi | Pembuatan/pemilihan career, latar belakang dan kesulitan GM, organisasi, owner/board, proses dua tahap pembuatan organisasi, slot replacement yang tervalidasi, target dan status pekerjaan GM. |
+| 4 | Pemain, roster, staf, kontrak dan pengembangan | Tim utama dan akademi, validasi roster/usia/role, staf, lineup, scouting, transfer, loan, negosiasi kontrak, latihan, scrim, chemistry, atribut dan perkembangan pemain. |
+| 5 | Kompetisi, kalender dan tim nasional | Kompetisi domestik, regional, internasional, komunitas/semi-pro, format dan eligibility, jadwal global, standings, bracket, hasil season, tim nasional dan kompetisi nasional. |
+| 6 | Match engine, taktik dan pengalaman pertandingan | Simulasi Rust deterministik dengan uncertainty terkontrol, AI draft pick/ban, adaptasi antargame, filosofi tim, seluruh pertandingan AI vs AI, statistik, timeline dan peta pertandingan MVP serta kontrol kecepatan. |
+| 7 | Simulasi dunia, keuangan, sejarah, save dan Database Editor | Operasi AI organisasi, transfer AI, ekonomi lengkap, sponsor, utang/bangkrut, berita, rivalitas, Hall of Fame, rekor, regen dan pensiun; multi-save, autosave, ZIP export/restore, checksum/recovery; Database Editor Android dan desktop dengan pembatasan aturan/slot. |
+| 8 | Integrasi akhir, hardening, QA dan rilis | Integrasi seluruh sistem, lokalisasi Indonesia/English, performa dan kompatibilitas Android 10+, pengujian regresi dan simulasi jangka panjang, uji migrasi/save recovery, pemeriksaan lisensi/aset, perbaikan blocker, dokumentasi pengguna, build release APK dan verifikasi instalasi/offline. |
+
+### 15.2 Checkpoint wajib setiap tahap
+
+1. File `CHECKPOINTS.md` adalah catatan resmi checkpoint proyek dan wajib diperbarui setiap kali satu tahap selesai.
+2. Setiap tahap memiliki satu entri checkpoint final yang mencantumkan minimal:
+   - nomor dan nama tahap;
+   - tanggal selesai;
+   - branch dan commit SHA;
+   - ringkasan hasil yang benar-benar selesai;
+   - dokumen, modul, dan artefak yang dibuat/diubah;
+   - pengujian yang dijalankan beserta hasilnya;
+   - status CI dan QA;
+   - kriteria penerimaan yang telah dipenuhi;
+   - keterbatasan atau pekerjaan tertunda yang secara eksplisit berada di tahap berikutnya (bukan disamarkan sebagai selesai).
+3. Checkpoint hanya berstatus **SELESAI** jika seluruh ruang lingkup tahap dan kriteria penerimaannya terpenuhi serta bukti pengujiannya tersedia.
+4. Jika tahap belum memenuhi syarat, catat sebagai **DALAM PENGERJAAN** atau **TERHALANG**, bukan checkpoint selesai. Tahap berikutnya tidak boleh dimulai.
+5. Checkpoint harus mencerminkan kondisi repository yang sebenarnya. Dilarang mengarang hasil test, status CI, build APK, QA, atau fitur yang belum tersedia.
+6. Setelah checkpoint final dibuat, jangan mengubah riwayatnya secara diam-diam. Koreksi harus dicatat sebagai revisi checkpoint dengan alasan dan commit yang mendasarinya.
+7. Setiap tahap harus memiliki commit yang dapat ditelusuri. Checkpoint dan perubahan implementasi tahap tersebut harus berada pada branch proyek dan dapat diaudit melalui Git.
+8. Checkpoint tahap 8 harus menyertakan bukti build release APK dan verifikasi bahwa aplikasi dapat dipasang serta dimainkan secara offline. Jika bukti tersebut belum ada, proyek belum dinyatakan selesai.
+
+### 15.3 Definisi selesai proyek
+
+MLBB Manager hanya boleh dinyatakan selesai jika seluruh delapan tahap berstatus **SELESAI**, seluruh checkpoint tersedia di `CHECKPOINTS.md`, CI dan QA akhir lulus, serta artefak rilis yang diwajibkan pada Tahap 8 telah diverifikasi. Tidak boleh menggunakan istilah selesai, final, siap digunakan, atau siap rilis untuk menggambarkan proyek sebelum syarat ini terpenuhi.

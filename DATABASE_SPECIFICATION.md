@@ -81,3 +81,19 @@ Gunakan pagination dan materialized summaries untuk dashboard. Jalankan simulasi
 ## 9. Migration
 
 Migration berurutan, transaksional, dan memiliki rollback strategy bila aman. Untuk migrasi yang tidak dapat di-rollback, buat backup sebelum perubahan. Save lama tidak boleh diubah diam-diam oleh update database dunia.
+
+
+## Stage 2 implementation baseline (schema v2)
+
+The implemented Android SQLite schema is defined by `GameDatabase` and is version 2. It preserves Stage 1 career rows when upgrading v1 to v2. Foreign keys and WAL are enabled; DDL is idempotent and upgrades are transactional through SQLiteOpenHelper. The schema includes provenance/package metadata; region/country/language/role references; organizations, owners, ownership history, teams, players, citizenships, attributes, hero proficiency/catalogue, staff and staff assignments; competitions and immutable rule snapshots; seasons, stages, fixtures; roster registrations, contracts, transfers and player loans; sponsor contracts, finance accounts/transactions/loan agreements, facilities, training plans/sessions, scrims, GM profiles/contracts/job offers/applications, news, rivalries, awards, Hall of Fame, records, save metadata, event log, migration history and import history.
+
+Community package content schema 1 is JSON with a required provenance manifest and stable record IDs. The importer is size-limited, validates identifiers/versions/license metadata, writes in one transaction, records SHA-256, and rejects competition-rule or team-slot payloads. Supported arrays are organizations, teams, players, heroes, staff and competitions. No community package can alter competition rule snapshots or slot counts.
+## Stage 3 implementation baseline (schema v4)
+
+Schema version 4 layers GM career and organization management onto the completed Stage 2 version 3 world database. The migration is idempotent, preserves v3 world/seed rows, records migration history version 4, and upgrades PRAGMA user_version to 4.
+
+Stage 3 adds career-specific employment/context and board state; structured GM global, per-region, and per-competition-tier reputation; specialist ratings; official competition-slot definitions and career-scoped slot replacement history; owner personality and organization branding/startup-capital profiles; organization creation plans; job applications/offers; GM contract terms and dismissal settlements.
+
+GM contract terms store duration in seasons, annual salary, signing bonus, performance bonus, and dismissal compensation. Active contracts remain open until a season/board event ends them. Dismissal writes a settlement record; resignation does not. Organization creation persists first-team and academy shells, 6–10 roster capacity targets, separate staff plans, owner, board, optional local logo URI, and initial capital. Actual roster registrations and staff appointments remain Stage 4.
+
+Official slot selection requires an active competition and an active slot joined to an official (is_official=1) rule snapshot with matching competition and rules version. The source hash must be a 64-character SHA-256 hex string and slot country/region eligibility must pass. Community package import cannot create or alter official rule snapshots or slots. The Stage 2 seed intentionally contains no active official slot data, so the creation flow presents an empty state until verified official data is loaded.

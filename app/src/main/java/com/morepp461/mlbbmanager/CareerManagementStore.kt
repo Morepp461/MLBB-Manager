@@ -515,7 +515,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         val result=mutableListOf<CareerBoardDirective>()
         readableDatabase.rawQuery(
             """SELECT target_type,target_value,rationale,season_number,status,updated_at
-               FROM organization_board_targets WHERE career_id=? ORDER BY created_at DESC""",
+               FROM organization_board_targets WHERE career_id=? ORDER BY created_at DESC,rowid DESC""",
             arrayOf(careerId.toString())
         ).use { c -> while(c.moveToNext()) result += CareerBoardDirective(c.getString(0),c.getString(1),c.getString(2),c.getInt(3),c.getString(4),c.getLong(5)) }
         return result

@@ -7,7 +7,7 @@
     "license_id": "FACTUAL_REFERENCE",
     "source_name": "MPL 2026 staff identity and role facts across six regions",
     "source_url": "https://liquipedia.net/mobilelegends/Main_Page",
-    "attribution": "Factual staff names and team roles cross-referenced from the 2026 season roster sources: MPL PH S18 (Dot Esports, Skoar and Wikipedia roster table), MPL MY S18 (Liquipedia), MPL KH S11 (Liquipedia and MPL Cambodia official site), MPL SG S12 (Liquipedia), and MPL MENA S10 (Liquipedia and Esportsverse). Only names and role facts are included; no source prose, images, logos, portraits or artwork are copied. FACTUAL_REFERENCE is a provenance declaration, not a claim that every source grants an open redistribution license; legal review is required before third-party redistribution. Singapore Season 12 team staff were corrected against the season's participant roster table; MENA XProjekt staff were cross-checked against the XProjekt organization timeline.",
+    "attribution": "Factual staff names and team roles cross-referenced from the 2026 season roster sources: MPL PH S18 (Dot Esports, Skoar and Wikipedia roster table), MPL MY S18 (Liquipedia), MPL KH S11 (Liquipedia and MPL Cambodia official site), MPL SG S12 (Liquipedia), and MPL MENA S10 (Liquipedia and Esportsverse). Only names and role facts are included; no source prose, images, logos, portraits or artwork are copied. FACTUAL_REFERENCE is a provenance declaration, not a claim that every source grants an open redistribution license; legal review is required before third-party redistribution. Singapore Season 12 team staff were corrected against the season's participant roster table; MENA XProjekt staff were cross-checked against the XProjekt organization timeline. MPL Cambodia Season 11 staff assignments were rechecked against the full season roster moves and participating-team sections. MPL Singapore Evil includes both listed coaches, and Lefaucheux/XProjekt staff are assigned to their respective teams.",
     "author": "MLBB Manager data pack maintainers",
     "record_snapshot_date": "2026-12-15",
     "roster_validation_mode": "REFERENCE_SNAPSHOT"
@@ -429,7 +429,7 @@
     {
       "id": "mpl26-staff-team-rvz-k-s",
       "display_name": "K S",
-      "specialization": "Head Coach",
+      "specialization": "Assistant Coach",
       "country_id": null,
       "is_fictional": false
     },
@@ -450,7 +450,7 @@
     {
       "id": "mpl26-staff-tnr-esports-nameless",
       "display_name": "Nameless",
-      "specialization": "Head Coach",
+      "specialization": "Assistant Coach",
       "country_id": null,
       "is_fictional": false
     },
@@ -647,6 +647,27 @@
       "id": "mpl26-staff-xprojekt-goodnight",
       "display_name": "Goodnight",
       "specialization": "Assistant Coach",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-staff-team-rvz-superrtx",
+      "display_name": "SuperRTX",
+      "specialization": "Head Coach",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-staff-tnr-esports-lutu",
+      "display_name": "LuTu",
+      "specialization": "Head Coach",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-staff-evil-carrot",
+      "display_name": "carrot",
+      "specialization": "Coach",
       "country_id": null,
       "is_fictional": false
     }
@@ -1009,7 +1030,7 @@
     {
       "team_id": "mpl26-kh-team-team-rvz",
       "staff_id": "mpl26-staff-team-rvz-k-s",
-      "role": "Head Coach",
+      "role": "Assistant Coach",
       "starts_at": 1789516800000
     },
     {
@@ -1027,7 +1048,7 @@
     {
       "team_id": "mpl26-kh-team-tnr-esports",
       "staff_id": "mpl26-staff-tnr-esports-nameless",
-      "role": "Head Coach",
+      "role": "Assistant Coach",
       "starts_at": 1789516800000
     },
     {
@@ -1197,6 +1218,24 @@
       "staff_id": "mpl26-staff-xprojekt-goodnight",
       "role": "Assistant Coach",
       "starts_at": 1789084800000
+    },
+    {
+      "team_id": "mpl26-kh-team-team-rvz",
+      "staff_id": "mpl26-staff-team-rvz-superrtx",
+      "role": "Head Coach",
+      "starts_at": 1793232000000
+    },
+    {
+      "team_id": "mpl26-kh-team-tnr-esports",
+      "staff_id": "mpl26-staff-tnr-esports-lutu",
+      "role": "Head Coach",
+      "starts_at": 1789516800000
+    },
+    {
+      "team_id": "mpl26-sg-team-evil",
+      "staff_id": "mpl26-staff-evil-carrot",
+      "role": "Coach",
+      "starts_at": 1745884800000
     }
   ]
 }

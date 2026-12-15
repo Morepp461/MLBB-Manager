@@ -1,0 +1,238 @@
+package com.morepp461.mlbbmanager
+
+import android.content.ContentValues
+import android.database.sqlite.SQLiteDatabase
+import java.security.MessageDigest
+
+/**
+ * Stage 5: competition rules snapshots, entries, schedules, standings, brackets,
+ * global calendar and national-team registration. Official rule snapshots are
+ * immutable per season; community packages cannot write these tables.
+ */
+internal object Stage5Schema {
+    fun ensure(db: SQLiteDatabase) {
+        val statements = listOf(
+            """CREATE TABLE IF NOT EXISTS competition_format_profiles(
+                competition_id TEXT PRIMARY KEY,
+                format_key TEXT NOT NULL,
+                regular_legs INTEGER NOT NULL CHECK(regular_legs BETWEEN 1 AND 2),
+                regular_best_of INTEGER NOT NULL CHECK(regular_best_of BETWEEN 1 AND 9 AND regular_best_of%2=1 OR regular_best_of=2),
+                win_points INTEGER NOT NULL DEFAULT 1 CHECK(win_points BETWEEN 0 AND 10),
+                draw_points INTEGER NOT NULL DEFAULT 0 CHECK(draw_points BETWEEN 0 AND 10),
+                loss_points INTEGER NOT NULL DEFAULT 0 CHECK(loss_points BETWEEN 0 AND 10),
+                playoff_teams INTEGER NOT NULL DEFAULT 0 CHECK(playoff_teams BETWEEN 0 AND 32),
+                playoff_format TEXT NOT NULL DEFAULT 'NONE',
+                group_count INTEGER NOT NULL DEFAULT 0 CHECK(group_count BETWEEN 0 AND 16),
+                verified INTEGER NOT NULL DEFAULT 0 CHECK(verified IN (0,1)),
+                source_url TEXT NOT NULL,
+                source_note TEXT NOT NULL DEFAULT '',
+                rules_version TEXT NOT NULL,
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY(competition_id) REFERENCES competitions(id)
+            )""",
+            """CREATE TABLE IF NOT EXISTS competition_entries(
+                season_id TEXT NOT NULL,
+                team_id TEXT NOT NULL,
+                seed INTEGER NOT NULL DEFAULT 0,
+                group_key TEXT,
+                entry_status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK(entry_status IN ('ACTIVE','WITHDRAWN','DISQUALIFIED','QUALIFIED','ELIMINATED')),
+                registered_at INTEGER NOT NULL,
+                PRIMARY KEY(season_id,team_id),
+                FOREIGN KEY(season_id) REFERENCES competition_seasons(id) ON DELETE CASCADE,
+                FOREIGN KEY(team_id) REFERENCES teams(id)
+            )""",
+            """CREATE TABLE IF NOT EXISTS fixture_results(
+                fixture_id TEXT PRIMARY KEY,
+                home_games INTEGER NOT NULL CHECK(home_games BETWEEN 0 AND 9),
+                away_games INTEGER NOT NULL CHECK(away_games BETWEEN 0 AND 9),
+                winner_team_id TEXT,
+                result_status TEXT NOT NULL CHECK(result_status IN ('FINAL','DRAW','FORFEIT')),
+                recorded_at INTEGER NOT NULL,
+                notes TEXT NOT NULL DEFAULT '',
+                FOREIGN KEY(fixture_id) REFERENCES fixtures(id) ON DELETE CASCADE,
+                FOREIGN KEY(winner_team_id) REFERENCES teams(id),
+                CHECK(home_games<>away_games OR result_status='DRAW')
+            )""",
+            """CREATE TABLE IF NOT EXISTS fixture_metadata(
+                fixture_id TEXT PRIMARY KEY,
+                round_label TEXT NOT NULL DEFAULT '',
+                timezone_id TEXT NOT NULL DEFAULT 'Asia/Jakarta',
+                venue TEXT,
+                best_of INTEGER NOT NULL DEFAULT 3 CHECK(best_of BETWEEN 1 AND 9 AND best_of%2=1 OR best_of=2),
+                registration_deadline INTEGER,
+                event_type TEXT NOT NULL DEFAULT 'MATCH',
+                FOREIGN KEY(fixture_id) REFERENCES fixtures(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS calendar_events(
+                id TEXT PRIMARY KEY,
+                career_id INTEGER,
+                event_type TEXT NOT NULL CHECK(event_type IN ('COMPETITION','MATCH','REGISTRATION','TRANSFER_WINDOW','NATIONAL_CAMP','NATIONAL_EVENT','CUSTOM')),
+                title TEXT NOT NULL,
+                starts_at INTEGER NOT NULL,
+                ends_at INTEGER,
+                timezone_id TEXT NOT NULL DEFAULT 'Asia/Jakarta',
+                competition_season_id TEXT,
+                fixture_id TEXT,
+                country_id TEXT,
+                status TEXT NOT NULL DEFAULT 'SCHEDULED' CHECK(status IN ('SCHEDULED','COMPLETED','CANCELLED')),
+                details TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL,
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(competition_season_id) REFERENCES competition_seasons(id) ON DELETE CASCADE,
+                FOREIGN KEY(fixture_id) REFERENCES fixtures(id) ON DELETE CASCADE,
+                FOREIGN KEY(country_id) REFERENCES countries(id)
+            )""",
+            """CREATE TABLE IF NOT EXISTS competition_registration_windows(
+                id TEXT PRIMARY KEY,
+                season_id TEXT NOT NULL,
+                opens_at INTEGER NOT NULL,
+                closes_at INTEGER NOT NULL,
+                roster_lock_at INTEGER NOT NULL,
+                eligibility_json TEXT NOT NULL DEFAULT '{}',
+                FOREIGN KEY(season_id) REFERENCES competition_seasons(id) ON DELETE CASCADE,
+                CHECK(opens_at<=closes_at AND closes_at<=roster_lock_at)
+            )""",
+            """CREATE TABLE IF NOT EXISTS competition_bracket_nodes(
+                id TEXT PRIMARY KEY,
+                season_id TEXT NOT NULL,
+                stage_id TEXT NOT NULL,
+                bracket_key TEXT NOT NULL,
+                round_order INTEGER NOT NULL,
+                match_order INTEGER NOT NULL,
+                round_label TEXT NOT NULL,
+                home_team_id TEXT,
+                away_team_id TEXT,
+                home_source_node TEXT,
+                away_source_node TEXT,
+                winner_team_id TEXT,
+                loser_team_id TEXT,
+                best_of INTEGER NOT NULL CHECK(best_of BETWEEN 1 AND 9 AND best_of%2=1 OR best_of=2),
+                status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','READY','COMPLETED','BYE')),
+                UNIQUE(season_id,bracket_key,round_order,match_order),
+                FOREIGN KEY(season_id) REFERENCES competition_seasons(id) ON DELETE CASCADE,
+                FOREIGN KEY(stage_id) REFERENCES stages(id) ON DELETE CASCADE,
+                FOREIGN KEY(home_team_id) REFERENCES teams(id),
+                FOREIGN KEY(away_team_id) REFERENCES teams(id),
+                FOREIGN KEY(home_source_node) REFERENCES competition_bracket_nodes(id),
+                FOREIGN KEY(away_source_node) REFERENCES competition_bracket_nodes(id),
+                FOREIGN KEY(winner_team_id) REFERENCES teams(id),
+                FOREIGN KEY(loser_team_id) REFERENCES teams(id)
+            )""",
+            """CREATE TABLE IF NOT EXISTS national_teams(
+                id TEXT PRIMARY KEY,
+                country_id TEXT NOT NULL UNIQUE,
+                display_name TEXT NOT NULL,
+                head_coach_staff_id TEXT,
+                created_at INTEGER NOT NULL,
+                FOREIGN KEY(country_id) REFERENCES countries(id),
+                FOREIGN KEY(head_coach_staff_id) REFERENCES staff(id)
+            )""",
+            """CREATE TABLE IF NOT EXISTS national_team_staff(
+                national_team_id TEXT NOT NULL,
+                staff_id TEXT NOT NULL,
+                role_key TEXT NOT NULL CHECK(role_key IN ('HEAD_COACH','ASSISTANT_COACH','ANALYST','TEAM_MANAGER','PERFORMANCE_COACH')),
+                starts_at INTEGER NOT NULL,
+                ends_at INTEGER,
+                PRIMARY KEY(national_team_id,staff_id,role_key,starts_at),
+                FOREIGN KEY(national_team_id) REFERENCES national_teams(id) ON DELETE CASCADE,
+                FOREIGN KEY(staff_id) REFERENCES staff(id),
+                CHECK(ends_at IS NULL OR ends_at>=starts_at)
+            )""",
+            """CREATE TABLE IF NOT EXISTS national_team_callups(
+                id TEXT PRIMARY KEY,
+                career_id INTEGER NOT NULL,
+                national_team_id TEXT NOT NULL,
+                player_id TEXT NOT NULL,
+                competition_season_id TEXT,
+                status TEXT NOT NULL DEFAULT 'CALLED' CHECK(status IN ('CALLED','ACCEPTED','DECLINED','RELEASED')),
+                called_at INTEGER NOT NULL,
+                decision_at INTEGER,
+                notes TEXT NOT NULL DEFAULT '',
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(national_team_id) REFERENCES national_teams(id) ON DELETE CASCADE,
+                FOREIGN KEY(player_id) REFERENCES players(id),
+                FOREIGN KEY(competition_season_id) REFERENCES competition_seasons(id),
+                UNIQUE(career_id,national_team_id,player_id,competition_season_id)
+            )""",
+            """CREATE TABLE IF NOT EXISTS national_events(
+                id TEXT PRIMARY KEY,
+                event_name TEXT NOT NULL,
+                scope_key TEXT NOT NULL CHECK(scope_key IN ('GLOBAL','CONTINENTAL','REGIONAL','INVITATIONAL')),
+                format_key TEXT NOT NULL CHECK(format_key IN ('ROUND_ROBIN','GROUPS_KNOCKOUT','SINGLE_ELIMINATION','DOUBLE_ELIMINATION')),
+                best_of INTEGER NOT NULL DEFAULT 3 CHECK(best_of BETWEEN 1 AND 9 AND best_of%2=1 OR best_of=2),
+                starts_at INTEGER NOT NULL,
+                ends_at INTEGER NOT NULL,
+                timezone_id TEXT NOT NULL DEFAULT 'Asia/Jakarta',
+                rules_json TEXT NOT NULL DEFAULT '{}',
+                created_at INTEGER NOT NULL,
+                CHECK(ends_at>=starts_at)
+            )""",
+            """CREATE TABLE IF NOT EXISTS national_event_entries(
+                event_id TEXT NOT NULL,
+                national_team_id TEXT NOT NULL,
+                seed INTEGER NOT NULL DEFAULT 0,
+                group_key TEXT,
+                status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK(status IN ('ACTIVE','WITHDRAWN','QUALIFIED','ELIMINATED')),
+                PRIMARY KEY(event_id,national_team_id),
+                FOREIGN KEY(event_id) REFERENCES national_events(id) ON DELETE CASCADE,
+                FOREIGN KEY(national_team_id) REFERENCES national_teams(id)
+            )""",
+            """CREATE TABLE IF NOT EXISTS national_event_results(
+                id TEXT PRIMARY KEY,
+                event_id TEXT NOT NULL,
+                home_national_team_id TEXT NOT NULL,
+                away_national_team_id TEXT NOT NULL,
+                home_games INTEGER NOT NULL CHECK(home_games BETWEEN 0 AND 9),
+                away_games INTEGER NOT NULL CHECK(away_games BETWEEN 0 AND 9),
+                scheduled_at INTEGER NOT NULL,
+                winner_national_team_id TEXT,
+                status TEXT NOT NULL DEFAULT 'SCHEDULED' CHECK(status IN ('SCHEDULED','COMPLETED','CANCELLED')),
+                FOREIGN KEY(event_id) REFERENCES national_events(id) ON DELETE CASCADE,
+                FOREIGN KEY(home_national_team_id) REFERENCES national_teams(id),
+                FOREIGN KEY(away_national_team_id) REFERENCES national_teams(id),
+                FOREIGN KEY(winner_national_team_id) REFERENCES national_teams(id),
+                CHECK(home_national_team_id<>away_national_team_id)
+            )""",
+            "CREATE INDEX IF NOT EXISTS idx_competition_entries_season ON competition_entries(season_id,entry_status,seed)",
+            "CREATE INDEX IF NOT EXISTS idx_fixture_results_winner ON fixture_results(winner_team_id,recorded_at)",
+            "CREATE INDEX IF NOT EXISTS idx_calendar_events_time ON calendar_events(starts_at,ends_at,event_type)",
+            "CREATE INDEX IF NOT EXISTS idx_national_callups_career ON national_team_callups(career_id,national_team_id,status)",
+            "CREATE INDEX IF NOT EXISTS idx_bracket_season_round ON competition_bracket_nodes(season_id,bracket_key,round_order,match_order)"
+        )
+        statements.forEach(db::execSQL)
+        seedFormatProfiles(db)
+        db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(11,?,?,?)",
+            arrayOf("Stage 5 competitions calendar and national teams",System.currentTimeMillis(),"stage5-competition-calendar-national-v1"))
+    }
+
+    private fun seedFormatProfiles(db: SQLiteDatabase) {
+        val profiles = listOf(
+            Profile("mpl-id","MPL_DOUBLE_RR_HYBRID",2,3,1,0,0,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/Indonesia/Season_18","Double round robin BO3; one point per match win; top six advance; seeds 1-2 receive a bye; lower final and grand final BO7."),
+            Profile("mpl-ph","MPL_DOUBLE_RR_HYBRID",2,3,1,0,0,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/Philippines/Season_18","Double round robin BO3; top six advance; hybrid playoffs."),
+            Profile("mpl-my","MPL_DOUBLE_RR_HYBRID",2,3,1,0,0,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/Malaysia/Season_18","Double round robin BO3; top six advance; hybrid playoffs."),
+            Profile("mpl-mena","MPL_SINGLE_RR_HYBRID",1,3,3,0,0,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/MENA/Season_10","Single round robin BO3; match points 3/2/1/0 for 2-0 win, 2-1 win, 1-2 loss, 0-2 loss; top six advance."),
+            Profile("mpl-sg","MPL_GROUP_RR",2,2,3,1,0,6,"DOUBLE_ELIMINATION",2,true,"https://liquipedia.net/mobilelegends/MPL/Singapore/Season_12","Two groups of five; double round robin BO2; top three per group advance to six-team double-elimination playoffs."),
+            Profile("mpl-kh","MPL_FORMAT_PENDING",1,3,1,0,0,0,"NONE",0,false,"https://liquipedia.net/mobilelegends/MPL/Cambodia/Season_11","Format requires additional source verification; schedule generation remains fail-closed."),
+            Profile("mdl-id","DEVELOPMENT_ROUND_ROBIN",1,3,1,0,0,0,"NONE",0,true,"https://liquipedia.net/mobilelegends/MDL/Indonesia/Season_13","Development competition uses a single round robin; no regional qualification."),
+            Profile("mdl-ph","DEVELOPMENT_ROUND_ROBIN",1,3,1,0,0,0,"NONE",0,true,"https://liquipedia.net/mobilelegends/MDL/Philippines/Season_8","Development competition uses a single round robin; no regional qualification."),
+            Profile("mal-my","DEVELOPMENT_ROUND_ROBIN",1,3,1,0,0,0,"NONE",0,true,"https://liquipedia.net/mobilelegends/MLBB_Academy_League/Season_6","Development competition uses a single round robin; no regional qualification.")
+        )
+        profiles.forEach { p ->
+            db.insertWithOnConflict("competition_format_profiles",null,ContentValues().apply {
+                put("competition_id",p.id); put("format_key",p.key); put("regular_legs",p.legs)
+                put("regular_best_of",p.bo); put("win_points",p.win); put("draw_points",p.draw)
+                put("loss_points",p.loss); put("playoff_teams",p.playoffTeams)
+                put("playoff_format",p.playoff); put("group_count",p.groups)
+                put("verified",if(p.verified) 1 else 0); put("source_url",p.url)
+                put("source_note",p.note); put("rules_version","stage5-2026-v1")
+                put("updated_at",System.currentTimeMillis())
+            },SQLiteDatabase.CONFLICT_IGNORE)
+        }
+    }
+
+    private data class Profile(
+        val id:String,val key:String,val legs:Int,val bo:Int,val win:Int,val draw:Int,
+        val loss:Int,val playoffTeams:Int,val playoff:String,val groups:Int,val verified:Boolean,
+        val url:String,val note:String
+    )
+}

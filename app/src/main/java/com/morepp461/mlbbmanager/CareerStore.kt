@@ -12,6 +12,10 @@ data class Career(
     val difficulty: String
 )
 
+/**
+ * Minimal local career metadata store for the application foundation.
+ * The full versioned game schema and migrations are part of Stage 2.
+ */
 class CareerStore(context: Context) : SQLiteOpenHelper(context, "mlbb_manager.db", null, 1) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -26,18 +30,33 @@ class CareerStore(context: Context) : SQLiteOpenHelper(context, "mlbb_manager.db
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Versioned migrations will be added as the domain schema grows.
+        // The complete schema migration framework is delivered in Stage 2.
     }
 
     fun createCareer(manager: String, organization: String, difficulty: String): Career {
+        require(manager.isNotBlank()) { "GM name must not be blank" }
+        require(organization.isNotBlank()) { "Organization name must not be blank" }
+        require(difficulty in setOf("Noob", "Medium", "Proplayer", "God")) {
+            "Unsupported difficulty"
+        }
+
         val values = ContentValues().apply {
-            put("manager_name", manager)
-            put("organization_name", organization)
+            put("manager_name", manager.trim())
+            put("organization_name", organization.trim())
             put("difficulty", difficulty)
             put("created_at", System.currentTimeMillis())
         }
-        val id = writableDatabase.insertOrThrow("careers", null, values)
-        return Career(id, manager, organization, difficulty)
+
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val id = db.insertOrThrow("careers", null, values)
+            db.setTransactionSuccessful()
+            AppLogger.info("Career metadata created: id=$id")
+            return Career(id, manager.trim(), organization.trim(), difficulty)
+        } finally {
+            db.endTransaction()
+        }
     }
 
     fun loadCareer(): Career? {

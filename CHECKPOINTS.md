@@ -22,27 +22,17 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 | 7 | Simulasi dunia, keuangan, sejarah, save dan Database Editor | MENUNGGU | Belum diterbitkan |
 | 8 | Integrasi akhir, hardening, QA dan rilis | MENUNGGU | Belum diterbitkan |
 
-## Format entri checkpoint final
+## Checkpoint
 
-Setiap tahap yang benar-benar selesai akan memiliki satu entri final dengan format berikut:
+### Tahap 1 — Fondasi aplikasi dan toolchain
 
-### Tahap N — Nama tahap
+- **Status:** DALAM PENGERJAAN
+- **Tanggal selesai:** Belum selesai.
+- **Branch:** `feat/android-rust-foundation`
+- **Commit SHA:** Akan dicatat setelah semua verifikasi selesai.
+- **Hasil sementara:** Android/Kotlin/Compose shell, SQLite career metadata, Rust JNI foundation, offline manifest policy, local diagnostics, and CI test pipeline.
+- **Pengujian:** Rust unit tests lulus pada run sebelumnya. Android NDK build sebelumnya gagal karena cargo-ndk dijalankan dari direktori repository root, bukan direktori crate. Workflow telah diperbaiki dan harus diverifikasi ulang.
+- **CI/QA:** Belum lulus seluruhnya.
+- **Kriteria penerimaan:** Belum terpenuhi sampai Android build, emulator smoke tests, dan Rust checks seluruhnya lulus.
 
-- **Status:** SELESAI
-- **Tanggal selesai:**
-- **Branch:**
-- **Commit SHA:**
-- **Hasil yang diselesaikan:**
-- **Dokumen/modul/artefak yang dibuat atau diubah:**
-- **Pengujian dan hasil:**
-- **CI:**
-- **QA dan kriteria penerimaan:**
-- **Pekerjaan tersisa yang dialokasikan ke tahap berikutnya:**
-
-Entri final hanya boleh dibuat setelah seluruh kriteria penerimaan tahap terpenuhi. Jika belum terpenuhi, status tetap DALAM PENGERJAAN atau TERHALANG dan tahap berikutnya tidak dimulai.
-
-## Catatan awal
-
-- Fondasi awal Android, SQLite career metadata, Rust crate, dan workflow CI sudah berada di branch kerja.
-- Ini belum merupakan checkpoint Tahap 1. Build Android dan pemeriksaan QA tahap tersebut belum dinyatakan lulus.
-- Tidak ada tahap yang boleh dianggap selesai hanya berdasarkan keberadaan kode atau commit.
+Tahap berikutnya tidak boleh dimulai sebelum status Tahap 1 diubah menjadi SELESAI dengan bukti CI/QA.

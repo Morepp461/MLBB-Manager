@@ -1,7 +1,5 @@
 package com.morepp461.mlbbmanager
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -25,7 +23,7 @@ fun PlayerManagementScreen(home:CareerHome,store:PlayerManagementStore) {
  var salary by remember{mutableStateOf("1000")};var duration by remember{mutableStateOf("2")};var staffName by remember{mutableStateOf("")};var staffRole by remember{mutableStateOf("HEAD_COACH")};var opponent by remember{mutableStateOf("")}
  fun refresh(){scope.launch{runCatching{withContext(Dispatchers.IO){val t=store.teams(home.careerId);val chosen=t.firstOrNull{it.id==team?.id}?:t.firstOrNull();Triple(t,chosen,chosen?.let{store.roster(it.id)}?:emptyList()) to (store.availablePlayers() to store.staff(home.careerId)) to store.reports(home.careerId)}}.onSuccess{v->teams=v.first.first.first;team=v.first.first.second;players=v.first.first.third;free=v.first.second.first;staff=v.first.second.second;reports=v.second}.onFailure{error=it.message}}}
  LaunchedEffect(home.careerId){refresh()}
- Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+ Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
   Text("PLAYER & SQUAD MANAGEMENT",color=Color(0xFFE34B4B),fontSize=12.sp,fontWeight=FontWeight.Bold)
   Text(home.organizationName?: "No active organization",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold)
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){teams.forEach{FilterChip(selected=team?.id==it.id,onClick={team=it;refresh()},label={Text(it.type+" "+it.count+"/10")})}}

@@ -145,7 +145,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
  fun returnLoan(loanId:String) {
   val db=writableDatabase;val now=System.currentTimeMillis();db.beginTransaction()
   try {
-   val row=db.rawQuery("SELECT player_id,parent_organization_id FROM loans WHERE id=? AND ends_at>=?",arrayOf(loanId,now.toString())).use{c->require(c.moveToFirst()){"Loan tidak ditemukan atau sudah berakhir."};c.getString(0) to c.getString(1)}
+   val row=db.rawQuery("SELECT player_id,parent_organization_id FROM loans WHERE id=?",arrayOf(loanId)).use{c->require(c.moveToFirst()){"Loan tidak ditemukan atau sudah berakhir."};c.getString(0) to c.getString(1)}
    val parentTeam=db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1 LIMIT 1",arrayOf(row.second)).use{c->require(c.moveToFirst()){"Parent club tidak memiliki first team."};c.getString(0)}
    require(rosterCount(db,parentTeam)<10){"Roster parent club penuh; loan belum dapat dikembalikan."}
    db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE player_id=? AND left_at IS NULL",arrayOf(now,row.first))
@@ -156,6 +156,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
 
  fun hireStaff(career:Long,name:String,specialization:String,team:String,salary:Long=0,seasons:Int=2) {
   require(name.trim().length in 2..80&&salary>=0&&seasons in 1..6){"Data staf tidak valid."}
+  require(specialization in listOf("HEAD_COACH","ASSISTANT_COACH","ANALYST","SCOUT","PERFORMANCE_COACH","TEAM_MANAGER")){"Spesialisasi staf tidak dikenal."}
   val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis()
   db.beginTransaction()
   try {

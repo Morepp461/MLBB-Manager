@@ -35,6 +35,7 @@ data class CareerStartOptions(
 data class CareerOrganizationOption(val id: String, val name: String, val countryName: String, val ownerName: String?)
 data class CareerCompetitionOption(val id: String, val name: String)
 data class CareerSlotOption(val id: String, val label: String, val currentOrganization: String?)
+private data class OfficialSlotData(val competitionId: String, val organizationId: String?, val label: String, val eligibilityJson: String)
 data class CareerJobOffer(val id: String, val organizationName: String, val salaryUsd: Long, val expiresAt: Long)
 data class CareerPlayerOption(val id: String, val name: String, val roleName: String)
 data class CareerStaffOption(val id: String, val name: String, val specialization: String)
@@ -162,7 +163,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             var creationStep=2
             var createdTeams: Pair<String,String>? = null
             var createdOwnerId: String? = null
-            var selectedSlotData: Triple<String,String?,String>? = null
+            var selectedSlotData: OfficialSlotData? = null
             var selectedSlotId: String? = null
             var selectedSeasonId: String? = null
             when(options.mode) {
@@ -188,15 +189,29 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     require(exists(db,"SELECT 1 FROM competitions WHERE id=? AND is_active=1",arrayOf(competition))) { "Competition is not active." }
                     val slot=requireNotNull(options.slotId) { "Select an official competition slot." }
                     val slotData=db.rawQuery(
-                        """SELECT s.competition_id,s.organization_id,s.slot_label FROM official_competition_slots s
+                        """SELECT s.competition_id,s.organization_id,s.slot_label,s.eligibility_json FROM official_competition_slots s
                            JOIN competition_rules r ON r.competition_id=s.competition_id
                              AND r.rules_version=s.rules_version AND r.is_official=1
                            WHERE s.id=? AND s.is_active=1""",
                         arrayOf(slot)
-                    ).use { c -> if(c.moveToFirst()) Triple(c.getString(0),if(c.isNull(1)) null else c.getString(1),c.getString(2)) else null }
+                    ).use { c -> if(c.moveToFirst()) OfficialSlotData(c.getString(0),if(c.isNull(1)) null else c.getString(1),c.getString(2),c.getString(3)) else null }
                         ?: error("The selected official slot is no longer available.")
-                    require(slotData.first==competition) { "The selected slot does not belong to this competition." }
-                    require(slotData.third.isNotBlank()) { "Official slot label is invalid." }
+                    require(slotData.competitionId==competition) { "The selected slot does not belong to this competition." }
+                    require(slotData.label.isNotBlank()) { "Official slot label is invalid." }
+                    val eligibility=JSONObject(slotData.eligibilityJson)
+                    val requiredCountry=eligibility.optString("required_country_id").takeIf { it.isNotBlank() }
+                    require(requiredCountry==null || requiredCountry==country) { "The organization does not meet this slot's country eligibility." }
+                    val allowedCountries=eligibility.optJSONArray("allowed_country_ids")
+                    if(allowedCountries!=null && allowedCountries.length()>0) {
+                        require((0 until allowedCountries.length()).any { allowedCountries.optString(it)==country }) { "The organization's country is not eligible for this slot." }
+                    }
+                    val requiredRegion=eligibility.optString("required_region_id").takeIf { it.isNotBlank() }
+                    val organizationRegion=queryString(db,"SELECT region_id FROM countries WHERE id=?",arrayOf(country))
+                    require(requiredRegion==null || requiredRegion==organizationRegion) { "The organization does not meet this slot's regional affiliation." }
+                    val allowedRegions=eligibility.optJSONArray("allowed_region_ids")
+                    if(allowedRegions!=null && allowedRegions.length()>0) {
+                        require(organizationRegion!=null && (0 until allowedRegions.length()).any { allowedRegions.optString(it)==organizationRegion }) { "The organization's region is not affiliated with this slot." }
+                    }
                     val seasonId=queryString(db,"SELECT id FROM competition_seasons WHERE competition_id=? ORDER BY COALESCE(starts_at,'') DESC,id DESC LIMIT 1",arrayOf(competition))
                         ?: error("The selected competition has no season snapshot for roster registration.")
                     val now=System.currentTimeMillis()
@@ -249,8 +264,8 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 val owner=requireNotNull(createdOwnerId)
                 db.insertOrThrow("career_slot_replacements",null,ContentValues().apply {
                     put("id",id("slot-replacement")); put("career_id",careerId); put("slot_id",slot)
-                    put("competition_id",slotData.first); put("new_organization_id",organizationId)
-                    put("replaced_organization_id",slotData.second); put("replaced_at",now)
+                    put("competition_id",slotData.competitionId); put("new_organization_id",organizationId)
+                    put("replaced_organization_id",slotData.organizationId); put("replaced_at",now)
                 })
                 db.insertOrThrow("organization_creation_steps",null,ContentValues().apply {
                     put("career_id",careerId); put("organization_id",organizationId); put("identity_step_status","COMPLETE")

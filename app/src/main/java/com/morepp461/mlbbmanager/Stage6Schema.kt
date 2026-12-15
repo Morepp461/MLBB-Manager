@@ -58,7 +58,7 @@ internal object Stage6Schema {
                 home_team_id TEXT NOT NULL,
                 away_team_id TEXT NOT NULL,
                 winner_team_id TEXT,
-                best_of INTEGER NOT NULL CHECK(best_of BETWEEN 1 AND 9 AND best_of%2=1),
+                best_of INTEGER NOT NULL CHECK(best_of IN (1,2,3,5,7,9)),
                 home_wins INTEGER NOT NULL CHECK(home_wins BETWEEN 0 AND 5),
                 away_wins INTEGER NOT NULL CHECK(away_wins BETWEEN 0 AND 5),
                 seed INTEGER NOT NULL,

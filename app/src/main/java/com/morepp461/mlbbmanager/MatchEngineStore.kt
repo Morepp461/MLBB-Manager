@@ -7,6 +7,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
+data class MatchBracketOption(
+    val id:String,val seasonId:String,val competitionName:String,val roundLabel:String,
+    val homeTeamId:String,val homeTeamName:String,val awayTeamId:String,val awayTeamName:String,
+    val bestOf:Int,val status:String
+)
 data class MatchFixtureOption(
     val id:String,val seasonId:String,val competitionName:String,val roundLabel:String,
     val homeTeamId:String,val homeTeamName:String,val awayTeamId:String,val awayTeamName:String,
@@ -44,6 +49,7 @@ private data class MatchTeamInput(
 )
 
 class MatchEngineStore(context:Context):GameDatabase(context) {
+    private val appContext=context.applicationContext
     private val roleOrder=listOf("exp","jungle","mid","gold","roam")
     private val roleCode=mapOf("exp" to 0,"jungle" to 1,"mid" to 2,"gold" to 3,"roam" to 4)
     private val philosophyCode=mapOf(
@@ -76,6 +82,21 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
                 if(c.isNull(11)) null else c.getInt(11),
                 if(c.isNull(12)) null else c.getInt(12)
             )
+        }
+        return rows
+    }
+
+    fun bracketMatches():List<MatchBracketOption> {
+        val rows=mutableListOf<MatchBracketOption>()
+        readableDatabase.rawQuery("""SELECT b.id,b.season_id,c.name,b.round_label,b.home_team_id,ht.name,
+            b.away_team_id,at.name,b.best_of,b.status
+            FROM competition_bracket_nodes b JOIN competition_seasons s ON s.id=b.season_id
+            JOIN competitions c ON c.id=s.competition_id
+            JOIN teams ht ON ht.id=b.home_team_id JOIN teams at ON at.id=b.away_team_id
+            WHERE b.home_team_id IS NOT NULL AND b.away_team_id IS NOT NULL
+            ORDER BY b.round_order,b.match_order""",null).use { c->
+            while(c.moveToNext())rows+=MatchBracketOption(c.getString(0),c.getString(1),c.getString(2),
+                c.getString(3),c.getString(4),c.getString(5),c.getString(6),c.getString(7),c.getInt(8),c.getString(9))
         }
         return rows
     }
@@ -174,28 +195,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
                 put("ruleset_version",rulesVersion(db,fixture[6]));put("input_snapshot_json",inputSnapshot)
                 put("created_at",now)
             })
-            for(i in 0 until gameArray.length()) {
-                val game=gameArray.getJSONObject(i)
-                val gameId="match-game:"+UUID.randomUUID()
-                val gameWinner=game.getString("winnerId")
-                val homeStats=game.getJSONObject("home")
-                val awayStats=game.getJSONObject("away")
-                db.insertOrThrow("match_games",null,ContentValues().apply {
-                    put("id",gameId);put("series_id",seriesId);put("game_number",i+1)
-                    put("seed",game.getLong("seed"))
-                    put("winner_team_id",if(gameWinner=="HOME") home.id else away.id)
-                    put("duration_minutes",game.getInt("durationMinutes"))
-                    put("home_score",homeStats.getInt("kills")+homeStats.getInt("turrets")*2)
-                    put("away_score",awayStats.getInt("kills")+awayStats.getInt("turrets")*2)
-                    put("created_at",now)
-                })
-                insertTeamStats(db,gameId,home.id,"HOME",homeStats)
-                insertTeamStats(db,gameId,away.id,"AWAY",awayStats)
-                insertPlayerStats(db,gameId,home,game.getJSONArray("homePlayers"),heroes)
-                insertPlayerStats(db,gameId,away,game.getJSONArray("awayPlayers"),heroes)
-                insertDraft(db,gameId,game.getJSONArray("draft"),home.id,away.id,heroes)
-                insertEvents(db,gameId,game.getJSONArray("events"))
-            }
+            persistGames(db,gameArray,seriesId,home,away,heroes,now)
             recordFixtureResult(db,fixtureId,fixture[0],fixture[2],fixture[6],bestOf,homeWins,awayWins,isDraw,seriesId,now)
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
@@ -247,6 +247,34 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         val winner=if(isDraw)"Draw" else if(series[5]==series[1])series[2] else series[4]
         return MatchSimulationSummary(fixtureId,series[2],series[4],winner,series[6].toInt(),series[7].toInt(),
             isDraw,series[8],homeStats,awayStats,loadPlayers(series[1]),loadPlayers(series[3]),timeline)
+    }
+
+    private fun persistGames(
+        db:SQLiteDatabase,gameArray:JSONArray,seriesId:String,home:MatchTeamInput,away:MatchTeamInput,
+        heroes:List<MatchHero>,now:Long
+    ) {
+        for(i in 0 until gameArray.length()) {
+            val game=gameArray.getJSONObject(i)
+            val gameId="match-game:"+UUID.randomUUID()
+            val gameWinner=game.getString("winnerId")
+            val homeStats=game.getJSONObject("home")
+            val awayStats=game.getJSONObject("away")
+            db.insertOrThrow("match_games",null,ContentValues().apply {
+                put("id",gameId);put("series_id",seriesId);put("game_number",i+1)
+                put("seed",game.getLong("seed"))
+                put("winner_team_id",if(gameWinner=="HOME") home.id else away.id)
+                put("duration_minutes",game.getInt("durationMinutes"))
+                put("home_score",homeStats.getInt("kills")+homeStats.getInt("turrets")*2)
+                put("away_score",awayStats.getInt("kills")+awayStats.getInt("turrets")*2)
+                put("created_at",now)
+            })
+            insertTeamStats(db,gameId,home.id,"HOME",homeStats)
+            insertTeamStats(db,gameId,away.id,"AWAY",awayStats)
+            insertPlayerStats(db,gameId,home,game.getJSONArray("homePlayers"),heroes)
+            insertPlayerStats(db,gameId,away,game.getJSONArray("awayPlayers"),heroes)
+            insertDraft(db,gameId,game.getJSONArray("draft"),home.id,away.id,heroes)
+            insertEvents(db,gameId,game.getJSONArray("events"))
+        }
     }
 
     private fun loadHeroes(db:SQLiteDatabase):List<MatchHero> {

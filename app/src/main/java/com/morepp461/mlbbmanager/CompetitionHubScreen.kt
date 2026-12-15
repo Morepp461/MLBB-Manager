@@ -409,7 +409,7 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                         }
                     }
                     Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                        listOf("ROUND_ROBIN","SINGLE_ELIMINATION","DOUBLE_ELIMINATION").forEach { value ->
+                        listOf("ROUND_ROBIN","GROUPS_KNOCKOUT","SINGLE_ELIMINATION","DOUBLE_ELIMINATION").forEach { value ->
                             FilterChip(selected=eventFormat==value,onClick={eventFormat=value},label={Text(value.replace('_',' '),fontSize=9.sp)})
                         }
                     }

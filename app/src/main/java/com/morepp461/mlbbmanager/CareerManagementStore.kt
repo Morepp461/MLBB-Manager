@@ -236,7 +236,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
     }
 
     fun home(): CareerHome? {
-        val id=readableDatabase.rawQuery("SELECT id FROM careers ORDER BY id DESC LIMIT 1",null).use { if(it.moveToFirst()) it.getLong(0) else null } ?: return null
+        val id=readableDatabase.rawQuery("SELECT id FROM careers WHERE EXISTS(SELECT 1 FROM career_context cc WHERE cc.career_id=careers.id) ORDER BY id DESC LIMIT 1",null).use { if(it.moveToFirst()) it.getLong(0) else null } ?: return null
         return home(readableDatabase,id)
     }
 

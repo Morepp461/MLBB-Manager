@@ -66,6 +66,9 @@ class Stage4ManagementTest {
         assertEquals(firstTeamName,store.staff(home.careerId).single{it.id==academyStaff.id}.team)
         store.releaseStaff(home.careerId,academyStaff.id)
         assertFalse(store.staff(home.careerId).any{it.id==academyStaff.id})
+        val staffHistory=db.rawQuery("SELECT ends_at,terminated_at FROM staff_contract_terms WHERE staff_id=?",arrayOf(academyStaff.id)).use{it.moveToFirst();it.getLong(0) to it.getLong(1)}
+        assertTrue("Original staff contract expiry must be retained",staffHistory.first>staffHistory.second)
+        assertTrue("Staff termination timestamp must be recorded",staffHistory.second>0)
 
         val firstPlayer=store.createPlayer("First Team Player",LocalDate.now().minusYears(20).toString(),"ID","mid",85)
         store.signPlayer(home.careerId,first,firstPlayer,40_000,2)
@@ -114,6 +117,12 @@ class Stage4ManagementTest {
         assertTrue("Original loan expiry must be retained",loanHistory.first>loanHistory.second)
         assertTrue("Return timestamp must be recorded",loanHistory.second>0)
         assertTrue(db.rawQuery("SELECT 1 FROM team_roster_memberships WHERE player_id=? AND membership_type='PERMANENT' AND left_at IS NULL",arrayOf(loanTarget)).use{it.moveToFirst()})
+        store.loanPlayer(home.careerId,loanTarget,first,100,50,1)
+        assertEquals(1,store.activeLoans(home.careerId).size)
+        val secondLoan=db.rawQuery("SELECT id FROM loans WHERE player_id=? AND returned_at IS NULL",arrayOf(loanTarget)).use{it.moveToFirst();it.getString(0)}
+        store.returnLoan(home.careerId,secondLoan)
+        store.transferPlayer(home.careerId,loanTarget,first,1_000,1_000,1)
+        assertEquals(1,db.rawQuery("SELECT COUNT(*) FROM transfers WHERE player_id=?",arrayOf(loanTarget)).use{it.moveToFirst();it.getInt(0)})
         assertThrows(IllegalArgumentException::class.java){store.recover(home.careerId,"not-owned-team",firstPlayer)}
         val foreignScrimId=db.rawQuery("SELECT id FROM scrim_sessions WHERE career_id=? LIMIT 1",arrayOf(home.careerId.toString())).use{it.moveToFirst();it.getString(0)}
         assertThrows(IllegalArgumentException::class.java){store.finishScrim(home.careerId+9999,foreignScrimId)}

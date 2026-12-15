@@ -432,8 +432,8 @@ pub fn simulate_game(
             Philosophy::ObjectiveControl => 6,
             _ => 3,
         };
-        for lane in 0..3 {
-            lane_pressure[lane] +=
+        for pressure in &mut lane_pressure {
+            *pressure +=
                 (home_power - away_power) / 12 + home_style - away_style + rng.range(9) as i32 - 4;
         }
         home_stats.gold += (1800 + home_power.max(0) as u32 * 12) / 4;
@@ -675,7 +675,7 @@ pub fn simulate_series(
     best_of: u8,
     speed: SpeedMode,
 ) -> Result<SeriesResult, EngineError> {
-    if best_of == 0 || best_of > 9 || (best_of % 2 == 0 && best_of != 2) {
+    if best_of == 0 || best_of > 9 || (best_of.is_multiple_of(2) && best_of != 2) {
         return Err(EngineError::InvalidRoster(
             "best_of must be BO1-BO9 odd, or BO2 for a league draw".into(),
         ));

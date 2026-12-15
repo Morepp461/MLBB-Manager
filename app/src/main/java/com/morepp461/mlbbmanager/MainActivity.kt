@@ -52,6 +52,7 @@ private fun ManagerApp(store: CareerManagementStore) {
     var countries by remember { mutableStateOf(emptyList<Pair<String,String>>()) }
     var slots by remember { mutableStateOf(emptyList<CareerSlotOption>()) }
     var offers by remember { mutableStateOf(emptyList<CareerJobOffer>()) }
+    var boardDirectives by remember { mutableStateOf(emptyList<CareerBoardDirective>()) }
     var page by remember { mutableStateOf("CAREER") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -64,6 +65,7 @@ private fun ManagerApp(store: CareerManagementStore) {
             } }.onSuccess { data ->
                 home=data.first.first; organizations=data.first.second; competitions=data.first.third; countries=data.second
                 offers=home?.let { selected -> withContext(Dispatchers.IO){store.pendingJobOffers(selected.careerId)} } ?: emptyList()
+                boardDirectives=home?.let { selected -> withContext(Dispatchers.IO){store.boardDirectives(selected.careerId)} } ?: emptyList()
             }.onFailure { error=it.message ?: "Local career data could not be loaded." }
         }
     }
@@ -121,7 +123,7 @@ private fun ManagerApp(store: CareerManagementStore) {
                         }
                     })
                     "ORGANIZATION" -> OrganizationOverview(home!!,onRefresh={refresh()})
-                    "BOARD" -> BoardScreen(home!!)
+                    "BOARD" -> BoardScreen(home!!,boardDirectives)
                     "JOBS" -> JobsScreen(home!!,organizations,offers,onApply={org ->
                         busy=true
                         scope.launch {
@@ -360,7 +362,7 @@ private fun OrganizationOverview(home: CareerHome,onRefresh:()->Unit) {
 }
 
 @Composable
-private fun BoardScreen(home: CareerHome) {
+private fun BoardScreen(home: CareerHome,directives: List<CareerBoardDirective>) {
     PanelCard {
         Text("OWNER / BOARD",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
         Text("Board confidence",color=Muted,fontSize=11.sp)
@@ -370,6 +372,15 @@ private fun BoardScreen(home: CareerHome) {
         Text("The owner and board set organizational targets. The GM is accountable for delivery and cannot directly rewrite board instructions.",color=Muted,fontSize=12.sp)
         Text("Any mid-season target change is recorded as a new board directive and the previous target remains in career history.",color=Muted,fontSize=12.sp)
         Text("Owner: ${home.ownerName ?: "Not recorded"}",color=Muted,fontSize=11.sp)
+        HorizontalDivider(color=Raised)
+        Text("BOARD DIRECTIVE HISTORY",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        if(directives.isEmpty()) Text("No board directives recorded.",color=Muted,fontSize=12.sp)
+        directives.forEach { directive ->
+            Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                Text("Season ${directive.seasonNumber} • ${directive.targetValue} • ${directive.status}",color=White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                Text("${directive.targetType.replace('_',' ')} • ${directive.rationale}",color=Muted,fontSize=11.sp)
+            }
+        }
     }
 }
 

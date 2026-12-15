@@ -16,6 +16,7 @@ data class CareerStartOptions(
     val organizationId: String? = null,
     val organizationName: String? = null,
     val organizationShortName: String? = null,
+    val organizationCountryId: String? = null,
     val competitionId: String? = null,
     val slotId: String? = null,
     val ownerName: String? = null,
@@ -174,7 +175,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     require(options.boardTargetType in BOARD_TARGETS && options.boardTargetValue.isNotBlank() && options.boardRationale.isNotBlank()) { "A valid owner/board target is required." }
                     require(options.firstTeamRosterTarget in 6..10 && options.academyRosterTarget in 6..10) { "First team and academy roster plans must each be 6–10 players." }
                     require(options.firstTeamStaffPlan.isNotBlank() && options.academyStaffPlan.isNotBlank()) { "Separate first-team and academy staff plans are required." }
-                    val country=requireNotNull(options.countryId) { "Select the organization's country." }
+                    val country=requireNotNull(options.organizationCountryId ?: options.countryId) { "Select the organization's country." }
                     require(exists(db,"SELECT 1 FROM countries WHERE id=?",arrayOf(country))) { "Unknown country." }
                     val competition=requireNotNull(options.competitionId) { "Select a competition." }
                     require(exists(db,"SELECT 1 FROM competitions WHERE id=? AND is_active=1",arrayOf(competition))) { "Competition is not active." }

@@ -306,7 +306,11 @@ pub fn run_ai_draft(
     for side in &order {
         let team = if *side == 0 { home } else { away };
         // Picks are stored in role order for each team, independent of snake-draft order.
-        let pick_index = if *side == 0 { home_picks.len() } else { away_picks.len() };
+        let pick_index = if *side == 0 {
+            home_picks.len()
+        } else {
+            away_picks.len()
+        };
         let role = roles[pick_index];
         let hero = choose_hero(team, role, heroes, &banned, false, &mut rng)
             .or_else(|| {
@@ -899,7 +903,11 @@ mod tests {
             assert_eq!(picks.len(), 5);
             for (pick, role) in picks.iter().zip(expected) {
                 assert_eq!(
-                    hero_catalog.iter().find(|hero| hero.id == *pick).unwrap().role,
+                    hero_catalog
+                        .iter()
+                        .find(|hero| hero.id == *pick)
+                        .unwrap()
+                        .role,
                     role
                 );
             }

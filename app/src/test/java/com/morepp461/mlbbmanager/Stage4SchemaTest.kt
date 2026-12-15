@@ -71,7 +71,7 @@ class Stage4SchemaTest {
 
   val upgraded=GameDatabase(context)
   val migrated=upgraded.writableDatabase
-  assertEquals(9,migrated.version)
+  assertEquals(10,migrated.version)
   assertEquals(1,migrated.rawQuery("SELECT 1 FROM careers WHERE manager_name='V7 Migration GM'",null).count)
   assertEquals(16,migrated.rawQuery("SELECT 1 FROM teams WHERE id LIKE 'mdl26-id-team-%'",null).count)
   assertEquals(12,migrated.rawQuery("SELECT 1 FROM teams WHERE id LIKE 'mdl26-ph-team-%'",null).count)

@@ -136,4 +136,46 @@ class Stage5CompetitionTest {
         store.close()
     }
 
+    @Test fun nationalGroupKnockoutAdvancesGroupQualifiersAndCreatesCalendarBracket() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val store=CompetitionManagementStore(context)
+        val event=store.createNationalEvent("National Group Cup","CONTINENTAL","GROUPS_KNOCKOUT",3,10000,90000000)
+        listOf("ID","PH","MY","SG","KH","TH").forEachIndexed{index,country->store.registerNationalTeam(event,country,index+1)}
+        assertEquals(6,store.generateNationalEventSchedule(event))
+        val matches=store.nationalEventMatches(event)
+        assertEquals(6,matches.size)
+        matches.forEach{store.recordNationalEventResult(it.id,2,0)}
+        assertEquals(6,store.nationalEventStandings(event).size)
+        assertEquals(3,store.buildNationalEventPlayoffs(event))
+        val bracket=store.nationalEventBracket(event)
+        assertEquals(3,bracket.size)
+        assertEquals(2,bracket.count{it.status=="READY"})
+        assertTrue(store.calendar().any{it.title.contains("National Group Cup")})
+        store.close()
+    }
+
+    @Test fun nationalDoubleEliminationAdvancesUpperAndLowerBracketCorrectly() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val store=CompetitionManagementStore(context)
+        val event=store.createNationalEvent("National Double Elimination","GLOBAL","DOUBLE_ELIMINATION",3,10000,90000000)
+        listOf("ID","PH","MY","SG").forEachIndexed{index,country->store.registerNationalTeam(event,country,index+1)}
+        assertEquals(6,store.generateNationalEventSchedule(event))
+        val firstRound=store.nationalEventBracket(event).filter{it.round=="Upper Round 1"}
+        assertEquals(2,firstRound.size)
+        firstRound.forEach{store.recordNationalBracketResult(it.id,2,0)}
+        val lower=store.nationalEventBracket(event).first{it.round=="Lower Round 1" && it.status=="READY"}
+        store.recordNationalBracketResult(lower.id,2,1)
+        val upperFinal=store.nationalEventBracket(event).first{it.round=="Upper Final" && it.status=="READY"}
+        store.recordNationalBracketResult(upperFinal.id,2,0)
+        val lowerFinal=store.nationalEventBracket(event).first{it.round=="Lower Final" && it.status=="READY"}
+        store.recordNationalBracketResult(lowerFinal.id,2,0)
+        val grandFinal=store.nationalEventBracket(event).first{it.round=="Grand Final"}
+        assertEquals("READY",grandFinal.status)
+        store.recordNationalBracketResult(grandFinal.id,3,0)
+        assertEquals("COMPLETED",store.nationalEventBracket(event).first{it.round=="Grand Final"}.status)
+        store.close()
+    }
+
 }

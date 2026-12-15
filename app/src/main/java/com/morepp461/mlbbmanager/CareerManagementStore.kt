@@ -98,6 +98,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         val result = mutableListOf<CareerSlotOption>()
         readableDatabase.rawQuery(
             """SELECT s.id,s.slot_label,o.name FROM official_competition_slots s
+               JOIN competitions cp ON cp.id=s.competition_id AND cp.is_active=1
                JOIN competition_rules r ON r.competition_id=s.competition_id
                  AND r.rules_version=s.rules_version AND r.is_official=1
                LEFT JOIN organizations o ON o.id=s.organization_id
@@ -308,7 +309,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         try {
             val manager=queryString(db,"SELECT manager_id FROM career_context WHERE career_id=? AND employment_status IN ('UNEMPLOYED','RESIGNED','DISMISSED')",arrayOf(careerId.toString()))
                 ?: error("Only an unemployed GM can apply for a job.")
-            require(exists(db,"SELECT 1 FROM organizations o WHERE o.id=? AND EXISTS(SELECT 1 FROM teams t WHERE t.organization_id=o.id AND t.is_active=1)",arrayOf(organizationId))) { "Organization is not hiring or unavailable." }
+            require(exists(db,"SELECT 1 FROM organizations o WHERE o.id=? AND EXISTS(SELECT 1 FROM teams t WHERE t.organization_id=o.id AND t.team_type='FIRST' AND t.is_active=1)",arrayOf(organizationId))) { "Organization is not hiring or unavailable." }
             db.insertOrThrow("job_applications",null,ContentValues().apply {
                 put("id",id("application")); put("manager_id",manager); put("organization_id",organizationId)
                 put("applied_at",System.currentTimeMillis()); put("status","PENDING")
@@ -374,7 +375,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     it.getLong(4).toString(),it.getLong(5).toString(),it.getLong(6).toString(),it.getLong(7).toString()) else null
             } ?: error("Job offer not found.")
             require(offer[3]=="PENDING" && offer[2]!!.toLong()>=System.currentTimeMillis()) { "Job offer has expired or is no longer active." }
-            require(exists(db,"SELECT 1 FROM organizations o WHERE o.id=? AND EXISTS(SELECT 1 FROM teams t WHERE t.organization_id=o.id AND t.is_active=1)",arrayOf(offer[0]!!))) { "The organization is no longer active." }
+            require(exists(db,"SELECT 1 FROM organizations o WHERE o.id=? AND EXISTS(SELECT 1 FROM teams t WHERE t.organization_id=o.id AND t.team_type='FIRST' AND t.is_active=1)",arrayOf(offer[0]!!))) { "The organization is no longer active." }
             db.execSQL("UPDATE job_offers SET status='ACCEPTED' WHERE id=?",arrayOf(offerId))
             db.execSQL("UPDATE job_offers SET status='DECLINED' WHERE manager_id=? AND id<>? AND status='PENDING'",arrayOf(context.first,offerId))
             db.execSQL("UPDATE job_applications SET status=CASE WHEN organization_id=? THEN 'ACCEPTED' ELSE 'CLOSED' END WHERE manager_id=? AND status IN ('PENDING','OFFERED')",arrayOf(offer[0],context.first))

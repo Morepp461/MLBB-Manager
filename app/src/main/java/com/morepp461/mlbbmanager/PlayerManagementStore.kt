@@ -99,8 +99,9 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.setTransactionSuccessful()
   }finally{db.endTransaction()}
  }
- fun rejectPlayerContractOffer(offer:String) {
-  require(writableDatabase.update("player_contract_negotiations",ContentValues().apply{put("status","REJECTED")},"id=? AND status='PENDING'",arrayOf(offer))==1){"Offer tidak ditemukan atau sudah diproses."}
+ fun rejectPlayerContractOffer(career:Long,offer:String) {
+  val orgId=org(career);val now=System.currentTimeMillis()
+  require(writableDatabase.update("player_contract_negotiations",ContentValues().apply{put("status","REJECTED")},"id=? AND career_id=? AND organization_id=? AND status='PENDING' AND expires_at>=?",arrayOf(offer,career.toString(),orgId,now.toString()))==1){"Offer tidak ditemukan, kedaluwarsa, atau bukan milik career aktif."}
  }
 
  fun availablePlayers():List<SquadPlayer> {
@@ -173,14 +174,14 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   writableDatabase.insertOrThrow("player_contract_negotiations",null,ContentValues().apply{put("id",id);put("career_id",career);put("player_id",player);put("organization_id",orgId);put("salary_usd",salary);put("contract_seasons",seasons);if(buyout==null)putNull("buyout_usd")else put("buyout_usd",buyout);put("status","PENDING");put("created_at",now);put("expires_at",now+7L*86400000L)})
   return id
  }
- fun acceptPlayerContractOffer(offer:String,team:String) {
+ fun acceptPlayerContractOffer(career:Long,offer:String,team:String) {
   val db=writableDatabase;val now=System.currentTimeMillis();db.beginTransaction()
   try {
    val row=db.rawQuery("SELECT career_id,player_id,organization_id,salary_usd,contract_seasons,buyout_usd,expires_at,status FROM player_contract_negotiations WHERE id=?",arrayOf(offer)).use{c->
     require(c.moveToFirst()&&c.getLong(6)>=now&&c.getString(7)=="PENDING"){"Offer tidak aktif atau kedaluwarsa."}
     arrayOf(c.getLong(0).toString(),c.getString(1),c.getString(2),c.getLong(3).toString(),c.getInt(4).toString(),if(c.isNull(5))"" else c.getLong(5).toString())
    }
-   val career=row[0].toLong();require(org(career)==row[2]&&teamOrg(db,team,row[2])&&rosterCount(db,team)<10){"Tim atau organisasi kontrak tidak valid."}
+   val offerCareer=row[0].toLong();require(offerCareer==career && org(career)==row[2]&&teamOrg(db,team,row[2])&&rosterCount(db,team)<10){"Tim atau organisasi kontrak tidak valid."}
    require(!activeMembership(db,row[1])&&!activeContract(db,row[1],now)){"Pemain masih terikat dengan tim atau kontrak lain."}
    if(teamType(db,team)=="ACADEMY"){val dob=db.rawQuery("SELECT birth_date FROM players WHERE id=?",arrayOf(row[1])).use{c->require(c.moveToFirst());if(c.isNull(0))null else c.getString(0)};require(age(dob)?.let{it in 13..19}==true){"Pemain akademi wajib berusia 13–19 tahun."}}
    val cid="contract:"+UUID.randomUUID()
@@ -226,7 +227,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    val row=db.rawQuery("SELECT player_id,parent_organization_id,loan_organization_id FROM loans WHERE id=? AND returned_at IS NULL",arrayOf(loanId)).use{c->require(c.moveToFirst()){"Loan tidak ditemukan atau sudah berakhir."};Triple(c.getString(0),c.getString(1),c.getString(2))};require(org(career)==row.third){"Loan bukan milik organisasi karier aktif."}
    val parentTeam=db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1 LIMIT 1",arrayOf(row.second)).use{c->require(c.moveToFirst()){"Parent club tidak memiliki first team."};c.getString(0)}
    require(rosterCount(db,parentTeam)<10){"Roster parent club penuh; loan belum dapat dikembalikan."}
-   val loanTeam=db.rawQuery("SELECT team_id FROM team_roster_memberships WHERE player_id=? AND membership_type='LOAN' AND left_at IS NULL",arrayOf(row.first)).use{c->require(c.moveToFirst()){"Pemain tidak berada pada roster loan aktif."};c.getString(0)}
+   val loanTeam=db.rawQuery("SELECT m.team_id FROM team_roster_memberships m JOIN teams t ON t.id=m.team_id WHERE m.player_id=? AND m.membership_type='LOAN' AND m.left_at IS NULL AND t.organization_id=?",arrayOf(row.first,row.third)).use{c->require(c.moveToFirst()){"Pemain tidak berada pada roster loan aktif."};c.getString(0)}
    db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE player_id=? AND left_at IS NULL",arrayOf(now,row.first));db.delete("team_lineup_members","team_id=? AND player_id=?",arrayOf(loanTeam,row.first))
    db.execSQL("UPDATE loans SET returned_at=? WHERE id=? AND returned_at IS NULL",arrayOf(now,loanId))
    membership(db,parentTeam,row.first,now,"PERMANENT","LOAN_RETURN");db.setTransactionSuccessful()

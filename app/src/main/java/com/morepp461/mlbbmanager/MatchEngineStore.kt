@@ -525,9 +525,8 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         db.rawQuery("""SELECT p.id,p.display_name,COALESCE(p.primary_role_id,''),
             COALESCE(dp.fatigue,0),COALESCE(dp.morale,50),COALESCE(dp.confidence,50)
             FROM players p LEFT JOIN player_development_profiles dp ON dp.player_id=p.id
-            WHERE p.is_active=1 AND (p.nationality_country_id=? OR EXISTS(
-                SELECT 1 FROM player_citizenships pc WHERE pc.player_id=p.id AND pc.country_id=?
-            )) ORDER BY p.display_name""",arrayOf(info[0],info[0])).use { c->
+            WHERE p.is_active=1 AND p.nationality_country_id=?
+            ORDER BY p.display_name""",arrayOf(info[0])).use { c->
             while(c.moveToNext()) {
                 val id=c.getString(0)
                 candidates+=loadMatchPlayer(db,id,c.getString(1),c.getString(2),c.getInt(3),c.getInt(4),c.getInt(5))

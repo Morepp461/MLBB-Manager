@@ -75,7 +75,6 @@ pub fn validate_academy_promotion(
     Ok(())
 }
 
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TrainingIntensity {
     Low,

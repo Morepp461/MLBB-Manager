@@ -40,7 +40,6 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_simulateMatch
     }
 }
 
-
 #[no_mangle]
 pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_validateAcademyAge(
     _env: JNIEnv,
@@ -53,7 +52,8 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_validateAcade
 #[no_mangle]
 pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_validatePromotionAge(
     _env: JNIEnv,
-    _class: JClass, age: jint,
+    _class: JClass,
+    age: jint,
 ) -> jboolean {
     crate::domain::valid_promotion_age(age.clamp(0, 255) as u8) as jboolean
 }

@@ -150,6 +150,9 @@ class Stage5CompetitionTest {
         assertEquals(2,store.standings(season).size)
         assertEquals(0,store.readableDatabase.rawQuery("SELECT COUNT(*) FROM official_competition_slots WHERE competition_id=(SELECT competition_id FROM competition_seasons WHERE id=?)",arrayOf(season)).use{it.moveToFirst();it.getInt(0)})
         assertEquals(0,store.readableDatabase.rawQuery("SELECT is_official FROM competition_rules WHERE competition_id=(SELECT competition_id FROM competition_seasons WHERE id=?)",arrayOf(season)).use{it.moveToFirst();it.getInt(0)})
+        assertThrows(IllegalArgumentException::class.java) {
+            store.setTransferWindow(season,100,200)
+        }
         store.close()
     }
 

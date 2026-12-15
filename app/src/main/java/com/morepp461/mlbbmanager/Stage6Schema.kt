@@ -53,7 +53,8 @@ internal object Stage6Schema {
             )""",
             """CREATE TABLE IF NOT EXISTS match_series(
                 id TEXT PRIMARY KEY,
-                fixture_id TEXT NOT NULL UNIQUE,
+                fixture_id TEXT UNIQUE,
+                bracket_node_id TEXT UNIQUE,
                 career_id INTEGER,
                 home_team_id TEXT NOT NULL,
                 away_team_id TEXT NOT NULL,
@@ -67,10 +68,9 @@ internal object Stage6Schema {
                 input_snapshot_json TEXT NOT NULL,
                 created_at INTEGER NOT NULL,
                 FOREIGN KEY(fixture_id) REFERENCES fixtures(id) ON DELETE CASCADE,
+                FOREIGN KEY(bracket_node_id) REFERENCES competition_bracket_nodes(id) ON DELETE CASCADE,
                 FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
-                FOREIGN KEY(home_team_id) REFERENCES teams(id),
-                FOREIGN KEY(away_team_id) REFERENCES teams(id),
-                FOREIGN KEY(winner_team_id) REFERENCES teams(id)
+                CHECK((fixture_id IS NOT NULL AND bracket_node_id IS NULL) OR (fixture_id IS NULL AND bracket_node_id IS NOT NULL))
             )""",
             """CREATE TABLE IF NOT EXISTS match_games(
                 id TEXT PRIMARY KEY,
@@ -83,8 +83,7 @@ internal object Stage6Schema {
                 away_score INTEGER NOT NULL,
                 created_at INTEGER NOT NULL,
                 UNIQUE(series_id,game_number),
-                FOREIGN KEY(series_id) REFERENCES match_series(id) ON DELETE CASCADE,
-                FOREIGN KEY(winner_team_id) REFERENCES teams(id)
+                FOREIGN KEY(series_id) REFERENCES match_series(id) ON DELETE CASCADE
             )""",
             """CREATE TABLE IF NOT EXISTS match_team_stats(
                 game_id TEXT NOT NULL,
@@ -100,8 +99,7 @@ internal object Stage6Schema {
                 base_health INTEGER NOT NULL CHECK(base_health BETWEEN 0 AND 100),
                 damage INTEGER NOT NULL CHECK(damage>=0),
                 PRIMARY KEY(game_id,team_id),
-                FOREIGN KEY(game_id) REFERENCES match_games(id) ON DELETE CASCADE,
-                FOREIGN KEY(team_id) REFERENCES teams(id)
+                FOREIGN KEY(game_id) REFERENCES match_games(id) ON DELETE CASCADE
             )""",
             """CREATE TABLE IF NOT EXISTS match_player_stats(
                 game_id TEXT NOT NULL,
@@ -117,7 +115,6 @@ internal object Stage6Schema {
                 PRIMARY KEY(game_id,player_id),
                 FOREIGN KEY(game_id) REFERENCES match_games(id) ON DELETE CASCADE,
                 FOREIGN KEY(player_id) REFERENCES players(id),
-                FOREIGN KEY(team_id) REFERENCES teams(id),
                 FOREIGN KEY(hero_id) REFERENCES heroes(id)
             )""",
             """CREATE TABLE IF NOT EXISTS match_draft_actions(
@@ -129,7 +126,6 @@ internal object Stage6Schema {
                 hero_id TEXT NOT NULL,
                 UNIQUE(game_id,action_order),
                 FOREIGN KEY(game_id) REFERENCES match_games(id) ON DELETE CASCADE,
-                FOREIGN KEY(team_id) REFERENCES teams(id),
                 FOREIGN KEY(hero_id) REFERENCES heroes(id)
             )""",
             """CREATE TABLE IF NOT EXISTS match_events(

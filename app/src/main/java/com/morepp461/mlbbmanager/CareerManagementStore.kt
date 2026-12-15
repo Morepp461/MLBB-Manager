@@ -101,6 +101,8 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         require(options.difficulty in DIFFICULTIES) { "Unsupported difficulty." }
         require(options.background in BACKGROUNDS) { "Unsupported GM background." }
         require(options.mode in MODES) { "Unsupported career start mode." }
+        require(options.birthDate == null || runCatching { java.time.LocalDate.parse(options.birthDate) }.isSuccess) { "Birth date must use YYYY-MM-DD." }
+        require(options.countryId == null || exists(readableDatabase,"SELECT 1 FROM countries WHERE id=?",arrayOf(options.countryId))) { "Unknown GM country." }
         val db=writableDatabase
         db.beginTransaction()
         try {

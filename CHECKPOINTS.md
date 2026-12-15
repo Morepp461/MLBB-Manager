@@ -248,7 +248,7 @@ QA runtime pada perangkat Android fisik belum diklaim selesai; tetap menjadi rel
 - **Branch:** `feat/stage4-mdl-and-global-roster-completion`.
 - **PR:** [PR #12 — draft](https://github.com/Morepp461/MLBB-Manager/pull/12).
 - **Schema:** v9; migrasi aditif/idempotent dari v7/v8, mempertahankan save dan data karier yang sudah ada.
-- **Total seed yang diharapkan setelah semua paket terimpor:** 90 organisasi, 107 tim, 648 pemain/registrasi, 151 staf/penugasan staf, 15 kompetisi, dan 23 competition seasons.
+- **Total seed yang diharapkan setelah semua paket terimpor:** 90 organisasi, 107 tim, 655 pemain/registrasi, 158 staf/penugasan staf, 15 kompetisi, dan 23 competition seasons.
 
 ### Cakupan kompetisi
 
@@ -257,7 +257,7 @@ QA runtime pada perangkat Android fisik belum diklaim selesai; tetap menjadi rel
 - **MDL Indonesia S13:** 16 tim, 116 roster records.
 - **MDL Philippines S8:** 12 tim, 76 roster records.
 - **MAL Malaysia S6:** 12 tim main-stage, 98 roster records. Kompetisi memiliki 16 tim pada keseluruhan tournament/qualifier field, tetapi empat peserta qualifier belum dimasukkan sebagai roster lengkap.
-- **Development league total:** 40 tim, 290 player registration records, 36 staf dan 36 penugasan staf.
+- **Development league total:** 40 tim, 297 player registration records, 43 staf dan 43 penugasan staf.
 - **Development teams:** sebelas tim academy menggunakan organisasi MPL induk yang sudah ada; organisasi independen memakai ID sendiri.
 - **Data nama tim Cambodia:** event memakai nama resmi Queen Phoenix, dengan Galaxy Phoenix dipertahankan sebagai alias organisasi karena perbedaan penamaan sumber.
 

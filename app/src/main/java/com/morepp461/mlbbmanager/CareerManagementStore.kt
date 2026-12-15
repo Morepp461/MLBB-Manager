@@ -26,10 +26,6 @@ data class CareerStartOptions(
     val academyRosterTarget: Int = 6,
     val firstTeamStaffPlan: String = "Pending Stage 4",
     val academyStaffPlan: String = "Pending Stage 4",
-    val firstTeamPlayerIds: List<String> = emptyList(),
-    val academyPlayerIds: List<String> = emptyList(),
-    val firstTeamStaffIds: List<String> = emptyList(),
-    val academyStaffIds: List<String> = emptyList(),
     val initialSalaryUsd: Long = 0,
     val initialContractSeasons: Int = 1,
     val initialSigningBonusUsd: Long = 0,
@@ -42,8 +38,6 @@ data class CareerCompetitionOption(val id: String, val name: String)
 data class CareerSlotOption(val id: String, val label: String, val currentOrganization: String?)
 private data class OfficialSlotData(val competitionId: String, val organizationId: String?, val label: String, val eligibilityJson: String)
 data class CareerJobOffer(val id: String, val organizationName: String, val salaryUsd: Long, val expiresAt: Long, val contractSeasons: Int, val signingBonusUsd: Long, val performanceBonusUsd: Long, val dismissalCompensationUsd: Long)
-data class CareerPlayerOption(val id: String, val name: String, val roleName: String, val age: Int?)
-data class CareerStaffOption(val id: String, val name: String, val specialization: String)
 data class CareerHome(
     val careerId: Long,
     val managerName: String,
@@ -110,37 +104,6 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         return result
     }
 
-    fun availablePlayers(): List<CareerPlayerOption> {
-        val now=System.currentTimeMillis()
-        val result=mutableListOf<CareerPlayerOption>()
-        readableDatabase.rawQuery(
-            """SELECT p.id,p.display_name,COALESCE(r.name,'Flex'),p.birth_date
-               FROM players p LEFT JOIN game_roles r ON r.id=p.primary_role_id
-               WHERE p.is_active=1
-                 AND NOT EXISTS(SELECT 1 FROM roster_registrations rr WHERE rr.player_id=p.id AND rr.released_at IS NULL)
-                 AND NOT EXISTS(SELECT 1 FROM contracts c WHERE c.player_id=p.id AND c.starts_at<=? AND c.ends_at>=?)
-                 AND NOT EXISTS(SELECT 1 FROM loans l WHERE l.player_id=p.id AND l.starts_at<=? AND l.ends_at>=?)
-               ORDER BY p.display_name COLLATE NOCASE""",
-            arrayOf(now.toString(),now.toString(),now.toString(),now.toString())
-        ).use { c -> while(c.moveToNext()) {
-            val age=if(c.isNull(3)) null else runCatching { java.time.Period.between(java.time.LocalDate.parse(c.getString(3)),java.time.LocalDate.now()).years }.getOrNull()
-            result += CareerPlayerOption(c.getString(0),c.getString(1),c.getString(2),age)
-        } }
-        return result
-    }
-
-    fun availableStaff(): List<CareerStaffOption> {
-        val now=System.currentTimeMillis()
-        val result=mutableListOf<CareerStaffOption>()
-        readableDatabase.rawQuery(
-            """SELECT s.id,s.display_name,s.specialization FROM staff s
-               WHERE NOT EXISTS(SELECT 1 FROM team_staff ts WHERE ts.staff_id=s.id
-                 AND ts.starts_at<=? AND (ts.ends_at IS NULL OR ts.ends_at>=?))
-               ORDER BY s.display_name COLLATE NOCASE""",arrayOf(now.toString(),now.toString())
-        ).use { c -> while(c.moveToNext()) result += CareerStaffOption(c.getString(0),c.getString(1),c.getString(2)) }
-        return result
-    }
-
     fun countries(): List<Pair<String,String>> {
         val result=mutableListOf<Pair<String,String>>()
         readableDatabase.rawQuery("SELECT id,name FROM countries ORDER BY name",null)
@@ -183,7 +146,6 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             var createdOwnerId: String? = null
             var selectedSlotData: OfficialSlotData? = null
             var selectedSlotId: String? = null
-            var selectedSeasonId: String? = null
             when(options.mode) {
                 "TAKE_JOB" -> {
                     val selected=requireNotNull(options.organizationId) { "Select an active organization." }
@@ -196,11 +158,8 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     require(name.length in 2..100) { "Organization name must contain 2–100 characters." }
                     require(!options.ownerName.isNullOrBlank()) { "Owner name is required." }
                     require(options.boardTargetType in BOARD_TARGETS && options.boardTargetValue.isNotBlank() && options.boardRationale.isNotBlank()) { "A valid owner/board target is required." }
-                    require(options.firstTeamPlayerIds.size in 6..10 && options.academyPlayerIds.size in 6..10) { "First team and academy must each select 6–10 players." }
-                    require((options.firstTeamPlayerIds + options.academyPlayerIds).distinct().size == options.firstTeamPlayerIds.size + options.academyPlayerIds.size) { "A player cannot be registered to both teams." }
-                    require(options.firstTeamStaffIds.isNotEmpty() && options.academyStaffIds.isNotEmpty()) { "First team and academy must each have their own staff." }
-                    require((options.firstTeamStaffIds + options.academyStaffIds).distinct().size == options.firstTeamStaffIds.size + options.academyStaffIds.size) { "Academy staff must be separate from first-team staff." }
-                    require(options.firstTeamStaffPlan.isNotBlank() && options.academyStaffPlan.isNotBlank()) { "Separate staff plans are required for first team and academy." }
+                    require(options.firstTeamRosterTarget in 6..10 && options.academyRosterTarget in 6..10) { "First team and academy roster plans must each be 6–10 players." }
+                    require(options.firstTeamStaffPlan.isNotBlank() && options.academyStaffPlan.isNotBlank()) { "Separate first-team and academy staff plans are required." }
                     val country=requireNotNull(options.countryId) { "Select the organization's country." }
                     require(exists(db,"SELECT 1 FROM countries WHERE id=?",arrayOf(country))) { "Unknown country." }
                     val competition=requireNotNull(options.competitionId) { "Select a competition." }
@@ -230,26 +189,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     if(allowedRegions!=null && allowedRegions.length()>0) {
                         require(organizationRegion!=null && (0 until allowedRegions.length()).any { allowedRegions.optString(it)==organizationRegion }) { "The organization's region is not affiliated with this slot." }
                     }
-                    val seasonId=queryString(db,"SELECT id FROM competition_seasons WHERE competition_id=? ORDER BY COALESCE(starts_at,'') DESC,id DESC LIMIT 1",arrayOf(competition))
-                        ?: error("The selected competition has no season snapshot for roster registration.")
                     val now=System.currentTimeMillis()
-                    options.firstTeamPlayerIds.forEach { playerId ->
-                        require(isAvailablePlayer(db,playerId,now)) { "A selected first-team player is no longer available." }
-                    }
-                    options.academyPlayerIds.forEach { playerId ->
-                        require(isAvailablePlayer(db,playerId,now)) { "A selected academy player is no longer available." }
-                        val birthDate=queryString(db,"SELECT birth_date FROM players WHERE id=?",arrayOf(playerId))
-                            ?: error("Every academy player must have a verified birth date.")
-                        val age=java.time.Period.between(java.time.LocalDate.parse(birthDate),java.time.LocalDate.now()).years
-                        require(age in 13..19) { "Academy players must be between 13 and 19 years old." }
-                    }
-                    options.firstTeamStaffIds.forEach { staffId ->
-                        require(isAvailableStaff(db,staffId,now)) { "A selected first-team staff member is no longer available." }
-                    }
-                    options.academyStaffIds.forEach { staffId ->
-                        require(isAvailableStaff(db,staffId,now)) { "A selected academy staff member is no longer available." }
-                    }
-                    selectedSeasonId=seasonId
                     organizationId=id("org")
                     organizationName=name
                     db.insertOrThrow("organizations",null,ContentValues().apply {
@@ -291,36 +231,12 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 })
                 db.insertOrThrow("organization_creation_steps",null,ContentValues().apply {
                     put("career_id",careerId); put("organization_id",organizationId); put("identity_step_status","COMPLETE")
-                    put("roster_staff_step_status","COMPLETE"); put("first_team_id",teams.first)
+                    put("roster_staff_step_status","PENDING_STAGE_4"); put("first_team_id",teams.first)
                     put("academy_team_id",teams.second); put("owner_id",owner)
-                    put("first_team_roster_target",options.firstTeamPlayerIds.size); put("academy_roster_target",options.academyPlayerIds.size)
+                    put("first_team_roster_target",options.firstTeamRosterTarget); put("academy_roster_target",options.academyRosterTarget)
                     put("first_team_staff_plan",options.firstTeamStaffPlan.trim()); put("academy_staff_plan",options.academyStaffPlan.trim()); put("created_at",now)
                 })
-                val season=requireNotNull(selectedSeasonId)
-                options.firstTeamPlayerIds.forEach { playerId ->
-                    db.insertOrThrow("roster_registrations",null,ContentValues().apply {
-                        put("id",id("roster")); put("team_id",teams.first); put("player_id",playerId)
-                        put("competition_season_id",season); put("registered_at",now)
-                    })
-                }
-                options.academyPlayerIds.forEach { playerId ->
-                    db.insertOrThrow("roster_registrations",null,ContentValues().apply {
-                        put("id",id("roster")); put("team_id",teams.second); put("player_id",playerId)
-                        put("competition_season_id",season); put("registered_at",now)
-                    })
-                }
-                options.firstTeamStaffIds.forEach { staffId ->
-                    val specialization=queryString(db,"SELECT specialization FROM staff WHERE id=?",arrayOf(staffId)) ?: "Support"
-                    db.insertOrThrow("team_staff",null,ContentValues().apply {
-                        put("team_id",teams.first); put("staff_id",staffId); put("role",specialization); put("starts_at",now)
-                    })
-                }
-                options.academyStaffIds.forEach { staffId ->
-                    val specialization=queryString(db,"SELECT specialization FROM staff WHERE id=?",arrayOf(staffId)) ?: "Support"
-                    db.insertOrThrow("team_staff",null,ContentValues().apply {
-                        put("team_id",teams.second); put("staff_id",staffId); put("role",specialization); put("starts_at",now)
-                    })
-                }
+
             }
             db.insertOrThrow("career_context",null,ContentValues().apply {
                 put("career_id",careerId); put("manager_id",managerId); put("career_mode",options.mode)
@@ -569,21 +485,6 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 if(c.isNull(25)) null else c.getLong(25),if(c.isNull(26)) null else c.getLong(26))
         }
     }
-
-    private fun isAvailablePlayer(db: SQLiteDatabase, playerId: String, now: Long): Boolean =
-        exists(db,
-            """SELECT 1 FROM players p WHERE p.id=? AND p.is_active=1
-               AND NOT EXISTS(SELECT 1 FROM roster_registrations rr WHERE rr.player_id=p.id AND rr.released_at IS NULL)
-               AND NOT EXISTS(SELECT 1 FROM contracts c WHERE c.player_id=p.id AND c.starts_at<=? AND c.ends_at>=?)
-               AND NOT EXISTS(SELECT 1 FROM loans l WHERE l.player_id=p.id AND l.starts_at<=? AND l.ends_at>=?)""",
-            arrayOf(playerId,now.toString(),now.toString(),now.toString(),now.toString()))
-
-    private fun isAvailableStaff(db: SQLiteDatabase, staffId: String, now: Long): Boolean =
-        exists(db,
-            """SELECT 1 FROM staff s WHERE s.id=?
-               AND NOT EXISTS(SELECT 1 FROM team_staff ts WHERE ts.staff_id=s.id
-                 AND ts.starts_at<=? AND (ts.ends_at IS NULL OR ts.ends_at>=?))""",
-            arrayOf(staffId,now.toString(),now.toString()))
 
     private fun backgroundEffects(background: String): String = when(background) {
         "BEGINNER" -> """{"starting_reputation":5,"knowledge":"GENERAL","network":"LOCAL"}"""

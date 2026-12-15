@@ -174,7 +174,7 @@ class GameDatabaseTest {
             cursor.getString(0)
         }
         assertEquals("Legacy GM", loaded)
-        assertEquals(3, db.readableDatabase.version)
+        assertEquals(4, db.readableDatabase.version)
         assertTrue(db.verifyIntegrity().isEmpty())
         assertEquals(1, db.readableDatabase.rawQuery(
             "SELECT COUNT(*) FROM database_packages WHERE package_id='community.mpl-id-s18-2026'",

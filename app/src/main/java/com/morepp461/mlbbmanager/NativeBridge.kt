@@ -11,4 +11,12 @@ object NativeBridge {
     }.getOrDefault(false)
 
     external fun simulateMatch(homeStrength: Int, awayStrength: Int, seed: Long): Int
+    external fun validateAcademyAge(age: Int): Boolean
+    external fun validatePromotionAge(age: Int): Boolean
+    external fun validateContractSeasons(seasons: Int): Boolean
+    external fun trainingGain(current: Int, potential: Int, fatigue: Int): Int
+    external fun trainingFatigueDelta(intensity: Int): Int
+    external fun recoveryFatigueDelta(): Int
+    external fun scoutingUncertainty(confidence: Int): Int
+    external fun scrimChemistryDelta(resultCode: Int): Int
 }

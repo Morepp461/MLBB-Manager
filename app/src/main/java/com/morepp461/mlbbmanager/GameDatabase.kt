@@ -4,7 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-open class GameDatabase(context: Context) : SQLiteOpenHelper(context, "mlbb_manager.db", null, 6) {
+open class GameDatabase(context: Context) : SQLiteOpenHelper(context, "mlbb_manager.db", null, 7) {
     private val seedContext = context.applicationContext
     init { setWriteAheadLoggingEnabled(true) }
     override fun onConfigure(db: SQLiteDatabase) { super.onConfigure(db); db.setForeignKeyConstraintsEnabled(true) }
@@ -16,7 +16,8 @@ open class GameDatabase(context: Context) : SQLiteOpenHelper(context, "mlbb_mana
         if (oldVersion < 4) { Stage3Schema.ensure(db) }
         if (oldVersion < 5) { Stage4Schema.ensure(db) }
         if (oldVersion < 6) { Stage4Schema.ensure(db) }
-        db.execSQL("PRAGMA user_version=6")
+        if (oldVersion < 7) { DatabaseSeed2026.apply(db, seedContext); Stage4Schema.ensure(db); db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(7,?,?,?)", arrayOf("Global MPL roster data packages",System.currentTimeMillis(),"stage4-global-mpl-rosters-v1")) }
+        db.execSQL("PRAGMA user_version=7")
     }
     fun activatePackage(packageId: String) {
         require(packageId.isNotBlank()) { "Package id must not be blank" }
@@ -92,7 +93,7 @@ open class GameDatabase(context: Context) : SQLiteOpenHelper(context, "mlbb_mana
     }
     companion object {
         const val DATABASE_NAME="mlbb_manager.db"
-        const val DATABASE_VERSION=5
+        const val DATABASE_VERSION=7
         private val schema=listOf(
             """CREATE TABLE IF NOT EXISTS careers(id INTEGER PRIMARY KEY AUTOINCREMENT,manager_name TEXT NOT NULL CHECK(length(trim(manager_name)) BETWEEN 1 AND 80),organization_name TEXT NOT NULL CHECK(length(trim(organization_name)) BETWEEN 1 AND 100),difficulty TEXT NOT NULL CHECK(difficulty IN ('Noob','Medium','Proplayer','God')),created_at INTEGER NOT NULL)""",
             """CREATE TABLE IF NOT EXISTS data_sources(source_id TEXT PRIMARY KEY,source_name TEXT NOT NULL,source_url TEXT,license_id TEXT NOT NULL,retrieved_at INTEGER NOT NULL,notes TEXT)""",

@@ -125,15 +125,18 @@ The Android local store currently exposes the following domain operations; each 
 - squad.get_teams / squad.get_roster — list the career organization's first team and academy, active memberships, chemistry and role warnings.
 - squad.create_player / squad.sign_player — create original players and register them with active contract terms.
 - squad.promote_academy_player / squad.release_player — validate age/team ownership and close/open membership history atomically.
-- staff.hire — create staff attributes, a contract, and a team-scoped assignment. First-team and academy assignments are independent.
+- staff.hire / staff.reassign / staff.release — create staff attributes and contract, move assignments between the organization's first team and academy, and record contract termination without deleting history.
 - scouting.create_report — persist a potential range and confidence, not exact scouting certainty.
-- training.execute / training.recover — apply bounded development/condition deltas and append session history.
-- scrim.schedule / scrim.complete — persist scrim lifecycle and chemistry event.
+- training.execute / training.recover(career, team, player) — apply bounded development/condition deltas only to a player on the active career team's roster and append session history.
+- scrim.schedule / scrim.complete(career, scrimId) / scrim.cancel — persist the career-owned scrim lifecycle and chemistry event; completion rejects scrims outside the active career.
 - contract.propose / contract.accept / contract.reject / contract.renew — validate terms, expiry, career ownership and active roster membership.
 - transfer.complete — atomically update contract, membership and transfer history.
-- loan.create / loan.return — retain parent contract and restore the parent-team membership on return.
+- loan.create / loan.return — retain parent contract and restore the parent-team membership on return; `returned_at` preserves actual return history without overwriting scheduled expiry.
 
 These operations are local/offline SQLite services with Rust domain validation where available. A future unified typed command boundary remains part of later integration work; UI must not bypass the store with direct table mutation.
 
 - squad.set_secondary_role — validate roster membership and assign a secondary role with a bounded effectiveness penalty.
 - squad.save_lineup / squad.get_lineup — persist five starters and optional substitutes with unique players and primary/secondary role eligibility.
+
+
+Stage 4 schema v6 adds loan return timestamps and staff contract termination timestamps. Store methods are career/team-scoped for recovery, scrim completion, staff reassignment and release.

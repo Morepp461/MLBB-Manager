@@ -108,7 +108,7 @@ internal object DatabaseSeed2026 {
                 put("source_id", sourceId)
             }, SQLiteDatabase.CONFLICT_IGNORE)
 
-            val rulesId = "\${item.id}-metadata-v1"
+            val rulesId = "${item.id}-metadata-v1"
             val rulesJson = """{"metadata_only":true,"simulation_ready":false,"note":"Verified development league season metadata; official competition format is deferred to Stage 5.","source":"https://liquipedia.net/mobilelegends/MDL_Indonesia"}"""
             val hash = MessageDigest.getInstance("SHA-256")
                 .digest(rulesJson.toByteArray(Charsets.UTF_8))
@@ -134,7 +134,7 @@ internal object DatabaseSeed2026 {
 
             item.stages.forEachIndexed { index, stage ->
                 db.insertWithOnConflict("stages", null, ContentValues().apply {
-                    put("id", "\${seasonId}-stage-\${index + 1}")
+                    put("id", "${seasonId}-stage-${index + 1}")
                     put("season_id", seasonId)
                     put("name", stage)
                     put("stage_order", index + 1)

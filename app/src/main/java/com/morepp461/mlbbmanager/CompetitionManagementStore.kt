@@ -35,7 +35,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             COALESCE(p.format_key,'UNCONFIGURED'),COALESCE(p.verified,0),c.tier
             FROM competition_seasons s JOIN competitions c ON c.id=s.competition_id
             LEFT JOIN competition_format_profiles p ON p.competition_id=c.id
-            WHERE c.is_active=1 ORDER BY COALESCE(s.starts_at,'9999-12-31'),c.name""",null).use { c ->
+            WHERE c.is_active=1 ORDER BY COALESCE(s.starts_at,'0000-00-00') DESC,c.name""",null).use { c ->
             while(c.moveToNext()) rows+=Stage5Season(c.getString(0),c.getString(1),c.getString(2),c.getString(3),
                 if(c.isNull(4)) null else c.getString(4),if(c.isNull(5)) null else c.getString(5),c.getString(6),c.getInt(7)==1,c.getString(8))
         }

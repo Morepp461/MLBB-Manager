@@ -46,7 +46,13 @@ data class CareerHome(
     val firstTeamRosterTarget: Int?,
     val academyRosterTarget: Int?,
     val firstTeamStaffPlan: String?,
-    val academyStaffPlan: String?
+    val academyStaffPlan: String?,
+    val globalReputation: Int,
+    val regionalReputation: Int,
+    val rosterBuilding: Int,
+    val financeKnowledge: Int,
+    val youthDevelopment: Int,
+    val performanceKnowledge: Int
 )
 
 class CareerManagementStore(context: Context) : GameDatabase(context) {
@@ -346,8 +352,10 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                o.name,cc.board_confidence,bt.target_value,cc.creation_step,
                (SELECT ow.display_name FROM ownership_history oh JOIN owners ow ON ow.id=oh.owner_id
                 WHERE oh.organization_id=o.id AND oh.ends_at IS NULL ORDER BY oh.starts_at DESC LIMIT 1),
-               cs.first_team_roster_target,cs.academy_roster_target,cs.first_team_staff_plan,cs.academy_staff_plan
+               cs.first_team_roster_target,cs.academy_roster_target,cs.first_team_staff_plan,cs.academy_staff_plan,
+               mr.global_score,mr.regional_score,mr.roster_building,mr.finance,mr.youth_development,mr.performance
                FROM careers c JOIN career_context cc ON cc.career_id=c.id
+               JOIN manager_reputation mr ON mr.manager_id=cc.manager_id
                LEFT JOIN organizations o ON o.id=cc.current_organization_id
                LEFT JOIN organization_board_targets bt ON bt.career_id=c.id AND bt.status='ACTIVE'
                LEFT JOIN organization_creation_steps cs ON cs.career_id=c.id
@@ -358,7 +366,8 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 if(c.isNull(6)) null else c.getString(6),if(c.isNull(10)) null else c.getString(10),
                 c.getInt(7),if(c.isNull(8)) null else c.getString(8),c.getInt(9),
                 if(c.isNull(11)) null else c.getInt(11),if(c.isNull(12)) null else c.getInt(12),
-                if(c.isNull(13)) null else c.getString(13),if(c.isNull(14)) null else c.getString(14),\n                c.getInt(15),c.getInt(16),c.getInt(17),c.getInt(18),c.getInt(19),c.getInt(20))
+                if(c.isNull(13)) null else c.getString(13),if(c.isNull(14)) null else c.getString(14),
+                c.getInt(15),c.getInt(16),c.getInt(17),c.getInt(18),c.getInt(19),c.getInt(20))
         }
     }
 

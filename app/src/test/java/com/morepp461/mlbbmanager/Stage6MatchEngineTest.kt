@@ -46,7 +46,7 @@ class Stage6MatchEngineTest {
             while(c.moveToNext())if(c.getString(1)=="winner_team_id")nullable=c.getInt(3)==0
             nullable
         }
-        assertTrue("BO2 draw series must permit a null winner",nullable)
+        assertTrue("BO2 draw series must permit a null winner",nullableWinner)
         store.close()
     }
 

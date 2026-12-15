@@ -30,6 +30,7 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
     var seasons by remember { mutableStateOf(emptyList<Stage5Season>()) }
     var selected by remember { mutableStateOf<Stage5Season?>(null) }
     var standings by remember { mutableStateOf(emptyList<Stage5Standing>()) }
+    var eligibleTeams by remember { mutableStateOf(emptyList<Stage5TeamOption>()) }
     var fixtures by remember { mutableStateOf(emptyList<Stage5Fixture>()) }
     var bracket by remember { mutableStateOf(emptyList<Stage5BracketNode>()) }
     var calendar by remember { mutableStateOf(emptyList<Stage5CalendarEvent>()) }
@@ -62,8 +63,8 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                 if(selected==null) selected=seasons.firstOrNull()
                 selected?.let { season ->
                     runCatching { withContext(Dispatchers.IO) {
-                        Triple(store.standings(season.seasonId),store.fixtures(season.seasonId),store.bracket(season.seasonId))
-                    } }.onSuccess { state -> standings=state.first;fixtures=state.second;bracket=state.third }
+                        Pair(Triple(store.standings(season.seasonId),store.fixtures(season.seasonId),store.bracket(season.seasonId)),store.eligibleTeams(season.seasonId,careerId))
+                    } }.onSuccess { state -> standings=state.first.first;fixtures=state.first.second;bracket=state.first.third;eligibleTeams=state.second }
                         .onFailure { onError(it.message ?: "Gagal memuat data kompetisi.") }
                 }
                 runCatching { withContext(Dispatchers.IO) {
@@ -151,7 +152,28 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                             Text(row.rank.toString(),color=Stage5Accent,fontWeight=FontWeight.Bold,modifier=Modifier.width(22.dp))
                             Text(row.teamName,color=Stage5White,modifier=Modifier.weight(1f),fontSize=12.sp)
-                            Text("${row.played}  ${row.wins}-${row.draws}-${row.losses}  ${row.gameFor}:${row.gameAgainst}  Pts ${row.points}",color=Stage5Muted,fontSize=10.sp)
+                            Text("${row.groupKey?.let{"Group $it • "} ?: ""}${row.played}  ${row.wins}-${row.draws}-${row.losses}  ${row.gameFor}:${row.gameAgainst}  Pts ${row.points}",color=Stage5Muted,fontSize=10.sp)
+                        }
+                    }
+                }
+                Panel5 {
+                    Text("OFFICIAL SLOT REGISTRATION",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    if(eligibleTeams.isEmpty()) Text("Tidak ada slot resmi yang dapat diisi oleh tim pada karier ini.",color=Stage5Muted,fontSize=11.sp)
+                    eligibleTeams.forEach { team ->
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(team.name,color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                                Text("${team.organization} • ${team.country} • ${team.rosterCount} active players",color=Stage5Muted,fontSize=10.sp)
+                            }
+                            Button(enabled=!busy,onClick={
+                                busy=true
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO){store.registerTeamForSeason(season.seasonId,team.id,careerId,team.slotId)} }
+                                        .onSuccess { onMessage("Tim berhasil didaftarkan ke slot resmi.");refreshAll() }
+                                        .onFailure { onError(it.message ?: "Registrasi tim ditolak oleh aturan slot.") }
+                                    busy=false
+                                }
+                            }){Text("REGISTER")}
                         }
                     }
                 }

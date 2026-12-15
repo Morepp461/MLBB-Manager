@@ -13,12 +13,12 @@
     "languages": 7,
     "game_roles": 5,
     "organizations": 23,
-    "teams": 24,
-    "players": 65,
+    "teams": 23,
+    "players": 64,
     "staff": 21,
     "competitions": 10,
     "competition_seasons": 18,
-    "roster_registrations": 65,
+    "roster_registrations": 64,
     "historical_awards": 18
   },
   "bundled_packs": [
@@ -29,11 +29,11 @@
       "source": "https://liquipedia.net/mobilelegends/MPL/Indonesia/Season_18",
       "record_counts": {
         "organizations": 9,
-        "teams": 10,
-        "players": 65,
+        "teams": 9,
+        "players": 64,
         "staff": 21,
         "team_staff": 21,
-        "roster_registrations": 65
+        "roster_registrations": 64
       },
       "snapshot_date": "2026-09-18"
     },

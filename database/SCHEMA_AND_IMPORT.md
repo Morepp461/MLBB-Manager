@@ -44,12 +44,12 @@ No third-party logo, portrait, hero artwork, tournament mark or other media is b
 ### MPL Indonesia Season 18 (2026)
 
 The text-only roster snapshot includes:
-- 9 organization records and 10 team records (9 first teams plus EVOS Icon academy);
-- 65 player profiles and 21 staff profiles;
-- 65 season roster registrations and 21 staff assignments;
+- 9 organization records and 9 first-team records;
+- 64 player profiles and 21 staff profiles;
+- 64 season roster registrations and 21 staff assignments;
 - team/organization IDs, role labels and source provenance.
 
-The snapshot uses the roster information published for MPL Indonesia Season 18. Player nationality, birth dates, individual attribute ratings, contract values and owner identities are left unset where the source does not verify them. Inactive, transferred and loaned-out players are not falsely registered as active first-team participants. The seed contains no player images or team logos.
+The snapshot uses the roster information published for MPL Indonesia Season 18. Player nationality, birth dates, individual attribute ratings, contract values and owner identities are left unset where the source does not verify them. Inactive, transferred and loaned-out players are not falsely registered as active first-team participants. The seed contains no player images or team logos. Academy teams are not pre-seeded from a one-player transfer record; Stage 4 creates an academy roster only when a verified 6–10 player roster is available.
 
 Source attribution and reuse terms are recorded in the package manifest and data-source row:
 - Liquipedia Mobile Legends Wiki, MPL Indonesia Season 18, textual content under CC BY-SA 3.0: https://liquipedia.net/mobilelegends/MPL/Indonesia/Season_18

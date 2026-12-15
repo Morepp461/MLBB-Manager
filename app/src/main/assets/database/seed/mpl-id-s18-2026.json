@@ -148,14 +148,6 @@
       "team_type": "FIRST",
       "country_id": "ID",
       "is_active": true
-    },
-    {
-      "id": "mplid-s18-team-evos-icon",
-      "organization_id": "org-evos",
-      "name": "EVOS Icon",
-      "team_type": "ACADEMY",
-      "country_id": "ID",
-      "is_active": true
     }
   ],
   "players": [
@@ -601,13 +593,6 @@
       "id": "mplid-s18-team-liquid-id-lyoni",
       "display_name": "Lyoni",
       "primary_role_id": "roam",
-      "is_active": true,
-      "is_fictional": false
-    },
-    {
-      "id": "mplid-s18-evos-drianw",
-      "display_name": "DrianW",
-      "primary_role_id": "mid",
       "is_active": true,
       "is_fictional": false
     }
@@ -1314,13 +1299,6 @@
       "id": "reg-mplid-s18-team-liquid-id-lyoni",
       "team_id": "mplid-s18-team-team-liquid-id",
       "player_id": "mplid-s18-team-liquid-id-lyoni",
-      "competition_season_id": "mpl-id-s18-2026",
-      "registered_at": 1789689600000
-    },
-    {
-      "id": "reg-mplid-s18-evos-drianw",
-      "team_id": "mplid-s18-team-evos-icon",
-      "player_id": "mplid-s18-evos-drianw",
       "competition_season_id": "mpl-id-s18-2026",
       "registered_at": 1789689600000
     }

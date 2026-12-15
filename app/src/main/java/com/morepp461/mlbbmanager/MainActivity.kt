@@ -50,6 +50,7 @@ private fun ManagerApp(store: CareerManagementStore) {
     var organizations by remember { mutableStateOf(emptyList<CareerOrganizationOption>()) }
     var competitions by remember { mutableStateOf(emptyList<CareerCompetitionOption>()) }
     var countries by remember { mutableStateOf(emptyList<Pair<String,String>>()) }
+    var languages by remember { mutableStateOf(emptyList<Pair<String,String>>()) }
     var slots by remember { mutableStateOf(emptyList<CareerSlotOption>()) }
     var offers by remember { mutableStateOf(emptyList<CareerJobOffer>()) }
     var boardDirectives by remember { mutableStateOf(emptyList<CareerBoardDirective>()) }
@@ -61,9 +62,9 @@ private fun ManagerApp(store: CareerManagementStore) {
     fun refresh() {
         scope.launch {
             runCatching { withContext(Dispatchers.IO) {
-                Triple(store.home(),store.organizations(),store.competitions()) to store.countries()
+                Triple(store.home(),store.organizations(),store.competitions()) to store.countries() to store.languages()
             } }.onSuccess { data ->
-                home=data.first.first; organizations=data.first.second; competitions=data.first.third; countries=data.second
+                home=data.first.first.first; organizations=data.first.first.second; competitions=data.first.first.third; countries=data.first.second; languages=data.second
                 offers=home?.let { selected -> withContext(Dispatchers.IO){store.pendingJobOffers(selected.careerId)} } ?: emptyList()
                 boardDirectives=home?.let { selected -> withContext(Dispatchers.IO){store.boardDirectives(selected.careerId)} } ?: emptyList()
             }.onFailure { error=it.message ?: "Local career data could not be loaded." }
@@ -97,7 +98,7 @@ private fun ManagerApp(store: CareerManagementStore) {
             notice?.let { MessageCard(it,false) }
             if(home==null) {
                 CreateCareerScreen(
-                    organizations=organizations, competitions=competitions, countries=countries, slots=slots,
+                    organizations=organizations, competitions=competitions, countries=countries, languages=languages, slots=slots,
                     onCompetition={id -> scope.launch {
                         slots=withContext(Dispatchers.IO){store.slots(id)}
                     } },
@@ -152,6 +153,7 @@ private fun CreateCareerScreen(
     organizations: List<CareerOrganizationOption>,
     competitions: List<CareerCompetitionOption>,
     countries: List<Pair<String,String>>,
+    languages: List<Pair<String,String>>,
     slots: List<CareerSlotOption>,
     onCompetition:(String)->Unit,
     onCreate:(CareerStartOptions)->Unit
@@ -160,6 +162,7 @@ private fun CreateCareerScreen(
     var manager by remember { mutableStateOf("") }
     var birthDate by remember { mutableStateOf("") }
     var country by remember { mutableStateOf(countries.firstOrNull()?.first.orEmpty()) }
+    var language by remember { mutableStateOf(languages.firstOrNull()?.first.orEmpty()) }
     var organizationCountry by remember { mutableStateOf(countries.firstOrNull()?.first.orEmpty()) }
     var background by remember { mutableStateOf("BEGINNER") }
     var difficulty by remember { mutableStateOf("Medium") }
@@ -193,6 +196,7 @@ private fun CreateCareerScreen(
         if(country.isBlank() && countries.isNotEmpty()) country=countries.first().first
         if(organizationCountry.isBlank() && countries.isNotEmpty()) organizationCountry=countries.first().first
     }
+    LaunchedEffect(languages) { if(language.isBlank() && languages.isNotEmpty()) language=languages.first().first }
 
     PanelCard {
         Text("CREATE NEW CAREER",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
@@ -203,6 +207,8 @@ private fun CreateCareerScreen(
         }
         Text("Country",color=Muted,fontSize=11.sp)
         ChoiceRow(countries.map{it.second to it.first},country){country=it}
+        Text("Primary language",color=Muted,fontSize=11.sp)
+        ChoiceRow(languages.map{it.second to it.first},language){language=it}
         Text("Background",color=Muted,fontSize=11.sp)
         ChoiceRow(listOf("Beginner" to "BEGINNER","Former Pro" to "FORMER_PRO","Former Coach" to "FORMER_COACH","Analyst" to "ANALYST","Experienced Manager" to "EXPERIENCED_MANAGER"),background){background=it}
         Text("Difficulty",color=Muted,fontSize=11.sp)
@@ -274,7 +280,7 @@ private fun CreateCareerScreen(
                         OutlinedButton(onClick={creationStep=1}){Text("BACK")}
                         Button(onClick={
                             onCreate(CareerStartOptions(managerName=manager,birthDate=birthDate.takeIf{it.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))},
-                                countryId=country.takeIf{it.isNotBlank()},background=background,difficulty=difficulty,mode=mode,
+                                countryId=country.takeIf{it.isNotBlank()},background=background,difficulty=difficulty,mode=mode,primaryLanguageId=language,
                                 organizationName=orgName,organizationCountryId=organizationCountry.takeIf{it.isNotBlank()},organizationLogoUri=organizationLogoUri,competitionId=competition,slotId=slot,ownerName=owner,ownerPersonality=ownerPersonality,initialCapitalUsd=initialCapital.toLongOrNull() ?: 0,
                                 boardTargetType=target,boardTargetValue=target.replace('_',' ').lowercase().replaceFirstChar{it.uppercase()},
                                 firstTeamRosterTarget=firstRoster,academyRosterTarget=academyRoster,
@@ -324,7 +330,7 @@ private fun CareerOverview(home: CareerHome,onResign:()->Unit) {
         Text("CAREER STATUS",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
         Text(if(home.employmentStatus=="EMPLOYED") "GM aktif di ${home.organizationName}" else "GM sedang tidak memiliki pekerjaan",color=White,fontSize=18.sp,fontWeight=FontWeight.Bold)
         Text("Mode: ${home.mode.replace('_',' ')} • Board confidence: ${home.boardConfidence}/100",color=Muted,fontSize=12.sp)
-        Text("Age: ${managerAge?.let { "$it years" } ?: "Not set"} • Country: ${home.countryName ?: "Not set"}",color=Muted,fontSize=12.sp)
+        Text("Age: ${managerAge?.let { "$it years" } ?: "Not set"} • Country: ${home.countryName ?: "Not set"} • Language: ${home.primaryLanguageName}",color=Muted,fontSize=12.sp)
         Text("Specialties • Roster ${home.rosterBuilding} | Finance ${home.financeKnowledge} | Youth ${home.youthDevelopment} | Performance ${home.performanceKnowledge}",color=Muted,fontSize=11.sp)
         if(home.activeSalaryUsd!=null) {
             HorizontalDivider(color=Raised)

@@ -1,13 +1,14 @@
-# Database schema and package import — Stage 2
+# Database schema and package import — Stages 2–3
 
 ## Runtime and migration history
 
-- SQLite database: `mlbb_manager.db`, schema/data migration version **3**.
+- SQLite database: `mlbb_manager.db`, schema/data migration version **4**.
 - Foreign keys are enabled on every connection; WAL is enabled for normal local operation.
 - Version 1 → 2 creates the world schema and preserves Stage 1 `careers` rows.
 - Version 2 → 3 adds the bundled 2026 competition catalog, MSC historical records, and the MPL Indonesia Season 18 roster package.
+- Version 3 → 4 adds GM career/organization state, owner profiles, organization branding/startup capital, reputation by region/tier, and manager contract terms/settlements.
 - Downgrades are rejected. Future destructive migrations must add a verified backup/recovery path first.
-- Migration history records versions 2 and 3. Seed inserts are idempotent and use stable IDs.
+- Migration history records versions 2, 3 and 4. Seed inserts are idempotent and use stable IDs.
 
 ## Layers and entity coverage
 
@@ -17,7 +18,7 @@ World entities: organizations, owners, ownership history, first-team/academy tea
 
 Competition data: competition definitions, immutable rule snapshots, competition seasons, stages, fixtures, roster registrations and historical awards.
 
-Career-ready relational data: careers, career events, contracts, transfers, loans, manager profiles/contracts, job offers and applications.
+Career-ready relational data: careers, career events, contracts, transfers, loans, manager profiles/contracts, job offers and applications, career context, reputation, boards, official slot replacement history, owner profiles, branding, startup capital, and GM contract settlements.
 
 Operational data: sponsorship, finance, facilities, training, scrims, news, rivalries, Hall of Fame, records, save metadata, event log, import history and migration history.
 
@@ -76,3 +77,18 @@ Competition seasons and stages can be present as historical/catalog metadata bef
 Indexes cover active player/role, player country, organization country, team organization/activity, contract expiry, fixture schedule/status, roster competition/team, transfer completion, career-event chronology, staff specialization, sponsorship status, finance chronology, news chronology, job offers, scrim schedule and record values.
 
 Future high-volume match-stat tables belong to the match-engine stage, not this foundational schema.
+
+## Stage 3 migration details — version 4
+
+Version 4 is additive and idempotent. It preserves the Stage 2 world catalog and adds:
+- Career context, employment state, owner/board state, and board target history.
+- GM reputation keyed by region and competition tier, plus specialist attributes.
+- Official competition slot records and career-scoped replacement history. The community importer continues to reject these records.
+- Owner personality, custom organization logo URI, and initial-capital setup profiles.
+- First-team/academy creation plans, including independent roster capacity targets and staff plans.
+- Job-offer contract terms and active GM contract terms (season duration, annual salary, signing/performance bonuses, dismissal compensation).
+- Dismissal-compensation settlement history.
+
+Active GM contracts use a null end timestamp until a season or board event ends the appointment. Contract duration is stored in seasons so the calendar engine can apply expiry at the correct boundary. Stage 3 records initial capital and bonus terms; the later finance/world-simulation stage applies capital to the live ledger and evaluates bonus payouts.
+
+Actual player registrations and staff assignments remain Stage 4. Official slot definitions are not fabricated or accepted from community packages; until a verified official rules/slot dataset is loaded, the organization wizard displays an explicit empty state.

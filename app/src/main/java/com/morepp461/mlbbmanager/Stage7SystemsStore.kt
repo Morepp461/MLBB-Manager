@@ -131,24 +131,26 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val debt = db.rawQuery("SELECT outstanding_usd,accrued_interest_usd,organization_id FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(debtId)).use {
-                require(it.moveToFirst()) { "Debt is not active" }; Triple(it.getLong(0), it.getLong(1), it.getString(2))
+            val debt = db.rawQuery("SELECT outstanding_usd,accrued_interest_usd,organization_id,maturity_at,status FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(debtId)).use {
+                require(it.moveToFirst()) { "Debt is not active" }; arrayOf(it.getLong(0).toString(),it.getLong(1).toString(),it.getString(2),it.getLong(3).toString(),it.getString(4))
             }
             require(amountUsd <= debt.first + debt.second) { "Payment exceeds outstanding principal and accrued interest" }
-            val interestPaid = minOf(amountUsd, debt.second)
+            val principal = debt[0].toLong()
+            val accruedInterest = debt[1].toLong()
+            val interestPaid = minOf(amountUsd, accruedInterest)
             val principalPaid = amountUsd - interestPaid
-            val remainingPrincipal = debt.first - principalPaid
-            val remainingInterest = debt.second - interestPaid
+            val remainingPrincipal = principal - principalPaid
+            val remainingInterest = accruedInterest - interestPaid
             db.insertOrThrow("debt_payments", null, ContentValues().apply {
                 put("id", UUID.randomUUID().toString()); put("debt_id", debtId); put("amount_usd", amountUsd)
                 put("principal_usd", principalPaid); put("interest_usd", interestPaid); put("paid_at", paidAt)
             })
             db.update("organization_debts", ContentValues().apply {
                 put("outstanding_usd", remainingPrincipal); put("accrued_interest_usd", remainingInterest)
-                put("status", if (remainingPrincipal == 0L && remainingInterest == 0L) "PAID" else "ACTIVE")
+                put("status", when { remainingPrincipal == 0L && remainingInterest == 0L -> "PAID"; debt[4] == "DEFAULTED" -> "DEFAULTED"; debt[4] == "RESTRUCTURED" -> "RESTRUCTURED"; paidAt > debt[3].toLong() -> "DELINQUENT"; else -> "ACTIVE" })
             }, "id=?", arrayOf(debtId))
-            if (principalPaid > 0) insertLedger(db, careerId, debt.third, debtId, "DEBT_PRINCIPAL_PAYMENT", "DEBT", principalPaid, "EXPENSE", "Loan principal repayment", paidAt, affectsCash = false)
-            updateCashBalance(db, debt.third, amountUsd, "EXPENSE", paidAt)
+            if (principalPaid > 0) insertLedger(db, careerId, debt[2], debtId, "DEBT_PRINCIPAL_PAYMENT", "DEBT", principalPaid, "EXPENSE", "Loan principal repayment", paidAt, affectsCash = false)
+            updateCashBalance(db, debt[2], amountUsd, "EXPENSE", paidAt)
             db.setTransactionSuccessful()
             return remainingPrincipal + remainingInterest
         } finally { db.endTransaction() }
@@ -317,7 +319,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val debt = db.rawQuery("SELECT organization_id,outstanding_usd,accrued_interest_usd,annual_interest_bps,last_interest_at,maturity_at FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(debtId)).use {
+            val debt = db.rawQuery("SELECT organization_id,outstanding_usd,accrued_interest_usd,annual_interest_bps,last_interest_at,maturity_at,status FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(debtId)).use {
                 require(it.moveToFirst()) { "Debt is not active" }
                 arrayOf(it.getString(0),it.getLong(1).toString(),it.getLong(2).toString(),it.getInt(3).toString(),it.getLong(4).toString(),it.getLong(5).toString())
             }
@@ -326,7 +328,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             val days = (through - last) / 86_400_000L
             val interest = debt[1].toLong() * debt[3].toLong() * days / (365L * 10_000L)
             val accrued = Math.addExact(debt[2].toLong(), interest)
-            val status = if (through > debt[5].toLong()) "DELINQUENT" else "ACTIVE"
+            val status = when { debt[6] == "DEFAULTED" -> "DEFAULTED"; through > debt[5].toLong() -> "DELINQUENT"; debt[6] == "RESTRUCTURED" -> "RESTRUCTURED"; else -> "ACTIVE" }
             db.update("organization_debts", ContentValues().apply {
                 put("accrued_interest_usd", accrued); put("last_interest_at", through); put("status", status)
             }, "id=?", arrayOf(debtId))

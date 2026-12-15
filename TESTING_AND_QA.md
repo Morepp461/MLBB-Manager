@@ -71,12 +71,14 @@ No release until:
 
 ## Stage 3 acceptance coverage
 
-- Career start supports Take a Job, Create Organization, and Unemployed without treating legacy Stage 1 metadata as a playable career.
-- GM name, birth date, country, background, and difficulty are validated and persisted.
-- Background modifiers create bounded global/regional/tier reputation and specialist strengths.
-- Career-specific owner/board state and board target history persist; a changed directive supersedes rather than overwrites the prior target.
-- Organization creation is atomic across identity, owner, ownership history, first-team/academy shells, target, and career-scoped slot replacement.
-- Slot replacement requires an active slot tied to an official rule snapshot for the selected competition; mismatched and non-official slots are rejected.
-- First-team and academy roster plans both enforce 6–10; their staff plans remain separate and are explicitly handed to Stage 4 for actual player/staff assignments.
-- Job applications, expiring offers, explicit offer acceptance, competing-offer closure, GM contract creation, resignation, and dismissal preserve employment history.
-- Version 2 → 3 migration preserves existing career metadata and all Stage 2 world data.
+- Career start supports Take a Job, Create Organization, and Unemployed with required GM name, birth date, nationality, background, and difficulty validation.
+- Global, home-region, and competition-tier reputation plus specialist strengths persist; regional and tier values can be updated independently.
+- Direct employment and accepted offers create active GM contracts with salary, 1–6 season duration, signing/performance bonuses, and dismissal compensation.
+- Multiple pending offers can coexist; accepting one closes competing offers. Duplicate active applications to the same organization are rejected.
+- Resignation closes an active contract without dismissal compensation; dismissal closes it and records the contractual settlement.
+- Organization setup stores a custom local logo reference, independent organization country, owner/personality, starting capital, board target, and first-team/academy shells.
+- First-team and academy roster capacity targets both enforce 6–10; separate staff plans are required. Actual registrations/appointments are deferred to Stage 4.
+- Official slot replacement requires an active competition, matching official rule snapshot/version, valid SHA-256 source hash, and satisfied country/region eligibility. Slot replacement is career-scoped and does not mutate base rules.
+- Board target revisions retain history and accept the actual season number.
+- Version 3 → 4 migration preserves Stage 2 world/seed rows and creates the Stage 3 career schema.
+- UI and database validation agree on required identity, contract, organization, and official-slot fields.

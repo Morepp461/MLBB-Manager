@@ -22,7 +22,7 @@ class GameDatabaseTest {
     fun createsVersionedSchemaAndSeedReferenceRows() {
         val db = GameDatabase(context())
         val sql = db.readableDatabase
-        assertEquals(2, sql.version)
+        assertEquals(3, sql.version)
         assertEquals(22, sql.rawQuery("SELECT COUNT(*) FROM countries", null).use {
             it.moveToFirst(); it.getInt(0)
         })
@@ -88,7 +88,7 @@ class GameDatabaseTest {
     }
 
     @Test
-    fun stageOneCareerRowsSurviveVersionOneToTwoUpgrade() {
+    fun stageOneCareerRowsSurviveVersionOneToThreeUpgrade() {
         val context = context()
         val legacy = object : SQLiteOpenHelper(context, GameDatabase.DATABASE_NAME, null, 1) {
             override fun onCreate(db: SQLiteDatabase) {
@@ -119,7 +119,7 @@ class GameDatabaseTest {
             cursor.getString(0)
         }
         assertEquals("Legacy GM", loaded)
-        assertEquals(2, db.readableDatabase.version)
+        assertEquals(3, db.readableDatabase.version)
         assertTrue(db.verifyIntegrity().isEmpty())
         db.close()
     }

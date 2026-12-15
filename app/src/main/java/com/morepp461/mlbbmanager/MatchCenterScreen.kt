@@ -43,6 +43,8 @@ fun MatchCenterScreen(
     val scope= rememberCoroutineScope()
     var fixtures by remember { mutableStateOf(emptyList<MatchFixtureOption>()) }
     var bracketMatches by remember { mutableStateOf(emptyList<MatchBracketOption>()) }
+    var nationalMatches by remember { mutableStateOf(emptyList<MatchNationalOption>()) }
+    var nationalBracketMatches by remember { mutableStateOf(emptyList<MatchNationalBracketOption>()) }
     var userTeam by remember { mutableStateOf<String?>(null) }
     var philosophy by remember { mutableStateOf("OBJECTIVE_CONTROL") }
     var speedMode by remember { mutableIntStateOf(0) }
@@ -53,11 +55,13 @@ fun MatchCenterScreen(
     fun refresh() {
         scope.launch {
             runCatching { withContext(Dispatchers.IO) {
-                Triple(store.fixtures(),store.userTeam(careerId),store.bracketMatches())
+                Triple(Pair(store.fixtures(),store.userTeam(careerId)),Pair(store.bracketMatches(),store.nationalMatches()),store.nationalBracketMatches())
             } }.onSuccess {
-                fixtures=it.first
-                userTeam=it.second
-                bracketMatches=it.third
+                fixtures=it.first.first
+                userTeam=it.first.second
+                bracketMatches=it.second.first
+                nationalMatches=it.second.second
+                nationalBracketMatches=it.third
                 if(userTeam!=null) philosophy=withContext(Dispatchers.IO){store.teamPhilosophy(userTeam!!)}
             }.onFailure { onError(it.message ?: "Gagal memuat jadwal pertandingan.") }
         }
@@ -241,6 +245,96 @@ fun MatchCenterScreen(
                             },modifier=Modifier.fillMaxWidth()) {
                                 Text("VIEW PLAYOFF HISTORY",fontSize=10.sp,color=MatchGold)
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        Text("NATIONAL EVENTS",color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp)
+        if(nationalMatches.isEmpty()) {
+            MatchInfoCard("No national event matches","Create and schedule a national-team event in Competition Hub to populate this section.")
+        } else {
+            nationalMatches.forEach { match->
+                Card(colors=CardDefaults.cardColors(containerColor=MatchPanel),shape=RoundedCornerShape(10.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text(match.eventName,color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                            Text(match.status,color=MatchMuted,fontSize=9.sp)
+                        }
+                        Text("BO"+match.bestOf,color=MatchMuted,fontSize=10.sp)
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text(match.homeTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,modifier=Modifier.weight(1f))
+                            Text("VS",color=MatchGold,fontWeight=FontWeight.Black,fontSize=13.sp)
+                            Text(match.awayTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,
+                                modifier=Modifier.weight(1f),textAlign=androidx.compose.ui.text.style.TextAlign.End)
+                        }
+                        if(match.status=="SCHEDULED") {
+                            Button(enabled=!loading && NativeBridge.isAvailable,onClick={
+                                loading=true
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO){
+                                        store.simulateNationalMatch(match.id,careerId,System.currentTimeMillis(),speedMode)
+                                    } }.onSuccess { summary=it;onMessage("National event match simulated and saved.");refresh() }
+                                        .onFailure { onError(it.message ?: "National match simulation failed.") }
+                                    loading=false
+                                }
+                            },colors=ButtonDefaults.buttonColors(containerColor=MatchRed),modifier=Modifier.fillMaxWidth()) {
+                                Text("SIMULATE NATIONAL MATCH",fontSize=10.sp,fontWeight=FontWeight.Bold)
+                            }
+                        } else if(match.status=="COMPLETED") {
+                            OutlinedButton(onClick={
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO){store.loadNationalResult(match.id)} }
+                                        .onSuccess { saved->if(saved!=null)summary=saved else onError("No saved national match replay.") }
+                                        .onFailure { onError(it.message ?: "Gagal memuat national match history.") }
+                                }
+                            },modifier=Modifier.fillMaxWidth()) { Text("VIEW NATIONAL HISTORY",fontSize=10.sp,color=MatchGold) }
+                        }
+                    }
+                }
+            }
+        }
+
+        Text("NATIONAL PLAYOFFS",color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp)
+        if(nationalBracketMatches.isEmpty()) {
+            MatchInfoCard("No national playoff matches","National knockout nodes appear after the event playoff bracket is generated.")
+        } else {
+            nationalBracketMatches.forEach { match->
+                Card(colors=CardDefaults.cardColors(containerColor=MatchPanel),shape=RoundedCornerShape(10.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text(match.eventName,color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                            Text(match.status,color=MatchMuted,fontSize=9.sp)
+                        }
+                        Text(match.roundLabel+" • BO"+match.bestOf,color=MatchMuted,fontSize=10.sp)
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text(match.homeTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,modifier=Modifier.weight(1f))
+                            Text("VS",color=MatchGold,fontWeight=FontWeight.Black,fontSize=13.sp)
+                            Text(match.awayTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,
+                                modifier=Modifier.weight(1f),textAlign=androidx.compose.ui.text.style.TextAlign.End)
+                        }
+                        if(match.status=="READY") {
+                            Button(enabled=!loading && NativeBridge.isAvailable,onClick={
+                                loading=true
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO){
+                                        store.simulateNationalBracketNode(match.id,careerId,System.currentTimeMillis(),speedMode)
+                                    } }.onSuccess { summary=it;onMessage("National playoff simulated and bracket advanced.");refresh() }
+                                        .onFailure { onError(it.message ?: "National playoff simulation failed.") }
+                                    loading=false
+                                }
+                            },colors=ButtonDefaults.buttonColors(containerColor=MatchRed),modifier=Modifier.fillMaxWidth()) {
+                                Text("SIMULATE NATIONAL PLAYOFF",fontSize=10.sp,fontWeight=FontWeight.Bold)
+                            }
+                        } else if(match.status=="COMPLETED") {
+                            OutlinedButton(onClick={
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO){store.loadNationalBracketResult(match.id)} }
+                                        .onSuccess { saved->if(saved!=null)summary=saved else onError("No saved national playoff replay.") }
+                                        .onFailure { onError(it.message ?: "Gagal memuat national playoff history.") }
+                                }
+                            },modifier=Modifier.fillMaxWidth()) { Text("VIEW NATIONAL PLAYOFF HISTORY",fontSize=10.sp,color=MatchGold) }
                         }
                     }
                 }

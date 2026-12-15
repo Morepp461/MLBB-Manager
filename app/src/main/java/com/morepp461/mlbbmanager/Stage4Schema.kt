@@ -30,6 +30,6 @@ internal object Stage4Schema {
    SELECT id,1,CASE WHEN ends_at>=? THEN 'ACTIVE' ELSE 'EXPIRED' END,starts_at FROM contracts""",arrayOf(System.currentTimeMillis()))
   db.execSQL("INSERT OR IGNORE INTO player_development_profiles(player_id,potential,updated_at) SELECT id,70,? FROM players WHERE is_active=1",arrayOf(System.currentTimeMillis()))
   db.execSQL("INSERT OR IGNORE INTO team_chemistry(team_id,score,updated_at) SELECT id,50,? FROM teams WHERE is_active=1",arrayOf(System.currentTimeMillis()))
-  db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(5,?,?,?)",arrayOf("Players roster staff contracts and development",System.currentTimeMillis(),"stage4-player-roster-staff-v1"))
+  db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(5,?,?,?)",arrayOf("Players roster staff contracts and development",System.currentTimeMillis(),"stage4-player-roster-staff-v2"))
  }
 }

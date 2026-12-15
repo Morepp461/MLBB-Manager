@@ -101,3 +101,5 @@ No release until:
 - Android/Rust build, JVM/Robolectric tests, instrumentation source compilation, native packaging and JNI checks must pass on the final Stage 4 head.
 
 Hosted CI does not prove runtime touch/layout behavior on physical Android devices. Landscape interaction and real-device performance remain release-stage QA.
+
+- Starting five must contain five unique active-roster players covering EXP, Jungle, Mid, Gold and Roam. Optional substitutes are unique and role-eligible; secondary-role assignments are allowed. Releasing/transferring/loaning a player clears stale lineup references atomically.

@@ -195,3 +195,5 @@ Setiap checkpoint berikutnya harus menambahkan satu entri final dengan bukti com
 - Confirm no regression in Stage 1–3 tests and database integrity.
 - Review PR diff and merge only after all final-head checks are green.
 - Update this entry with final merge SHA, final artifact evidence and actual test outcomes; do not infer success from a previous commit's CI.
+
+Stage 4 scope also includes GM-owned starting-five and substitute selection. The saved lineup is team-scoped, validates active roster membership and primary/secondary role eligibility, and is kept consistent when a player leaves the team. Head-coach draft execution remains Stage 6.

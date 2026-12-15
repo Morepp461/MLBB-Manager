@@ -132,6 +132,8 @@ class Stage4ManagementTest {
         assertThrows(IllegalArgumentException::class.java){
             store.saveLineup(home.careerId,first,players,mapOf("roam" to players.getValue("exp")))
         }
+        store.release(home.careerId,first,players.getValue("exp"))
+        assertFalse(store.lineup(first).any{it.playerId==players.getValue("exp")})
         assertTrue(store.verifyIntegrity().isEmpty())
         store.close()
     }

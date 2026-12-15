@@ -10,6 +10,7 @@ data class SquadTeam(val id:String,val name:String,val type:String,val count:Int
 data class SquadPlayer(val id:String,val name:String,val birthDate:String?,val age:Int?,val role:String,val overall:Int,val potential:Int,val fatigue:Int,val salary:Long?)
 data class SquadStaff(val id:String,val name:String,val specialization:String,val team:String)
 data class SquadLoan(val id:String,val player:String,val parentOrganization:String,val endsAt:Long)
+data class SquadLineupMember(val playerId:String,val playerName:String,val role:String,val type:String,val order:Int)
 data class SquadScreenData(val teams:List<SquadTeam>,val selected:SquadTeam?,val roster:List<SquadPlayer>,val freeAgents:List<SquadPlayer>,val staff:List<SquadStaff>,val reports:List<String>,val market:List<SquadPlayer>,val loans:List<SquadLoan>)
 data class SquadWarning(val count:Int,val missingRoles:List<String>,val sizeWarning:String?)
 
@@ -28,6 +29,37 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    result+=SquadPlayer(c.getString(0),c.getString(1),dob,age(dob),c.getString(3),c.getInt(4),c.getInt(5),c.getInt(6),salary)
   } }
   return result
+ }
+
+
+ fun lineup(team:String):List<SquadLineupMember> {
+  val result=mutableListOf<SquadLineupMember>()
+  readableDatabase.rawQuery("""SELECT m.player_id,p.display_name,m.role_key,m.member_type,m.sort_order FROM team_lineup_members m JOIN players p ON p.id=m.player_id WHERE m.team_id=? ORDER BY CASE m.member_type WHEN 'STARTER' THEN 0 ELSE 1 END,m.sort_order""",arrayOf(team)).use{c->while(c.moveToNext())result+=SquadLineupMember(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getInt(4))}
+  return result
+ }
+ fun saveLineup(career:Long,team:String,starters:Map<String,String>,substitutes:Map<String,String>) {
+  val roles=listOf("exp","jungle","mid","gold","roam")
+  require(teamOrg(writableDatabase,team,org(career))&&teamType(writableDatabase,team)=="FIRST"){"Lineup hanya dapat diatur untuk first team organisasi aktif."}
+  require(starters.keys==roles.toSet()){"Starting five wajib mengisi kelima role."}
+  require(substitutes.size<=5&&substitutes.keys.all{it in roles}){"Daftar substitute tidak valid."}
+  val all=starters.values.toList()+substitutes.values.toList()
+  require(all.size==all.toSet().size){"Satu pemain tidak boleh mengisi dua slot lineup."}
+  val db=writableDatabase;val now=System.currentTimeMillis()
+  all.forEach{player->
+   require(db.rawQuery("SELECT 1 FROM team_roster_memberships WHERE team_id=? AND player_id=? AND left_at IS NULL",arrayOf(team,player)).use{it.moveToFirst()}){"Pemain lineup bukan anggota roster aktif."}
+  }
+  (starters+substitutes).forEach{(role,player)->
+   val primary=db.rawQuery("SELECT primary_role_id FROM players WHERE id=?",arrayOf(player)).use{c->require(c.moveToFirst()){"Pemain lineup tidak ditemukan."};if(c.isNull(0))null else c.getString(0)}
+   val allowed=primary==role||db.rawQuery("SELECT 1 FROM player_secondary_roles WHERE player_id=? AND role_id=?",arrayOf(player,role)).use{it.moveToFirst()}
+   require(allowed){"Pemain tidak memiliki role $role sebagai role utama atau sekunder."}
+  }
+  db.beginTransaction()
+  try{
+   db.delete("team_lineup_members","team_id=?",arrayOf(team))
+   starters.forEach{(role,player)->db.insertOrThrow("team_lineup_members",null,ContentValues().apply{put("team_id",team);put("player_id",player);put("role_key",role);put("member_type","STARTER");put("sort_order",roles.indexOf(role)+1);put("updated_at",now)})}
+   substitutes.forEach{(role,player)->db.insertOrThrow("team_lineup_members",null,ContentValues().apply{put("team_id",team);put("player_id",player);put("role_key",role);put("member_type","SUBSTITUTE");put("sort_order",roles.indexOf(role)+1);put("updated_at",now)})}
+   db.setTransactionSuccessful()
+  }finally{db.endTransaction()}
  }
 
  fun externalPlayers(career:Long):List<SquadPlayer> {

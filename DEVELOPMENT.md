@@ -20,12 +20,13 @@ cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o ../app/src/main/jniLibs build
 cd ..
 ```
 
-## Build the Android application
+## Build and test the Android application
 
 With Gradle 8.11.1 available:
 
 ```bash
 gradle assembleDebug testDebugUnitTest
+gradle compileDebugAndroidTestSources
 ```
 
 The debug APK is generated at:
@@ -34,9 +35,11 @@ The debug APK is generated at:
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
+JVM tests use Robolectric to validate local SQLite career persistence and input validation without requiring an emulator.
+
 ## Run device instrumentation tests
 
-Connect an Android device or start an Android emulator with API 29 or later, then run:
+Connect an Android device or start an accelerated Android emulator with API 29 or later, then run:
 
 ```bash
 gradle connectedDebugAndroidTest
@@ -46,6 +49,8 @@ Instrumentation smoke tests verify:
 - launcher activity startup and forced landscape orientation;
 - local career metadata persistence after closing and recreating the SQLite store;
 - packaged Rust JNI library loading and deterministic native invocation.
+
+The hosted Linux CI runner does not expose KVM hardware acceleration. Its software-emulated AVD did not remain responsive enough for ADB instrumentation. CI therefore compiles the instrumentation suite and separately verifies the APK's three native ABI libraries and exported JNI symbol. Run the instrumentation suite on a real device or accelerated emulator when performing device QA.
 
 ## Rust quality checks
 

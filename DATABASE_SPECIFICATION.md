@@ -140,7 +140,7 @@ Schema v8 is an additive, idempotent content migration layered on the v7 databas
 - MDL Indonesia Season 13: 16 teams, 116 player roster records.
 - MDL Philippines Season 8: 12 teams, 76 player roster records.
 - MDL + MAL combined: 40 teams, 290 player records/season registrations, 36 staff records and 36 team-staff assignments.
-- Eleven MPL-affiliated academy teams reuse their parent MPL organization identity; 23 independent organizations are added.
+- Seventeen MPL-affiliated academy teams reuse their parent MPL organization identity; 23 independent organizations are added.
 - Competition, season and stage metadata is seeded separately from the community roster package. Rule snapshots remain non-official and metadata-only until Stage 5 verifies the official format.
 
 The package uses CC BY-SA 3.0 with source URLs and attribution in its manifest. Only published names, roles and named staff assignments are included. Unknown attributes, ages, salaries, contracts and staff identities are omitted. The `REFERENCE_SNAPSHOT` mode is restricted to factual roster imports and does not weaken the career roster requirement of 6–10 players.

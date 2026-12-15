@@ -112,7 +112,7 @@ internal object DatabaseSeed2026 {
             db.insertWithOnConflict("competition_rules", null, ContentValues().apply {
                 put("id", rulesId)
                 put("competition_id", competitionId)
-                put("rules_version", "metadata-v1")
+                put("rules_version", "metadata-v1-" + edition.year)
                 put("rules_json", rulesJson)
                 put("content_hash", hash)
                 put("is_official", 0)

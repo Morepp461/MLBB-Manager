@@ -1,35 +1,78 @@
 # Database schema and package import — Stage 2
 
-## Runtime and versioning
-- SQLite database: `mlbb_manager.db`, schema version **2**.
+## Runtime and migration history
+
+- SQLite database: `mlbb_manager.db`, schema/data migration version **3**.
 - Foreign keys are enabled on every connection; WAL is enabled for normal local operation.
-- All schema changes are idempotent and run through `SQLiteOpenHelper.onUpgrade` inside Android's upgrade transaction.
-- Stage 1 `careers` rows are retained during the version 1 → 2 migration.
-- Downgrades are rejected. A future destructive migration must first add a verified backup/recovery path.
+- Version 1 → 2 creates the world schema and preserves Stage 1 `careers` rows.
+- Version 2 → 3 adds the bundled 2026 competition catalog, MSC historical records, and the MPL Indonesia Season 18 roster package.
+- Downgrades are rejected. Future destructive migrations must add a verified backup/recovery path first.
+- Migration history records versions 2 and 3. Seed inserts are idempotent and use stable IDs.
 
-## Layers
-The current local file contains distinct table groups for reference/world content, database package provenance, competition definitions, and career metadata/events. Large artwork is intentionally not stored as SQLite BLOBs.
+## Layers and entity coverage
 
-## Entity coverage
-Reference data: regions, countries, languages, game roles, data sources, packages.
-World entities: organizations, owners, ownership history, teams, players, citizenships, attributes, hero proficiency/catalogue, staff, staff attributes and team assignments.
-Competition data: competitions, immutable rules snapshots, competition seasons, stages and fixtures.
-Career-ready relational data: roster registrations, contracts, transfers, loans, careers and career event log.
-Operational: import history and query indexes.
+Reference data: regions, countries, languages, game roles, data sources and packages.
 
-All stable game entities use caller-supplied text IDs (UUID/ULID-compatible). Attributes and proficiency are constrained to 1–100. Roster size remains a domain rule of 6–10 and is validated in Rust; age and promotion rules remain in the domain layer and later career/roster services.
+World entities: organizations, owners, ownership history, first-team/academy teams, players, citizenships, attributes, hero proficiency/catalogue, staff, staff attributes and team assignments.
+
+Competition data: competition definitions, immutable rule snapshots, competition seasons, stages, fixtures, roster registrations and historical awards.
+
+Career-ready relational data: careers, career events, contracts, transfers, loans, manager profiles/contracts, job offers and applications.
+
+Operational data: sponsorship, finance, facilities, training, scrims, news, rivalries, Hall of Fame, records, save metadata, event log, import history and migration history.
+
+Stable game entities use caller-supplied text IDs (UUID/ULID-compatible). Player/staff attributes and hero proficiency are constrained to 1–100. Team roster size remains a domain rule of 6–10; academy ages and promotion age are validated in Rust. Aggregate roster validation is not delegated to a SQLite row CHECK because it spans multiple registration rows.
 
 ## Community package format (content schema 1)
+
 A UTF-8 JSON document has a `manifest` object containing `package_id`, semantic `version`, `content_schema_version`, `min_game_version`, `license_id`, `source_name`, and optional `source_url`, `attribution`, `author`, `max_game_version`.
 
-Supported record arrays: `organizations`, `owners`, `ownership_history`, `teams`, `players`, `player_citizenships`, `player_attributes`, `heroes`, `player_hero_proficiency`, `staff`, `staff_attributes`, `sponsors`, and `competitions`. Each record has a stable `id`; required fields are checked before insertion. Foreign keys and SQL CHECK constraints provide a second validation layer. A package is limited to 20 MiB and 50,000 rows per entity. The importer validates game-version compatibility, records SHA-256 in import history, and leaves imported packages inactive until the user explicitly activates one. Only one package can be active at a time.
+Supported record arrays: `organizations`, `owners`, `ownership_history`, `teams`, `players`, `player_citizenships`, `player_attributes`, `heroes`, `player_hero_proficiency`, `staff`, `staff_attributes`, `team_staff`, `roster_registrations`, `sponsors`, and `competitions`.
 
-Import is atomic: malformed, incompatible, duplicate, or relationally invalid content rolls back the package metadata and every inserted record. Importer never updates existing records silently. It explicitly rejects `competition_rules`, `team_slots`, and `slot_configuration`. The official game update path alone owns competition rules and team-slot counts. Activating a successfully imported package is transactional and switches the active package only after the target package is found.
+Required fields and stable IDs are validated before insertion. Foreign keys and SQL CHECK constraints provide a second validation layer. A package is limited to 20 MiB and 50,000 rows per entity. The importer validates game-version compatibility, records SHA-256 in import history, and leaves user-imported packages inactive until explicit activation. Only one package can be active at a time.
 
-## Initial legal seed
-The bundled seed is a deliberately limited reference taxonomy: six broad regions, 22 country references, seven language tags, and five generic MOBA role labels. It includes no real esports organization/player/staff roster, tournament marks, hero artwork, portrait, logo, or third-party branding. The seed is original generic reference content and is declared CC0-1.0 by this project. It is not represented as a licensed MPL/MLBB historical database. Real-world competition and identity packs require a source and redistribution-rights review before bundling.
+Import is atomic: malformed, incompatible, duplicate, or relationally invalid content rolls back package metadata and every inserted record. Importer never updates existing records silently. It explicitly rejects `competition_rules`, `team_slots`, and `slot_configuration`. Official game updates alone own competition rules and team-slot counts. Package activation is transactional.
 
-Country naming and geographic grouping were cross-checked against the United Nations Statistics Division M49 standard: https://unstats.un.org/unsd/methodology/M49 . M49 explains that country/area names are short forms for statistical use and geographic groupings are statistical classifications, not political-affiliation assertions. ISO alpha-2 identifiers are used as internal keys for the selected seed entries.
+## Bundled legal reference seed
+
+The original reference taxonomy contains six broad geographic regions plus International, 23 country references, seven language tags and five generic MLBB role labels. Country naming/grouping is checked against the United Nations Statistics Division M49 standard: https://unstats.un.org/unsd/methodology/M49 . ISO alpha-2 identifiers are used as internal keys. The generic taxonomy is original project data and declared CC0-1.0.
+
+No third-party logo, portrait, hero artwork, tournament mark or other media is bundled.
+
+## Bundled competitive data snapshot
+
+### MPL Indonesia Season 18 (2026)
+
+The text-only roster snapshot includes:
+- 9 organization records and 10 team records (9 first teams plus EVOS Icon academy);
+- 65 player profiles and 21 staff profiles;
+- 65 season roster registrations and 21 staff assignments;
+- team/organization IDs, role labels and source provenance.
+
+The snapshot uses the roster information published for MPL Indonesia Season 18. Player nationality, birth dates, individual attribute ratings, contract values and owner identities are left unset where the source does not verify them. Inactive, transferred and loaned-out players are not falsely registered as active first-team participants. The seed contains no player images or team logos.
+
+Source attribution and reuse terms are recorded in the package manifest and data-source row:
+- Liquipedia Mobile Legends Wiki, MPL Indonesia Season 18, textual content under CC BY-SA 3.0: https://liquipedia.net/mobilelegends/MPL/Indonesia/Season_18
+- Cross-reference: Thoriq Az Zuhri Yunus, SKOR.id, “Daftar Roster Lengkap Semua Tim MPL Indonesia Season 18”, 18 September 2026: https://skor.id/posts/774673/daftar-roster-lengkap-semua-tim-mpl-indonesia-season-18
+
+The derivative roster dataset is CC BY-SA 3.0 and must retain attribution and compatible share-alike terms.
+
+### 2026 competition catalog
+
+Metadata records cover MPL Indonesia S18, MPL Philippines S18, MPL Malaysia S18, MPL Cambodia S11, MCT Southeast Asia 2026, MCT Americas 2026 Split 2, MTC Türkiye Season 8, and M8 World Championship 2026. Dates and stage labels are catalog metadata only.
+
+### Historical international record
+
+The bundled MSC series archive begins at the first official MLBB major, MSC 2017, and records annual editions through MSC 2026. It includes 2017–2019 Southeast Asia Cup, 2020 cancellation, and 2021–2026 editions, with verified champion and runner-up award records for completed years. Historical teams are marked inactive; these records are for career history and not selectable active teams.
+
+Historical textual facts are reused from Liquipedia Mobile Legends Wiki under CC BY-SA 3.0: https://liquipedia.net/mobilelegends/MSC . The 2025 champion is cross-checked against Moonton’s official announcement: https://en.moonton.com/news/227.html . The 2026 champion is cross-checked against the Esports World Cup official event page: https://ewc-web.prod.esf-systems.com/en/competitions/2026/mlbb . No images or media are included.
+
+### Competition-rule boundary
+
+Competition seasons and stages can be present as historical/catalog metadata before their full rule configuration is available. Their rule snapshots are explicitly marked `is_official=0`, with `metadata_only=true` and `simulation_ready=false`. They must not be used to simulate competition formats. Stage 5 must load and validate the official format/rules before competition simulation is enabled. Community packages cannot modify these rule snapshots or team slots.
 
 ## Query indexes
-Indexes cover active player/role, player country, organization country, team organization/activity, contract expiry, fixture schedule/status, roster competition/team, transfer completion and career-event chronology. Future high-volume match-stat tables belong to the match-engine stage, not this foundational schema.
+
+Indexes cover active player/role, player country, organization country, team organization/activity, contract expiry, fixture schedule/status, roster competition/team, transfer completion, career-event chronology, staff specialization, sponsorship status, finance chronology, news chronology, job offers, scrim schedule and record values.
+
+Future high-volume match-stat tables belong to the match-engine stage, not this foundational schema.

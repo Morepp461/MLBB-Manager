@@ -194,6 +194,25 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                     put("value", value)
                 }
             }
+            counts["team_staff"] = rows(root, "team_staff") { row ->
+                ContentValues().apply {
+                    put("team_id", required(row, "team_id", 80))
+                    put("staff_id", required(row, "staff_id", 80))
+                    put("role", required(row, "role", 60))
+                    put("starts_at", row.getLong("starts_at"))
+                    put("ends_at", if (row.has("ends_at")) row.getLong("ends_at") else null)
+                }
+            }
+            counts["roster_registrations"] = rows(root, "roster_registrations") { row ->
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("team_id", required(row, "team_id", 80))
+                    put("player_id", required(row, "player_id", 80))
+                    put("competition_season_id", required(row, "competition_season_id", 80))
+                    put("registered_at", row.getLong("registered_at"))
+                    put("released_at", if (row.has("released_at")) row.getLong("released_at") else null)
+                }
+            }
             counts["sponsors"] = rows(root, "sponsors") { row ->
                 ContentValues().apply {
                     put("id", recordId(row))

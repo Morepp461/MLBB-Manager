@@ -22,11 +22,44 @@ class GameDatabaseTest {
     fun createsVersionedSchemaAndSeedReferenceRows() {
         val db = GameDatabase(context())
         val sql = db.readableDatabase
-        assertEquals(2, sql.version)
-        assertEquals(22, sql.rawQuery("SELECT COUNT(*) FROM countries", null).use {
+        assertEquals(3, sql.version)
+        assertEquals(23, sql.rawQuery("SELECT COUNT(*) FROM countries", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertEquals(5, sql.rawQuery("SELECT COUNT(*) FROM game_roles", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(23, sql.rawQuery("SELECT COUNT(*) FROM organizations", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(24, sql.rawQuery("SELECT COUNT(*) FROM teams", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(65, sql.rawQuery("SELECT COUNT(*) FROM players", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(21, sql.rawQuery("SELECT COUNT(*) FROM staff", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(65, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(18, sql.rawQuery("SELECT COUNT(*) FROM competition_seasons", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(10, sql.rawQuery("SELECT COUNT(*) FROM competitions", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(18, sql.rawQuery("SELECT COUNT(*) FROM awards", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM competition_seasons WHERE id='msc-sea-cup-2017'", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM competition_seasons WHERE id='mlbb-mid-season-cup-2026'", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM database_packages WHERE is_active=1", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertTrue(db.verifyIntegrity().isEmpty())
@@ -58,7 +91,7 @@ class GameDatabaseTest {
         })
         val forbidden = """{"manifest":{"package_id":"community.rules","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"CC0-1.0","source_name":"Fixture"},"team_slots":[]}"""
         assertThrows(IllegalArgumentException::class.java) { importer.importJson(forbidden) }
-        assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM database_packages", null).use {
+        assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM database_packages WHERE package_id='community.rules'", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         helper.close()
@@ -76,7 +109,7 @@ class GameDatabaseTest {
         assertEquals(1, result.importedCounts["teams"])
         assertEquals(1, result.importedCounts["players"])
         assertEquals(1, result.importedCounts["player_attributes"])
-        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM import_history", null).use {
+        assertEquals(2, db.rawQuery("SELECT COUNT(*) FROM import_history", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertTrue(helper.verifyIntegrity().isEmpty())
@@ -84,6 +117,18 @@ class GameDatabaseTest {
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM database_packages WHERE is_active=1", null).use {
             it.moveToFirst(); it.getInt(0)
         })
+        helper.close()
+    }
+
+    @Test
+    fun communityImporterImportsStaffAssignmentsAndSeasonRosterLinks() {
+        val helper = GameDatabase(context())
+        val db = helper.writableDatabase
+        val json = """{"manifest":{"package_id":"community.roster-test","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"CC0-1.0","source_name":"Roster test fixture"},"organizations":[{"id":"org-roster-test","name":"Roster Test"}],"teams":[{"id":"team-roster-test","organization_id":"org-roster-test","name":"Roster Test Team","team_type":"FIRST"}],"players":[{"id":"player-roster-test","display_name":"Test Player","primary_role_id":"mid"}],"staff":[{"id":"staff-roster-test","display_name":"Test Coach","specialization":"Head Coach"}],"team_staff":[{"team_id":"team-roster-test","staff_id":"staff-roster-test","role":"Head Coach","starts_at":1789689600000}],"roster_registrations":[{"id":"registration-roster-test","team_id":"team-roster-test","player_id":"player-roster-test","competition_season_id":"mpl-id-s18-2026","registered_at":1789689600000}]}"""
+        val result = DatabasePackageImporter(db).importJson(json)
+        assertEquals(1, result.importedCounts["team_staff"])
+        assertEquals(1, result.importedCounts["roster_registrations"])
+        assertTrue(helper.verifyIntegrity().isEmpty())
         helper.close()
     }
 
@@ -119,8 +164,12 @@ class GameDatabaseTest {
             cursor.getString(0)
         }
         assertEquals("Legacy GM", loaded)
-        assertEquals(2, db.readableDatabase.version)
+        assertEquals(3, db.readableDatabase.version)
         assertTrue(db.verifyIntegrity().isEmpty())
+        assertEquals(1, db.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM database_packages WHERE package_id='community.mpl-id-s18-2026'",
+            null
+        ).use { it.moveToFirst(); it.getInt(0) })
         db.close()
     }
 }

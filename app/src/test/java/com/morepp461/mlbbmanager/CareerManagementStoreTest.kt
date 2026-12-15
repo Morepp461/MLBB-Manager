@@ -100,6 +100,15 @@ class CareerManagementStoreTest {
         assertEquals("EMPLOYED",updated?.employmentStatus)
         assertEquals("Test Org",updated?.organizationName)
         assertEquals(1,db.rawQuery("SELECT id FROM manager_contracts WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).count)
+        store.resign(home.careerId)
+        assertEquals("RESIGNED",store.home()?.employmentStatus)
+        store.applyForJob(home.careerId,"org:test")
+        val secondApplication=db.rawQuery("SELECT id FROM job_applications WHERE status='PENDING' LIMIT 1",null).use { it.moveToFirst(); it.getString(0) }
+        val secondOffer=store.issueJobOffer(home.careerId,secondApplication,130000,System.currentTimeMillis()+86_400_000)
+        store.acceptJobOffer(home.careerId,secondOffer)
+        store.dismiss(home.careerId,"Board confidence review")
+        assertEquals("DISMISSED",store.home()?.employmentStatus)
+        assertEquals(2,db.rawQuery("SELECT id FROM manager_contracts WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?) AND ends_at IS NOT NULL",arrayOf(home.careerId.toString())).count)
         store.close()
     }
 

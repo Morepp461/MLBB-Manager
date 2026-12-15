@@ -120,4 +120,25 @@ class Stage5CompetitionTest {
         store.close()
     }
 
+    @Test fun communityCompetitionsScheduleDevelopmentMatchesWithoutRegionalSlots() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val store=CompetitionManagementStore(context)
+        val start=java.time.LocalDate.of(2027,1,1).atStartOfDay(java.time.ZoneId.of("Asia/Jakarta")).toInstant().toEpochMilli()
+        val end=start+6*86400000L
+        val season=store.createCommunityCompetition("Malang Community League","ID",start,end,1,3,"COMMUNITY")
+        val teams=store.eligibleCommunityTeams(season)
+        assertTrue(teams.size>=2)
+        val selected=teams.take(2)
+        assertNotEquals(selected[0].organization,selected[1].organization)
+        selected.forEach{store.registerCommunityTeam(season,it.id)}
+        assertEquals(1,store.initializeSeason(season))
+        val fixture=store.fixtures(season).single()
+        store.recordResult(fixture.id,2,0)
+        assertEquals(2,store.standings(season).size)
+        assertEquals(0,store.readableDatabase.rawQuery("SELECT COUNT(*) FROM official_competition_slots WHERE competition_id=(SELECT competition_id FROM competition_seasons WHERE id=?)",arrayOf(season)).use{it.moveToFirst();it.getInt(0)})
+        assertEquals(0,store.readableDatabase.rawQuery("SELECT is_official FROM competition_rules WHERE competition_id=(SELECT competition_id FROM competition_seasons WHERE id=?)",arrayOf(season)).use{it.moveToFirst();it.getInt(0)})
+        store.close()
+    }
+
 }

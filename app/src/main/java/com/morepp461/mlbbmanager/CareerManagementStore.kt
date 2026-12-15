@@ -37,7 +37,7 @@ data class CareerCompetitionOption(val id: String, val name: String)
 data class CareerSlotOption(val id: String, val label: String, val currentOrganization: String?)
 private data class OfficialSlotData(val competitionId: String, val organizationId: String?, val label: String, val eligibilityJson: String)
 data class CareerJobOffer(val id: String, val organizationName: String, val salaryUsd: Long, val expiresAt: Long)
-data class CareerPlayerOption(val id: String, val name: String, val roleName: String)
+data class CareerPlayerOption(val id: String, val name: String, val roleName: String, val age: Int?)
 data class CareerStaffOption(val id: String, val name: String, val specialization: String)
 data class CareerHome(
     val careerId: Long,
@@ -103,7 +103,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         val now=System.currentTimeMillis()
         val result=mutableListOf<CareerPlayerOption>()
         readableDatabase.rawQuery(
-            """SELECT p.id,p.display_name,COALESCE(r.name,'Flex')
+            """SELECT p.id,p.display_name,COALESCE(r.name,'Flex'),p.birth_date
                FROM players p LEFT JOIN game_roles r ON r.id=p.primary_role_id
                WHERE p.is_active=1
                  AND NOT EXISTS(SELECT 1 FROM roster_registrations rr WHERE rr.player_id=p.id AND rr.released_at IS NULL)
@@ -111,7 +111,10 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                  AND NOT EXISTS(SELECT 1 FROM loans l WHERE l.player_id=p.id AND l.starts_at<=? AND l.ends_at>=?)
                ORDER BY p.display_name COLLATE NOCASE""",
             arrayOf(now.toString(),now.toString(),now.toString(),now.toString())
-        ).use { c -> while(c.moveToNext()) result += CareerPlayerOption(c.getString(0),c.getString(1),c.getString(2)) }
+        ).use { c -> while(c.moveToNext()) {
+            val age=if(c.isNull(3)) null else runCatching { java.time.Period.between(java.time.LocalDate.parse(c.getString(3)),java.time.LocalDate.now()).years }.getOrNull()
+            result += CareerPlayerOption(c.getString(0),c.getString(1),c.getString(2),age)
+        } }
         return result
     }
 
@@ -220,6 +223,10 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     }
                     options.academyPlayerIds.forEach { playerId ->
                         require(isAvailablePlayer(db,playerId,now)) { "A selected academy player is no longer available." }
+                        val birthDate=queryString(db,"SELECT birth_date FROM players WHERE id=?",arrayOf(playerId))
+                            ?: error("Every academy player must have a verified birth date.")
+                        val age=java.time.Period.between(java.time.LocalDate.parse(birthDate),java.time.LocalDate.now()).years
+                        require(age in 13..19) { "Academy players must be between 13 and 19 years old." }
                     }
                     options.firstTeamStaffIds.forEach { staffId ->
                         require(isAvailableStaff(db,staffId,now)) { "A selected first-team staff member is no longer available." }

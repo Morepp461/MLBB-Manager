@@ -1,0 +1,62 @@
+package com.morepp461.mlbbmanager
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@Composable
+fun PlayerManagementScreen(home:CareerHome,store:PlayerManagementStore) {
+ val scope=rememberCoroutineScope()
+ var teams by remember{mutableStateOf(emptyList<SquadTeam>())};var team by remember{mutableStateOf<SquadTeam?>(null)}
+ var players by remember{mutableStateOf(emptyList<SquadPlayer>())};var free by remember{mutableStateOf(emptyList<SquadPlayer>())}
+ var staff by remember{mutableStateOf(emptyList<SquadStaff>())};var reports by remember{mutableStateOf(emptyList<String>())}
+ var tab by remember{mutableStateOf("ROSTER")};var error by remember{mutableStateOf<String?>(null)};var note by remember{mutableStateOf<String?>(null)}
+ var create by remember{mutableStateOf(false)};var hire by remember{mutableStateOf(false)};var scrim by remember{mutableStateOf(false)}
+ var name by remember{mutableStateOf("")};var dob by remember{mutableStateOf("2005-01-01")};var role by remember{mutableStateOf("mid")};var country by remember{mutableStateOf("ID")}
+ var salary by remember{mutableStateOf("1000")};var duration by remember{mutableStateOf("2")};var staffName by remember{mutableStateOf("")};var staffRole by remember{mutableStateOf("HEAD_COACH")};var opponent by remember{mutableStateOf("")}
+ fun refresh(){scope.launch{runCatching{withContext(Dispatchers.IO){val t=store.teams(home.careerId);val chosen=t.firstOrNull{it.id==team?.id}?:t.firstOrNull();Triple(t,chosen,chosen?.let{store.roster(it.id)}?:emptyList()) to (store.availablePlayers() to store.staff(home.careerId)) to store.reports(home.careerId)}}.onSuccess{v->teams=v.first.first.first;team=v.first.first.second;players=v.first.first.third;free=v.first.second.first;staff=v.first.second.second;reports=v.second}.onFailure{error=it.message}}}
+ LaunchedEffect(home.careerId){refresh()}
+ Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+  Text("PLAYER & SQUAD MANAGEMENT",color=Color(0xFFE34B4B),fontSize=12.sp,fontWeight=FontWeight.Bold)
+  Text(home.organizationName?: "No active organization",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold)
+  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){teams.forEach{FilterChip(selected=team?.id==it.id,onClick={team=it;refresh()},label={Text(it.type+" "+it.count+"/10")})}}
+  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("ROSTER","FREE AGENTS","STAFF","DEVELOPMENT","SCOUTING","SCRIMS").forEach{FilterChip(selected=tab==it,onClick={tab=it},label={Text(it,fontSize=9.sp)})}}
+  error?.let{Text(it,color=Color.Red)};note?.let{Text(it,color=Color(0xFF8ED6A7))}
+  when(tab){
+   "ROSTER"->{
+    team?.let{val warning=runCatching{store.warnings(it.id)}.getOrNull();Text("ROSTER "+players.size+"/10 • CHEMISTRY "+it.chemistry,color=Color.White)
+     warning?.sizeWarning?.let{Text(it,color=Color(0xFFFFC36B))};warning?.missingRoles?.takeIf{it.isNotEmpty()}?.let{Text("Role coverage warning: "+it.joinToString(),color=Color(0xFFFFC36B))}
+    }
+    players.forEach{p->Card(Modifier.fillMaxWidth()){Row(Modifier.padding(8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){Column(Modifier.weight(1f)){Text(p.name,fontWeight=FontWeight.Bold);Text(p.role+" • Age "+(p.age?.toString()?: "?")+" • OVR "+p.overall+" • POT "+p.potential+" • Fatigue "+p.fatigue,fontSize=10.sp)}
+     TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.training(home.careerId,team!!.id,p.id)}}.onSuccess{note="Training completed; attribute gain +"+it;refresh()}.onFailure{error=it.message}}}){Text("TRAIN")}
+     TextButton(onClick={scope.launch{withContext(Dispatchers.IO){store.recover(p.id)};note="Recovery applied.";refresh()}}){Text("RECOVER")}
+     if(team?.type=="ACADEMY")TextButton(onClick={scope.launch{val first=teams.firstOrNull{it.type=="FIRST"};runCatching{withContext(Dispatchers.IO){require(first!=null){"First team not found."};store.promote(home.careerId,p.id,first.id)}}.onSuccess{note="Player promoted.";refresh()}.onFailure{error=it.message}}}){Text("PROMOTE")}
+    }}}
+    if(players.isEmpty())Text("Roster masih kosong. Buat pemain atau rekrut pemain bebas.",color=Color.LightGray)
+   }
+   "FREE AGENTS"->{
+    Button(onClick={create=true}){Text("CREATE PLAYER")}
+    free.forEach{p->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Column(Modifier.weight(1f)){Text(p.name,color=Color.White);Text(p.role+" • "+(p.age?.toString()?: "Age unknown")+" • OVR "+p.overall,fontSize=10.sp,color=Color.LightGray)}
+      TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.signPlayer(home.careerId,team!!.id,p.id,salary.toLongOrNull()?:0,duration.toIntOrNull()?:1)}}.onSuccess{note="Player signed.";refresh()}.onFailure{error=it.message}}}){Text("SIGN")}
+      TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.scout(home.careerId,p.id)}}.onSuccess{note="Scouting report created.";refresh()}.onFailure{error=it.message}}}){Text("SCOUT")}
+    }}
+   }
+   "STAFF"->{Button(onClick={hire=true}){Text("HIRE STAFF")};staff.forEach{Text(it.name+" • "+it.specialization+" • "+it.team,color=Color.White)}}
+   "DEVELOPMENT"->{players.forEach{p->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(p.name+" • OVR "+p.overall+" • POT "+p.potential,color=Color.White);TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.training(home.careerId,team!!.id,p.id,"decision_making","HIGH")}}.onSuccess{note="Development session gain +"+it;refresh()}.onFailure{error=it.message}}}){Text("HIGH INTENSITY")}}}}
+   "SCOUTING"->{free.take(30).forEach{p->Row{Text(p.name,Modifier.weight(1f),color=Color.White);TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.scout(home.careerId,p.id)}}.onSuccess{note="Report created.";refresh()}.onFailure{error=it.message}}}){Text("SCOUT")}}};reports.forEach{Text(it,color=Color.LightGray,fontSize=10.sp)}}
+   "SCRIMS"->{Button(onClick={scrim=true}){Text("SCHEDULE SCRIM")};val rows=runCatching{store.readableDatabase.rawQuery("SELECT id,opponent_name,game_count,status FROM scrim_sessions WHERE career_id=? ORDER BY scheduled_at DESC",arrayOf(home.careerId.toString())).use{c->buildList{while(c.moveToNext())add(arrayOf(c.getString(0),c.getString(1),c.getInt(2).toString(),c.getString(3)))}}}.getOrDefault(emptyList());rows.forEach{r->Row{Text(r[1]+" • "+r[2]+" games • "+r[3],Modifier.weight(1f),color=Color.White);if(r[3]=="PLANNED")TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.finishScrim(r[0])}}.onSuccess{note="Scrim completed; chemistry +1.";refresh()}.onFailure{error=it.message}}}){Text("MARK WIN")}}}}
+  }
+ }
+ if(create)AlertDialog(onDismissRequest={create=false},title={Text("Create original player")},text={Column{OutlinedTextField(name,{name=it},label={Text("Name")});OutlinedTextField(dob,{dob=it},label={Text("Birth date YYYY-MM-DD")});OutlinedTextField(role,{role=it},label={Text("Role id: exp/jungle/mid/gold/roam")});OutlinedTextField(country,{country=it},label={Text("Country code")})}},confirmButton={TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){val id=store.createPlayer(name,dob,country,role);store.signPlayer(home.careerId,team!!.id,id,salary.toLongOrNull()?:0,duration.toIntOrNull()?:1)}}.onSuccess{create=false;name="";note="Player created and signed.";refresh()}.onFailure{error=it.message}}}){Text("CREATE & SIGN")}},dismissButton={TextButton(onClick={create=false}){Text("CANCEL")}})
+ if(hire)AlertDialog(onDismissRequest={hire=false},title={Text("Hire staff")},text={Column{OutlinedTextField(staffName,{staffName=it},label={Text("Name")});OutlinedTextField(staffRole,{staffRole=it},label={Text("HEAD_COACH / ASSISTANT_COACH / ANALYST / SCOUT / PERFORMANCE_COACH / TEAM_MANAGER")})}},confirmButton={TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.hireStaff(home.careerId,staffName,staffRole,team!!.id)}}.onSuccess{hire=false;staffName="";note="Staff hired.";refresh()}.onFailure{error=it.message}}}){Text("HIRE")}},dismissButton={TextButton(onClick={hire=false}){Text("CANCEL")}})
+ if(scrim)AlertDialog(onDismissRequest={scrim=false},title={Text("Schedule scrim")},text={OutlinedTextField(opponent,{opponent=it},label={Text("Opponent")})},confirmButton={TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.scrim(home.careerId,team!!.id,opponent,5)}}.onSuccess{scrim=false;opponent="";note="Scrim scheduled.";refresh()}.onFailure{error=it.message}}}){Text("SCHEDULE")}},dismissButton={TextButton(onClick={scrim=false}){Text("CANCEL")}})
+}

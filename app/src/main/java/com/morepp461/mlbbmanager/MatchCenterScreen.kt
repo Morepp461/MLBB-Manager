@@ -26,12 +26,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 private val MatchBg=Color(0xFF171922)
 private val MatchPanel=Color(0xFF222631)
 private val MatchMuted=Color(0xFF9CA3B1)
 private val MatchRed=Color(0xFFE34B4B)
 private val MatchGold=Color(0xFFE2B45B)
+
+private data class MatchCenterRefreshData(val fixtures:List<MatchFixtureOption>,val userTeam:String?,val brackets:List<MatchBracketOption>,val nationalMatches:List<MatchNationalOption>,val nationalBrackets:List<MatchNationalBracketOption>,val players:List<MatchPlayerOption>,val heroes:List<MatchHeroOption>)
 
 @Composable
 fun MatchCenterScreen(
@@ -45,6 +48,13 @@ fun MatchCenterScreen(
     var bracketMatches by remember { mutableStateOf(emptyList<MatchBracketOption>()) }
     var nationalMatches by remember { mutableStateOf(emptyList<MatchNationalOption>()) }
     var nationalBracketMatches by remember { mutableStateOf(emptyList<MatchNationalBracketOption>()) }
+    var rosterPlayers by remember { mutableStateOf(emptyList<MatchPlayerOption>()) }
+    var heroOptions by remember { mutableStateOf(emptyList<MatchHeroOption>()) }
+    var selectedPlayerId by remember { mutableStateOf("") }
+    var selectedHeroId by remember { mutableStateOf("") }
+    var heroMastery by remember { mutableFloatStateOf(25f) }
+    var playerMenu by remember { mutableStateOf(false) }
+    var heroMenu by remember { mutableStateOf(false) }
     var userTeam by remember { mutableStateOf<String?>(null) }
     var philosophy by remember { mutableStateOf("OBJECTIVE_CONTROL") }
     var speedMode by remember { mutableIntStateOf(0) }
@@ -55,14 +65,23 @@ fun MatchCenterScreen(
     fun refresh() {
         scope.launch {
             runCatching { withContext(Dispatchers.IO) {
-                Triple(Pair(store.fixtures(),store.userTeam(careerId)),Pair(store.bracketMatches(),store.nationalMatches()),store.nationalBracketMatches())
+                val team=store.userTeam(careerId)
+                MatchCenterRefreshData(store.fixtures(),team,store.bracketMatches(),store.nationalMatches(),
+                    store.nationalBracketMatches(),if(team!=null)store.userTeamPlayers(team) else emptyList(),store.heroOptions())
             } }.onSuccess {
-                fixtures=it.first.first
-                userTeam=it.first.second
-                bracketMatches=it.second.first
-                nationalMatches=it.second.second
-                nationalBracketMatches=it.third
+                fixtures=it.fixtures
+                userTeam=it.userTeam
+                bracketMatches=it.brackets
+                nationalMatches=it.nationalMatches
+                nationalBracketMatches=it.nationalBrackets
+                rosterPlayers=it.players
+                heroOptions=it.heroes
                 if(userTeam!=null) philosophy=withContext(Dispatchers.IO){store.teamPhilosophy(userTeam!!)}
+                if(selectedPlayerId.isBlank()) selectedPlayerId=rosterPlayers.firstOrNull()?.id.orEmpty()
+                if(selectedHeroId.isBlank()) selectedHeroId=heroOptions.firstOrNull()?.id.orEmpty()
+                if(selectedPlayerId.isNotBlank()&&selectedHeroId.isNotBlank()) {
+                    heroMastery=withContext(Dispatchers.IO){store.heroProficiency(selectedPlayerId,selectedHeroId)}.toFloat()
+                }
             }.onFailure { onError(it.message ?: "Gagal memuat jadwal pertandingan.") }
         }
     }

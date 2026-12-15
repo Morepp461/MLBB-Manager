@@ -38,7 +38,7 @@ class GameDatabaseTest {
         assertEquals(655, sql.rawQuery("SELECT COUNT(*) FROM players", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(160, sql.rawQuery("SELECT COUNT(*) FROM staff", null).use {
+        assertEquals(164, sql.rawQuery("SELECT COUNT(*) FROM staff", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertEquals(655, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations", null).use {
@@ -74,7 +74,7 @@ class GameDatabaseTest {
         assertEquals(83, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE competition_season_id='mdl-ph-s8-2026'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(12, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'dev26-my-team-%'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(297, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE competition_season_id IN ('mdl-id-s13-2026','mdl-ph-s8-2026','mal-my-s6-2026')", null).use { it.moveToFirst(); it.getInt(0) })
-        assertEquals(45, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id LIKE 'mdl26-%' OR team_id LIKE 'dev26-my-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(49, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id LIKE 'mdl26-%' OR team_id LIKE 'dev26-my-%'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(17, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE team_type='ACADEMY'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(0, sql.rawQuery("SELECT COUNT(*) FROM teams t WHERE t.team_type='ACADEMY' AND NOT EXISTS (SELECT 1 FROM team_staff ts WHERE ts.team_id=t.id)", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(94, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id LIKE 'mpl26-%'", null).use { it.moveToFirst(); it.getInt(0) })
@@ -88,7 +88,7 @@ class GameDatabaseTest {
         assertEquals(15, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id LIKE 'dev26-my-%'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM database_packages WHERE package_id='community.development-leagues-2026'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM database_packages WHERE package_id='community.mpl-global-staff-2026'", null).use { it.moveToFirst(); it.getInt(0) })
-        assertEquals(160, sql.rawQuery("SELECT COUNT(*) FROM team_staff", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(164, sql.rawQuery("SELECT COUNT(*) FROM team_staff", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(3, sql.rawQuery("SELECT COUNT(*) FROM competitions WHERE tier='DEVELOPMENT'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM database_packages WHERE package_id='community.mpl-global-2026'", null).use {
             it.moveToFirst(); it.getInt(0)

@@ -503,7 +503,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
     }
 
     fun setTierReputation(careerId: Long, competitionTier: String, score: Int) {
-        require(competitionTier.isNotBlank() && score in 0..100) { "Invalid competition tier reputation." }
+        require(score in 0..100 && exists(readableDatabase,"SELECT 1 FROM competitions WHERE tier=? AND is_active=1",arrayOf(competitionTier.trim().uppercase()))) { "Unknown competition tier or invalid reputation." }
         val manager=queryString(readableDatabase,"SELECT manager_id FROM career_context WHERE career_id=?",arrayOf(careerId.toString()))
             ?: error("Career not found.")
         writableDatabase.insertWithOnConflict("manager_tier_reputation",null,ContentValues().apply {

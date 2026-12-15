@@ -109,6 +109,17 @@ internal object Stage3Schema {
                 FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
                 FOREIGN KEY(organization_id) REFERENCES organizations(id)
             )""",
+            """CREATE TABLE IF NOT EXISTS owner_profiles(
+                owner_id TEXT PRIMARY KEY,
+                personality_key TEXT NOT NULL,
+                FOREIGN KEY(owner_id) REFERENCES owners(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS organization_startup_profiles(
+                organization_id TEXT PRIMARY KEY,
+                initial_capital_usd INTEGER NOT NULL CHECK(initial_capital_usd>0),
+                created_at INTEGER NOT NULL,
+                FOREIGN KEY(organization_id) REFERENCES organizations(id) ON DELETE CASCADE
+            )""",
             """CREATE TABLE IF NOT EXISTS organization_creation_steps(
                 career_id INTEGER PRIMARY KEY,
                 organization_id TEXT NOT NULL,

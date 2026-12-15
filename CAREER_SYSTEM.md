@@ -84,3 +84,17 @@ GM dapat ditawari posisi pelatih tim nasional. Kelayakan bergantung reputasi, pe
 ## 10. Arsip akhir karier
 
 Setelah 60 season, career masuk read-only archive. Semua layar sejarah tetap tersedia. Tidak ada kalender, pertandingan, transfer, atau perubahan dunia baru.
+## Stage 3 implementation — GM career and organization management
+
+The Android implementation now supports the three career entry modes: Take a Job from an active organization, Create Organization, and Unemployed. GM profiles persist birth date/country, background, difficulty, structured global/regional/tier reputation, specialist strengths, and background-effect metadata. Initial background modifiers are deliberately bounded and stored as career data rather than hard-coded UI labels.
+
+Employment state is career-specific. An unemployed GM can apply to active organizations; an organization decision can issue an expiring offer; the GM explicitly accepts one offer, which closes competing pending offers and creates the manager contract. Resignation updates the employment state and closes an active contract.
+
+Organization creation is a two-step wizard:
+1. Identity, competition, and official slot selection.
+2. First-team and academy roster-size plans, separate staff plans, owner, and initial board target.
+
+A replacement is accepted only when the selected slot is active and linked to an official competition-rule snapshot for the same competition. Community-imported competition rules and slot definitions are not accepted. The career records the replaced organization without mutating the base competition rules. The organization receives separate first-team and academy team records. Actual player registrations and staff appointments remain Stage 4 work; the Stage 3 wizard records the requested roster/staff plan and does not invent players or staff.
+
+Owner, board confidence/patience, and active board target are stored per career. Changing the target supersedes the previous target instead of overwriting its history. The generic reference seed does not contain licensed active competitions or official slots, so Create Organization and Take a Job remain data-driven and show an empty state until an eligible official/community-safe dataset is installed.
+

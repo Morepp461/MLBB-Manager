@@ -113,4 +113,20 @@ class CareerManagementStoreTest {
     }
 
 
+
+    @Test fun legacyFoundationCareerMetadataIsPreservedButNotLoadedAsPlayableCareer() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val legacy=CareerStore(context)
+        legacy.createCareer("Legacy GM","Legacy Org","Medium")
+        legacy.close()
+        val store=CareerManagementStore(context)
+        assertNull(store.home())
+        val playable=store.startCareer(CareerStartOptions("New GM",null,"ID","BEGINNER","Medium","UNEMPLOYED"))
+        assertEquals("New GM",store.home()?.managerName)
+        assertNotEquals(0L,playable.careerId)
+        store.close()
+    }
+
+
 }

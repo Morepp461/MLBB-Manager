@@ -8,7 +8,7 @@ import java.util.UUID
 
 data class SquadTeam(val id:String,val name:String,val type:String,val count:Int,val chemistry:Int)
 data class SquadPlayer(val id:String,val name:String,val birthDate:String?,val age:Int?,val role:String,val overall:Int,val potential:Int,val fatigue:Int,val salary:Long?)
-data class SquadStaff(val id:String,val name:String,val specialization:String,val team:String)
+data class SquadStaff(val id:String,val name:String,val specialization:String,val team:String,val country:String?=null)
 data class SquadLoan(val id:String,val player:String,val parentOrganization:String,val endsAt:Long)
 data class SquadContractOffer(val id:String,val player:String,val salary:Long,val seasons:Int,val expiresAt:Long)
 data class SquadLineupMember(val playerId:String,val playerName:String,val role:String,val type:String,val order:Int)
@@ -243,6 +243,33 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   }finally{db.endTransaction()}
  }
 
+
+ fun availableStaff():List<SquadStaff> {
+  val result=mutableListOf<SquadStaff>();val now=System.currentTimeMillis()
+  readableDatabase.rawQuery("""SELECT s.id,s.display_name,s.specialization,s.country_id FROM staff s
+   WHERE s.is_fictional=1
+   AND NOT EXISTS(SELECT 1 FROM team_staff ts WHERE ts.staff_id=s.id AND ts.ends_at IS NULL)
+   AND NOT EXISTS(SELECT 1 FROM staff_contract_terms ct WHERE ct.staff_id=s.id AND ct.terminated_at IS NULL AND ct.ends_at>=?)
+   ORDER BY s.country_id,s.display_name LIMIT 300""",arrayOf(now.toString())).use{c->while(c.moveToNext())result+=SquadStaff(c.getString(0),c.getString(1),c.getString(2),"Free Agent",if(c.isNull(3))null else c.getString(3))}
+  return result
+ }
+ fun hireExistingStaff(career:Long,staffId:String,team:String,salary:Long=0,seasons:Int=2) {
+  require(salary>=0&&seasons in 1..6){"Term staf tidak valid."}
+  val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis()
+  db.beginTransaction()
+  try {
+   require(teamOrg(db,team,orgId)){"Tim tidak valid."}
+   val specialization=db.rawQuery("""SELECT s.specialization FROM staff s WHERE s.id=? AND s.is_fictional=1
+    AND NOT EXISTS(SELECT 1 FROM team_staff ts WHERE ts.staff_id=s.id AND ts.ends_at IS NULL)
+    AND NOT EXISTS(SELECT 1 FROM staff_contract_terms ct WHERE ct.staff_id=s.id AND ct.terminated_at IS NULL AND ct.ends_at>=?)""",arrayOf(staffId,now.toString())).use{c->require(c.moveToFirst()){"Kandidat staf tidak tersedia atau sudah direkrut."};c.getString(0)}
+   listOf("game_knowledge","communication","leadership","development","analysis").forEach{key->
+    db.insertWithOnConflict("staff_attributes",null,ContentValues().apply{put("staff_id",staffId);put("attribute_key",key);put("value",50)},android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE)
+   }
+   db.insertOrThrow("staff_contract_terms",null,ContentValues().apply{put("id","staff-contract:"+UUID.randomUUID());put("staff_id",staffId);put("organization_id",orgId);put("salary_usd",salary);put("contract_seasons",seasons);put("workload",50);put("performance",50);put("starts_at",now);put("ends_at",now+seasons*365L*86400000L)})
+   db.insertOrThrow("team_staff",null,ContentValues().apply{put("team_id",team);put("staff_id",staffId);put("role",specialization);put("starts_at",now)})
+   db.setTransactionSuccessful()
+  }finally{db.endTransaction()}
+ }
  fun hireStaff(career:Long,name:String,specialization:String,team:String,salary:Long=0,seasons:Int=2) {
   require(name.trim().length in 2..80&&salary>=0&&seasons in 1..6){"Data staf tidak valid."}
   require(specialization in listOf("HEAD_COACH","ASSISTANT_COACH","ANALYST","SCOUT","PERFORMANCE_COACH","TEAM_MANAGER")){"Spesialisasi staf tidak dikenal."}
@@ -260,7 +287,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
  }
  fun staff(career:Long):List<SquadStaff> {
   val result=mutableListOf<SquadStaff>();val orgId=org(career)
-  readableDatabase.rawQuery("""SELECT s.id,s.display_name,s.specialization,t.name FROM staff s JOIN team_staff ts ON ts.staff_id=s.id AND ts.ends_at IS NULL JOIN teams t ON t.id=ts.team_id JOIN staff_contract_terms ct ON ct.staff_id=s.id AND ct.organization_id=t.organization_id AND ct.terminated_at IS NULL AND ct.ends_at>=? WHERE t.organization_id=? ORDER BY t.team_type,s.display_name""",arrayOf(System.currentTimeMillis().toString(),orgId)).use{c->while(c.moveToNext())result+=SquadStaff(c.getString(0),c.getString(1),c.getString(2),c.getString(3))}
+  readableDatabase.rawQuery("""SELECT s.id,s.display_name,s.specialization,t.name,s.country_id FROM staff s JOIN team_staff ts ON ts.staff_id=s.id AND ts.ends_at IS NULL JOIN teams t ON t.id=ts.team_id JOIN staff_contract_terms ct ON ct.staff_id=s.id AND ct.organization_id=t.organization_id AND ct.terminated_at IS NULL AND ct.ends_at>=? WHERE t.organization_id=? ORDER BY t.team_type,s.display_name""",arrayOf(System.currentTimeMillis().toString(),orgId)).use{c->while(c.moveToNext())result+=SquadStaff(c.getString(0),c.getString(1),c.getString(2),c.getString(3),if(c.isNull(4))null else c.getString(4))}
   return result
  }
  fun reassignStaff(career:Long,staffId:String,team:String) {

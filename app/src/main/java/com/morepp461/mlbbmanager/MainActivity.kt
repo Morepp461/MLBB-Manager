@@ -154,6 +154,7 @@ private fun CreateCareerScreen(
     var manager by remember { mutableStateOf("") }
     var birthDate by remember { mutableStateOf("") }
     var country by remember { mutableStateOf(countries.firstOrNull()?.first.orEmpty()) }
+    var organizationCountry by remember { mutableStateOf(countries.firstOrNull()?.first.orEmpty()) }
     var background by remember { mutableStateOf("BEGINNER") }
     var difficulty by remember { mutableStateOf("Medium") }
     var initialSalary by remember { mutableStateOf("") }
@@ -172,7 +173,10 @@ private fun CreateCareerScreen(
     var academyRoster by remember { mutableStateOf(6) }
     var firstStaffPlan by remember { mutableStateOf("Head coach and analyst to be appointed in Stage 4") }
     var academyStaffPlan by remember { mutableStateOf("Dedicated academy coach and support staff to be appointed in Stage 4") }
-    LaunchedEffect(countries) { if(country.isBlank() && countries.isNotEmpty()) country=countries.first().first }
+    LaunchedEffect(countries) {
+        if(country.isBlank() && countries.isNotEmpty()) country=countries.first().first
+        if(organizationCountry.isBlank() && countries.isNotEmpty()) organizationCountry=countries.first().first
+    }
 
     PanelCard {
         Text("CREATE NEW CAREER",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
@@ -215,6 +219,8 @@ private fun CreateCareerScreen(
                 if(creationStep==1) {
                     Text("Tahap 1 dari 2 • Identitas, liga, dan slot",color=White,fontWeight=FontWeight.SemiBold)
                     OutlinedTextField(orgName,{orgName=it},label={Text("Organization name")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                    Text("Organization country",color=Muted,fontSize=11.sp)
+                    ChoiceRow(countries.map{it.second to it.first},organizationCountry){organizationCountry=it}
                     Text("Competition",color=Muted,fontSize=11.sp)
                     ChoiceRow(competitions.map{it.name to it.id},competition ?: "") {
                         competition=it; slot=null
@@ -244,7 +250,7 @@ private fun CreateCareerScreen(
                         Button(onClick={
                             onCreate(CareerStartOptions(managerName=manager,birthDate=birthDate.takeIf{it.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))},
                                 countryId=country.takeIf{it.isNotBlank()},background=background,difficulty=difficulty,mode=mode,
-                                organizationName=orgName,competitionId=competition,slotId=slot,ownerName=owner,
+                                organizationName=orgName,organizationCountryId=organizationCountry.takeIf{it.isNotBlank()},competitionId=competition,slotId=slot,ownerName=owner,
                                 boardTargetType=target,boardTargetValue=target.replace('_',' ').lowercase().replaceFirstChar{it.uppercase()},
                                 firstTeamRosterTarget=firstRoster,academyRosterTarget=academyRoster,
                                 firstTeamStaffPlan=firstStaffPlan,academyStaffPlan=academyStaffPlan,

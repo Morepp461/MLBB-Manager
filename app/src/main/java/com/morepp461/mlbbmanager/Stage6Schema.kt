@@ -168,6 +168,15 @@ internal object Stage6Schema {
             "CREATE INDEX IF NOT EXISTS idx_match_series_national ON match_series(national_event_match_id,national_bracket_node_id)"
         )
         statements.forEach(db::execSQL)
+        // The base game schema introduced this table before Stage 6 without updated_at.
+        // CREATE TABLE IF NOT EXISTS cannot evolve that existing table, so migrate it explicitly.
+        val proficiencyColumns = mutableSetOf<String>()
+        db.rawQuery("PRAGMA table_info(player_hero_proficiency)", null).use { cursor ->
+            while (cursor.moveToNext()) proficiencyColumns += cursor.getString(1)
+        }
+        if ("updated_at" !in proficiencyColumns) {
+            db.execSQL("ALTER TABLE player_hero_proficiency ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0")
+        }
         db.execSQL(
             "INSERT OR IGNORE INTO team_tactics_profiles(team_id,philosophy_key,updated_at) SELECT id,'OBJECTIVE_CONTROL',? FROM teams WHERE is_active=1",
             arrayOf(System.currentTimeMillis())

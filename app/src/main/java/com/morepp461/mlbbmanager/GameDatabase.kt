@@ -4,18 +4,19 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-open class GameDatabase(context: Context) : SQLiteOpenHelper(context, "mlbb_manager.db", null, 5) {
+open class GameDatabase(context: Context) : SQLiteOpenHelper(context, "mlbb_manager.db", null, 6) {
     private val seedContext = context.applicationContext
     init { setWriteAheadLoggingEnabled(true) }
     override fun onConfigure(db: SQLiteDatabase) { super.onConfigure(db); db.setForeignKeyConstraintsEnabled(true) }
-    override fun onCreate(db: SQLiteDatabase) { schema.forEach(db::execSQL); extendedSchema.forEach(db::execSQL); seed(db); DatabaseSeed2026.apply(db, seedContext); db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(2,?,?,?)", arrayOf("World database schema",System.currentTimeMillis(),"stage2-schema-v2")); db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(3,?,?,?)", arrayOf("Verified 2026 competition metadata and MPL ID S18 roster snapshot",System.currentTimeMillis(),"stage2-seed-v3")); db.execSQL("PRAGMA user_version=3"); Stage3Schema.ensure(db); Stage4Schema.ensure(db); db.execSQL("PRAGMA user_version=5") }
+    override fun onCreate(db: SQLiteDatabase) { schema.forEach(db::execSQL); extendedSchema.forEach(db::execSQL); seed(db); DatabaseSeed2026.apply(db, seedContext); db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(2,?,?,?)", arrayOf("World database schema",System.currentTimeMillis(),"stage2-schema-v2")); db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(3,?,?,?)", arrayOf("Verified 2026 competition metadata and MPL ID S18 roster snapshot",System.currentTimeMillis(),"stage2-seed-v3")); db.execSQL("PRAGMA user_version=3"); Stage3Schema.ensure(db); Stage4Schema.ensure(db); db.execSQL("PRAGMA user_version=6") }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         require(oldVersion <= newVersion) { "Database downgrade is not supported" }
         if (oldVersion < 2) { schema.forEach(db::execSQL); extendedSchema.forEach(db::execSQL); seed(db); db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(2,?,?,?)", arrayOf("World database schema",System.currentTimeMillis(),"stage2-schema-v2")) }
         if (oldVersion < 3) { DatabaseSeed2026.apply(db, seedContext); db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(3,?,?,?)", arrayOf("Verified 2026 competition metadata and MPL ID S18 roster snapshot",System.currentTimeMillis(),"stage2-seed-v3")) }
         if (oldVersion < 4) { Stage3Schema.ensure(db) }
         if (oldVersion < 5) { Stage4Schema.ensure(db) }
-        db.execSQL("PRAGMA user_version=5")
+        if (oldVersion < 6) { Stage4Schema.ensure(db) }
+        db.execSQL("PRAGMA user_version=6")
     }
     fun activatePackage(packageId: String) {
         require(packageId.isNotBlank()) { "Package id must not be blank" }

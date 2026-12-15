@@ -30,6 +30,15 @@ internal object Stage4Schema {
    SELECT id,1,CASE WHEN ends_at>=? THEN 'ACTIVE' ELSE 'EXPIRED' END,starts_at FROM contracts""",arrayOf(System.currentTimeMillis()))
   db.execSQL("INSERT OR IGNORE INTO player_development_profiles(player_id,potential,updated_at) SELECT id,70,? FROM players WHERE is_active=1",arrayOf(System.currentTimeMillis()))
   db.execSQL("INSERT OR IGNORE INTO team_chemistry(team_id,score,updated_at) SELECT id,50,? FROM teams WHERE is_active=1",arrayOf(System.currentTimeMillis()))
+  val loanColumns = mutableSetOf<String>()
+  db.rawQuery("PRAGMA table_info(loans)", null).use { c -> while (c.moveToNext()) loanColumns += c.getString(1) }
+  if ("returned_at" !in loanColumns) db.execSQL("ALTER TABLE loans ADD COLUMN returned_at INTEGER")
+  val staffContractColumns = mutableSetOf<String>()
+  db.rawQuery("PRAGMA table_info(staff_contract_terms)", null).use { c -> while (c.moveToNext()) staffContractColumns += c.getString(1) }
+  if ("terminated_at" !in staffContractColumns) db.execSQL("ALTER TABLE staff_contract_terms ADD COLUMN terminated_at INTEGER")
+  db.execSQL("CREATE INDEX IF NOT EXISTS idx_active_loans_player ON loans(player_id,returned_at,ends_at)")
+  db.execSQL("CREATE INDEX IF NOT EXISTS idx_staff_contract_active ON staff_contract_terms(staff_id,organization_id,terminated_at,ends_at)")
   db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(5,?,?,?)",arrayOf("Players roster staff contracts and development",System.currentTimeMillis(),"stage4-player-roster-staff-v2"))
+  db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(6,?,?,?)",arrayOf("Stage 4 loan lifecycle integrity",System.currentTimeMillis(),"stage4-loan-returned-at-v1"))
  }
 }

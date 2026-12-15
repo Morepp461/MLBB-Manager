@@ -5,8 +5,8 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 ## Status keseluruhan
 
 - Tahap selesai: **3/8**
-- Tahap aktif: **Tahap 4 — Pemain, roster, staf, kontrak dan pengembangan (SIAP DIMULAI)**
-- Status proyek: **TAHAP 1–3 SELESAI**
+- Tahap aktif: **Tahap 4 — Pemain, roster, staf, kontrak dan pengembangan (DALAM PENGERJAAN)**
+- Status proyek: **TAHAP 1–3 SELESAI; TAHAP 4 BELUM SELESAI**
 - Aturan batch: satu tahap tepat satu batch; tidak ada sub-batch atau pemecahan tahap.
 
 ## Register checkpoint
@@ -16,7 +16,7 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 | 1 | Fondasi aplikasi dan toolchain | **SELESAI** | Checkpoint 2026-12-15 |
 | 2 | Database game dan data dunia | **SELESAI** | Checkpoint 2026-12-15 |
 | 3 | Karier GM dan manajemen organisasi | **SELESAI** | Checkpoint 2026-12-15, PR #4 merged |
-| 4 | Pemain, roster, staf, kontrak dan pengembangan | **SIAP DIMULAI** | Tahap 3 final dan CI PASS |
+| 4 | Pemain, roster, staf, kontrak dan pengembangan | **DALAM PENGERJAAN** | Koreksi checkpoint: PR #6 belum memenuhi seluruh acceptance; perbaikan di branch `fix/stage4-complete-domain-and-database` |
 | 5 | Kompetisi, kalender dan tim nasional | MENUNGGU | Belum dimulai |
 | 6 | Match engine, taktik dan pengalaman pertandingan | MENUNGGU | Belum dimulai |
 | 7 | Simulasi dunia, keuangan, sejarah, save dan Database Editor | MENUNGGU | Belum dimulai |
@@ -177,48 +177,45 @@ Setiap checkpoint berikutnya harus menambahkan satu entri final dengan bukti com
 
 ### Tahap 4 — Pemain, roster, staf, kontrak dan pengembangan
 
-- **Status:** SELESAI — siap dilanjutkan ke Tahap 5.
-- **Tanggal selesai:** 15 Desember 2026.
-- **Branch implementasi:** feat/players-roster-staff-development.
-- **Pull request:** [PR #6](https://github.com/Morepp461/MLBB-Manager/pull/6), merged (squash).
-- **Implementasi final:** 98724b9c7391d1ade6805176a88337f58fbf5372.
-- **Merge commit di main:** f9cea550a85d429acc92f200ea9dea88e7e81c6c.
-- **CI PR final:** [Run #49491087334](https://github.com/Morepp461/MLBB-Manager/actions/runs/49491087334) — SUCCESS.
-- **CI main setelah merge:** [Run #49491579504](https://github.com/Morepp461/MLBB-Manager/actions/runs/49491579504) — SUCCESS.
-- **Debug APK artifact:** mlbb-manager-debug-apk, 9,092,666 bytes; tersedia pada halaman CI PR di atas.
+- **Status:** DALAM PENGERJAAN — checkpoint SELESAI sebelumnya dikoreksi.
+- **Tanggal koreksi:** 15 Desember 2026.
+- **Implementasi terdahulu:** [PR #6](https://github.com/Morepp461/MLBB-Manager/pull/6), merge commit `f9cea550a85d429acc92f200ea9dea88e7e81c6c`.
+- **Branch koreksi dan penyelesaian:** `fix/stage4-complete-domain-and-database`.
+- **PR #7:** ditutup tanpa merge karena menyatakan Tahap 4 siap ke Tahap 5 sebelum audit acceptance selesai.
 
-#### Hasil implementasi
-- Schema SQLite v5 dengan migrasi aditif/idempotent, migration history, foreign-key checks, dan backfill roster registrations lama.
-- First team dan academy, roster 6–10, validasi umur academy 13–19, promosi ke first team mulai umur 16, serta peringatan komposisi role.
-- Pembuatan dan perekrutan pemain, free agents, release, kontrak 1–6 season, buyout clause, offer/accept/reject/renew.
-- Staf dengan spesialisasi, atribut, kontrak, dan assignment terpisah untuk first team serta academy.
-- Secondary roles dengan effectiveness penalty; lineup GM berisi lima starter untuk EXP/Jungle/Mid/Gold/Roam dan hingga lima substitute. Validasi roster, role, dan pemain unik; referensi lineup dibersihkan saat pemain dilepas, ditransfer, atau dipinjamkan.
-- Scouting report berbentuk rentang potensi dan confidence, program training, fatigue/burnout recovery, scrim, hasil scrim, dan team chemistry.
-- Transfer permanen, loan fee, wage sharing, durasi, option to buy, return loan, dan buyout clause. Transisi multi-tabel menggunakan transaksi SQLite; pemain berstatus loan tidak dapat dilepas atau ditransfer sebelum dikembalikan.
-- Integrasi layar PLAYERS pada navigasi aplikasi Android serta validasi domain Rust/JNI dengan fallback Kotlin.
+#### Alasan checkpoint dibuka kembali
 
-#### File/modul utama
-- GameDatabase.kt, Stage4Schema.kt.
-- PlayerManagementStore.kt, PlayerManagementScreen.kt, MainActivity.kt.
-- rust-core/src/domain.rs, rust-core/src/lib.rs.
-- Stage4SchemaTest.kt, Stage4ManagementTest.kt.
-- DATABASE_SPECIFICATION.md, TESTING_AND_QA.md, INTERNAL_API.md, CHECKPOINTS.md.
+PR #6 telah menambahkan sebagian besar layar dan operasi domain Tahap 4, tetapi status merge dan CI hijau tidak cukup untuk menyatakan seluruh acceptance selesai. Audit lanjutan menemukan siklus hidup loan mengubah tanggal berakhir asli saat dikembalikan, operasi recovery tidak memverifikasi kepemilikan tim/career, penyelesaian scrim tidak mengikat scrim ke career pemanggil, dan siklus penugasan/terminasi staf belum tersedia. Karena itu status selesai sebelumnya tidak valid dan Tahap 5 tetap menunggu.
 
-#### Pengujian dan QA
-- Rust formatting: PASS.
-- Rust unit tests: PASS.
-- Rust clippy/lints: PASS.
-- Build Rust Android libraries: PASS.
-- Android debug build dan seluruh JVM/Robolectric tests termasuk Stage 4 roster, academy, staff, contract, transfer, loan, lineup, secondary-role, dan migrasi v4→v5: PASS.
-- Compile Android instrumentation tests: PASS.
-- Verifikasi library native dan JNI entry point: PASS.
-- Upload debug APK artifact: PASS.
-- CI ulang pada main setelah merge: PASS.
-- Pemeriksaan foreign-key/database integrity pada skenario integrasi Stage 4: PASS.
+#### Ruang lingkup yang sudah ada
 
-#### Batas integrasi yang memang menjadi dependensi tahap berikutnya
-- Transfer-window dan dual-registration mengikuti konfigurasi kompetisi/eligibility yang dibangun pada Tahap 5; tidak dibuat dengan aturan liga hard-coded.
-- Match simulation, draft execution oleh head coach, dan penggunaan lineup oleh match engine terintegrasi pada Tahap 6.
-- QA interaksi langsung pada perangkat Android fisik belum dijalankan oleh hosted CI; build, JVM tests, instrumentation compilation, native packaging, dan JNI checks sudah lulus. Uji perangkat dan release APK menjadi bagian hardening/rilis Tahap 8.
+- First team dan academy, roster 6–10, validasi usia academy 13–19 dan promosi mulai usia 16.
+- Pembuatan, signing, release, free agent, kontrak, negosiasi kontrak, buyout, transfer, loan dan return.
+- Staff profile, atribut, kontrak dan assignment terpisah untuk first team/academy.
+- Secondary role, lineup lima starter dan hingga lima substitute.
+- Scouting report, training, fatigue/burnout recovery, scrim dan chemistry.
 
-**Keputusan checkpoint:** seluruh implementasi dan automated acceptance checks Tahap 4 selesai serta sudah ter-merge ke main. Tidak ada blocker Tahap 4 yang menghalangi pekerjaan Tahap 5.
+#### Koreksi implementasi pada branch aktif
+
+- Migrasi database v5 → v6 yang aditif dan idempotent.
+- Loan menyimpan `returned_at` tanpa menimpa tanggal expiry asli; daftar loan aktif dan return memakai status return.
+- Recovery memerlukan career aktif, team milik organisasi career, dan membership pemain aktif pada team tersebut.
+- Penyelesaian scrim memvalidasi career, organisasi dan status scrim; pembatalan scrim juga tersedia di store.
+- Transfer/loan memverifikasi bahwa team sumber benar-benar milik organisasi pemegang kontrak.
+- Staff dapat dipindahkan antar tim dalam organisasi dan kontraknya dapat diakhiri; UI menyediakan kontrol assignment/release.
+- Negosiasi kontrak pemain memiliki inbox offer pending dengan aksi accept/reject; offer dibatasi pada career pemilik.
+- Training plan aktif ditutup saat pemain dilepas, dipromosikan, ditransfer atau dipinjamkan; loan tidak boleh melampaui sisa kontrak parent club.
+- Acceptance tests diperluas untuk loan history, kepemilikan recovery/scrim, dan siklus assignment/terminasi staf.
+
+#### Verifikasi yang masih wajib
+
+- Final-head GitHub Actions harus lulus seluruh job Rust dan Android.
+- Semua JVM/Robolectric tests termasuk migrasi, roster, akademi, lineup, kontrak, transfer, loan, staff dan scrim harus lulus.
+- Instrumentation tests harus berhasil dikompilasi; native ABI/JNI verification harus lulus.
+- Review seluruh diff dan database integrity/foreign-key checks.
+- Checkpoint baru berstatus SELESAI hanya setelah bukti CI final dan acceptance lengkap tersedia. Sampai itu terjadi, Tahap 5 tidak boleh dimulai.
+
+#### Catatan cakupan database dunia
+
+Paket roster faktual yang saat ini dibundel hanya merupakan snapshot MPL Indonesia Season 18 2026. Katalog kompetisi lainnya masih berupa metadata. Kelengkapan roster lintas liga adalah pekerjaan konten database dunia yang harus dinilai terhadap acceptance Tahap 2 dan tidak boleh ditutupi dengan membuat nama pemain/tim fiktif seolah-olah data resmi. Tahap 4 berfokus pada kemampuan mengelola pemain, roster, staf, kontrak dan pengembangannya.
+

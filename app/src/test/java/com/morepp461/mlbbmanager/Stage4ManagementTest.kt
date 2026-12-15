@@ -59,6 +59,16 @@ class Stage4ManagementTest {
         store.hireStaff(home.careerId,"First Coach","HEAD_COACH",first,25_000,2)
         store.hireStaff(home.careerId,"Academy Coach","HEAD_COACH",academy,15_000,2)
         assertEquals(2,db.rawQuery("SELECT COUNT(DISTINCT team_id) FROM team_staff ts JOIN teams t ON t.id=ts.team_id WHERE t.organization_id=?",arrayOf(organization)).use{it.moveToFirst();it.getInt(0)})
+        val firstTeamName=teams.first{it.id==first}.name
+        val academyTeamName=teams.first{it.id==academy}.name
+        val academyStaff=store.staff(home.careerId).single{it.team==academyTeamName}
+        store.reassignStaff(home.careerId,academyStaff.id,first)
+        assertEquals(firstTeamName,store.staff(home.careerId).single{it.id==academyStaff.id}.team)
+        store.releaseStaff(home.careerId,academyStaff.id)
+        assertFalse(store.staff(home.careerId).any{it.id==academyStaff.id})
+        val staffHistory=db.rawQuery("SELECT ends_at,terminated_at FROM staff_contract_terms WHERE staff_id=?",arrayOf(academyStaff.id)).use{it.moveToFirst();it.getLong(0) to it.getLong(1)}
+        assertTrue("Original staff contract expiry must be retained",staffHistory.first>staffHistory.second)
+        assertTrue("Staff termination timestamp must be recorded",staffHistory.second>0)
 
         val firstPlayer=store.createPlayer("First Team Player",LocalDate.now().minusYears(20).toString(),"ID","mid",85)
         store.signPlayer(home.careerId,first,firstPlayer,40_000,2)
@@ -77,7 +87,15 @@ class Stage4ManagementTest {
 
         val offerPlayer=store.createPlayer("Negotiated Player",LocalDate.now().minusYears(19).toString(),"ID","roam",82)
         val offer=store.offerPlayerContract(home.careerId,offerPlayer,33_000,3)
-        store.acceptPlayerContractOffer(offer,first)
+        assertEquals(offer,store.contractOffers(home.careerId).single().id)
+        assertThrows(IllegalArgumentException::class.java){store.acceptPlayerContractOffer(home.careerId+9999,offer,first)}
+        store.acceptPlayerContractOffer(home.careerId,offer,first)
+        val rejectedPlayer=store.createPlayer("Rejected Offer Player",LocalDate.now().minusYears(19).toString(),"ID","mid",75)
+        val rejectedOffer=store.offerPlayerContract(home.careerId,rejectedPlayer,20_000,2)
+        assertThrows(IllegalArgumentException::class.java){store.rejectPlayerContractOffer(home.careerId+9999,rejectedOffer)}
+        store.rejectPlayerContractOffer(home.careerId,rejectedOffer)
+        assertEquals("REJECTED",db.rawQuery("SELECT status FROM player_contract_negotiations WHERE id=?",arrayOf(rejectedOffer)).use{it.moveToFirst();it.getString(0)})
+        assertTrue(store.contractOffers(home.careerId).isEmpty())
         assertEquals("ACCEPTED",db.rawQuery("SELECT status FROM player_contract_negotiations WHERE id=?",arrayOf(offer)).use{it.moveToFirst();it.getString(0)})
         store.renewPlayerContract(home.careerId,offerPlayer,35_000,2)
         assertEquals(1,db.rawQuery("SELECT COUNT(*) FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' WHERE c.player_id=?",arrayOf(offerPlayer)).use{it.moveToFirst();it.getInt(0)})
@@ -86,9 +104,11 @@ class Stage4ManagementTest {
         assertEquals(1,db.rawQuery("SELECT COUNT(*) FROM scouting_reports WHERE career_id=?",arrayOf(home.careerId.toString())).use{it.moveToFirst();it.getInt(0)})
         store.training(home.careerId,first,firstPlayer,"micro","NORMAL")
         assertEquals(1,db.rawQuery("SELECT COUNT(*) FROM player_training_sessions WHERE player_id=?",arrayOf(firstPlayer)).use{it.moveToFirst();it.getInt(0)})
+        store.release(home.careerId,first,firstPlayer)
+        assertEquals(0,db.rawQuery("SELECT COUNT(*) FROM player_training_plans WHERE player_id=? AND is_active=1",arrayOf(firstPlayer)).use{it.moveToFirst();it.getInt(0)})
         store.scrim(home.careerId,first,"Test Opponent",5)
         val scrim=db.rawQuery("SELECT id FROM scrim_sessions WHERE career_id=?",arrayOf(home.careerId.toString())).use{it.moveToFirst();it.getString(0)}
-        store.finishScrim(scrim,"WIN")
+        store.finishScrim(home.careerId,scrim,"WIN")
         assertEquals("COMPLETED",db.rawQuery("SELECT status FROM scrim_sessions WHERE id=?",arrayOf(scrim)).use{it.moveToFirst();it.getString(0)})
 
         val transferTarget=foreignPlayer(db,"transfer")
@@ -103,7 +123,19 @@ class Stage4ManagementTest {
         assertThrows(IllegalArgumentException::class.java){store.transferPlayer(home.careerId,loanTarget,first,1_000,1_000,1)}
         store.returnLoan(home.careerId,db.rawQuery("SELECT id FROM loans WHERE player_id=?",arrayOf(loanTarget)).use{it.moveToFirst();it.getString(0)})
         assertTrue(store.activeLoans(home.careerId).isEmpty())
+        val loanHistory=db.rawQuery("SELECT ends_at,returned_at FROM loans WHERE player_id=?",arrayOf(loanTarget)).use{it.moveToFirst();it.getLong(0) to it.getLong(1)}
+        assertTrue("Original loan expiry must be retained",loanHistory.first>loanHistory.second)
+        assertTrue("Return timestamp must be recorded",loanHistory.second>0)
         assertTrue(db.rawQuery("SELECT 1 FROM team_roster_memberships WHERE player_id=? AND membership_type='PERMANENT' AND left_at IS NULL",arrayOf(loanTarget)).use{it.moveToFirst()})
+        store.loanPlayer(home.careerId,loanTarget,first,100,50,1)
+        assertEquals(1,store.activeLoans(home.careerId).size)
+        val secondLoan=db.rawQuery("SELECT id FROM loans WHERE player_id=? AND returned_at IS NULL",arrayOf(loanTarget)).use{it.moveToFirst();it.getString(0)}
+        store.returnLoan(home.careerId,secondLoan)
+        store.transferPlayer(home.careerId,loanTarget,first,1_000,1_000,1)
+        assertEquals(1,db.rawQuery("SELECT COUNT(*) FROM transfers WHERE player_id=?",arrayOf(loanTarget)).use{it.moveToFirst();it.getInt(0)})
+        assertThrows(IllegalArgumentException::class.java){store.recover(home.careerId,"not-owned-team",firstPlayer)}
+        val foreignScrimId=db.rawQuery("SELECT id FROM scrim_sessions WHERE career_id=? LIMIT 1",arrayOf(home.careerId.toString())).use{it.moveToFirst();it.getString(0)}
+        assertThrows(IllegalArgumentException::class.java){store.finishScrim(home.careerId+9999,foreignScrimId)}
         assertTrue(store.verifyIntegrity().isEmpty())
         store.close()
     }

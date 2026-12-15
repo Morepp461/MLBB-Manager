@@ -111,3 +111,8 @@ Roster target is 6–10 for both teams. Signing is capped at 10; the UI reports 
 Lineup management is persisted in team_lineup_members. Each active first team can store exactly five unique starters mapped to EXP/Jungle/Mid/Gold/Roam slots, plus up to five optional substitutes. A player must belong to that team's active roster and have the selected primary or secondary role. Releasing, transferring, or loaning a player removes the stale lineup assignment in the same transaction. The GM selects the lineup; coach draft decisions remain in Stage 6.
 
 Secondary roles are explicitly assigned per player with an effectiveness penalty (1–40). Role coverage warnings and lineup validation recognize both primary and secondary roles. The first-team lineup stores five unique starters for the five game roles and up to five optional role-specific substitutes; stale entries are removed when a player is released, transferred, or loaned out.
+
+
+## Stage 4 schema v6 — lifecycle integrity
+
+Schema v6 is an additive migration on top of Stage 4 schema v5. It adds `loans.returned_at` so a returned loan retains its original scheduled `ends_at` and gains a separate actual return timestamp. It also adds `staff_contract_terms.terminated_at` to preserve the original contract end date while recording early termination. Supporting indexes cover active loan and staff-contract lookups. The migration is idempotent and records migration history version 6.

@@ -158,7 +158,7 @@ Schema v9 preserves the one-active-package invariant. The MPL staff and developm
 The development data also includes MLBB Academy League Malaysia Season 6. Its roster snapshot contains the 12 published main-stage participants, including published main/substitute/DNP entries, not the full 16-team tournament and qualifier field. The competition catalog uses a separate `mal-my-s6-2026` season ID.
 
 
-Development staff coverage is 49 named assignments across 36 of 40 teams. Four independent development teams have no named staff in the consulted sources: Kagendra, Cosmic Frogs, Pabz Esports and On Point Esports. All 17 MPL-affiliated academy teams have separate staff assignments. The seed does not fabricate unknown staff.
+Development staff coverage is 49 named assignments across 36 of 40 teams. Four independent development teams (Kagendra, Cosmic Frogs, Pabz Esports and On Point Esports) have intentional vacant staff positions because no names are verified in the consulted sources. These vacancies are accepted and can be filled during a career from the fictional staff candidate pool. All 17 MPL-affiliated academy teams have separate staff assignments.
 
 
 ## Stage 4 data migration — schema v10

@@ -43,7 +43,8 @@ class CareerManagementStoreTest {
         val store=CareerManagementStore(context)
         val db=store.writableDatabase
         db.execSQL("INSERT INTO competitions(id,name,tier,is_active) VALUES('comp:test','Test League','PRO',1)")
-        db.execSQL("INSERT INTO official_competition_slots(id,competition_id,slot_key,slot_label,rules_version,source_hash) VALUES('slot:test','comp:test','slot-1','Test Slot','1.0','0123456789abcdef')")
+        db.execSQL("INSERT INTO competition_rules(id,competition_id,rules_version,rules_json,content_hash,is_official) VALUES('rule:test','comp:test','1.0','{}','${"a".repeat(64)}',1)")
+        db.execSQL("INSERT INTO official_competition_slots(id,competition_id,slot_key,slot_label,rules_version,source_hash) VALUES('slot:test','comp:test','slot-1','Test Slot','1.0','${"b".repeat(64)}')")
         val home=store.startCareer(CareerStartOptions(
             managerName="GM Test",birthDate=null,countryId="ID",background="EXPERIENCED_MANAGER",difficulty="Medium",
             mode="CREATE_ORGANIZATION",organizationName="Test Org",competitionId="comp:test",slotId="slot:test",
@@ -65,7 +66,8 @@ class CareerManagementStoreTest {
         val db=store.writableDatabase
         db.execSQL("INSERT INTO competitions(id,name,tier,is_active) VALUES('comp:a','A','PRO',1)")
         db.execSQL("INSERT INTO competitions(id,name,tier,is_active) VALUES('comp:b','B','PRO',1)")
-        db.execSQL("INSERT INTO official_competition_slots(id,competition_id,slot_key,slot_label,rules_version,source_hash) VALUES('slot:b','comp:b','slot-1','B Slot','1.0','0123456789abcdef')")
+        db.execSQL("INSERT INTO competition_rules(id,competition_id,rules_version,rules_json,content_hash,is_official) VALUES('rule:b','comp:b','1.0','{}','${"a".repeat(64)}',1)")
+        db.execSQL("INSERT INTO official_competition_slots(id,competition_id,slot_key,slot_label,rules_version,source_hash) VALUES('slot:b','comp:b','slot-1','B Slot','1.0','${"b".repeat(64)}')")
         assertThrows(IllegalArgumentException::class.java) {
             store.startCareer(CareerStartOptions("GM",null,"ID","BEGINNER","Medium","CREATE_ORGANIZATION",
                 organizationName="Org",competitionId="comp:a",slotId="slot:b",ownerName="Owner"))

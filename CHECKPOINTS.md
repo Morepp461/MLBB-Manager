@@ -78,23 +78,25 @@ Seluruh kriteria fondasi aplikasi/toolchain terpenuhi. Tidak ada fitur sistem pe
 - **Status:** SELESAI
 - **Tanggal selesai:** 2026-12-15
 - **Branch:** `feat/game-database-world-data`
-- **Implementation commit SHA:** `6a8e4aa2bf5823d4f4cbef7fc6287ee4719b2104`
-- **Pull request:** [PR #2](https://github.com/Morepp461/MLBB-Manager/pull/2)
-- **CI run:** [GitHub Actions 49466824197](https://github.com/Morepp461/MLBB-Manager/actions/runs/49466824197)
-- **CI conclusion:** SUCCESS
-- **Build artifact:** `mlbb-manager-debug-apk` (artifact ID `16844744707`).
+- **Implementation commit SHA:** `139e4630b1f740a95f3d631e2283bfd26ef80557`
+- **Pull request:** [PR #2](https://github.com/Morepp461/MLBB-Manager/pull/2) — Draft, belum di-merge.
+- **CI run:** [GitHub Actions 49470248387](https://github.com/Morepp461/MLBB-Manager/actions/runs/49470248387) — SUCCESS.
+- **Build artifact:** [`mlbb-manager-debug-apk`](https://github.com/Morepp461/MLBB-Manager/actions/runs/49470248387/artifacts/16845658625), artifact ID `16845658625`, ukuran 8,859,910 bytes.
+- **Main branch:** tetap pada `0e1e086a42d63e701b592a32b95d25eeec658fc7`; tidak diubah.
 
 #### Hasil yang diselesaikan
 
-- SQLite schema v2 dengan relasi untuk referensi dunia, organisasi, owner dan riwayat kepemilikan, tim, pemain, atribut, hero/proficiency, staf, kompetisi, snapshot aturan resmi, season/stage/fixture, registrasi roster, kontrak, transfer/loan, data career, finance, training, scrim, GM, news, rivalry, awards, records, save metadata, event log dan migration history.
-- Foreign-key enforcement, WAL, indeks pencarian inti, pemeriksaan `PRAGMA integrity_check` dan `PRAGMA foreign_key_check`.
-- Migrasi versi 1 ke 2 mempertahankan tabel dan baris career Tahap 1; downgrade ditolak.
-- Rust world-domain types dan validator untuk stable ID, atribut, roster 6–10 pemain, rentang usia akademi 13–19, serta batas usia promosi 16 tahun.
-- Community package importer dengan provenance, lisensi, semantic version compatibility, SHA-256, batas ukuran 20 MiB, batas 50.000 record per entitas, validasi relasi dan constraint.
-- Import transaksional: kegagalan validasi/foreign key me-rollback metadata package dan semua record; aktivasi package juga transaksional dan hanya satu package aktif.
-- Community package tidak dapat mengubah competition rules atau team-slot configuration.
-- Seed referensi legal berisi 6 region, 22 country references, 7 language tags dan 5 generic MOBA role labels, dengan manifest, atribusi dan rujukan verifikasi.
-- Dokumentasi schema, format package, lisensi/provenance, serta batasan konten diperbarui.
+- SQLite schema/data version **3** dengan relasi untuk wilayah/negara/bahasa, organisasi, owner dan riwayat kepemilikan, tim utama/akademi, pemain/citizenship/atribut, hero/proficiency, staf/atribut/penugasan, kompetisi/rule snapshots/season/stage/fixture, registrasi roster, kontrak, transfer/loan, career, finance, training, scrim, GM, news, rivalry, awards, records, save metadata, event log, import history dan migration history.
+- Foreign-key enforcement, WAL, indeks pencarian inti, `PRAGMA integrity_check` dan `PRAGMA foreign_key_check`.
+- Migrasi v1 → v2 mempertahankan career rows Tahap 1; migrasi v2 → v3 menambahkan seed kompetisi dan roster; downgrade ditolak.
+- Rust world-domain model dan validator untuk stable ID, atribut 1–100, roster 6–10 pemain, usia akademi 13–19, dan usia promosi minimum 16.
+- Community JSON package importer dengan provenance/lisensi, semantic-version compatibility, SHA-256, batas 20 MiB dan 50.000 record per entitas, validasi relasi, rollback transaksional, serta aktivasi satu database pada satu waktu.
+- Importer memvalidasi roster aktif 6–10 pemain per tim dan season. Importer menolak perubahan `competition_rules`, `team_slots`, dan `slot_configuration`.
+- Seed referensi: 7 wilayah (termasuk International), 23 referensi negara, 7 language tags, dan 5 role labels generik.
+- Katalog metadata kompetisi 2026: MPL Indonesia S18, MPL Philippines S18, MPL Malaysia S18, MPL Cambodia S11, MCT Southeast Asia 2026, MCT Americas 2026 Split 2, MTC Türkiye S8, dan M8 World Championship 2026.
+- Snapshot roster MPL Indonesia S18: 9 organisasi, 9 tim utama, 64 pemain, 21 staf, 64 registrasi pemain dan 21 penugasan staf.
+- Arsip MSC 2017–2026: 10 season records, edisi 2020 tercatat dibatalkan, dan 18 catatan juara/runner-up. Tim historis ditandai tidak aktif.
+- Dokumentasi schema/import, format package, atribusi, lisensi, dan batasan data tersedia di `database/SCHEMA_AND_IMPORT.md` dan `database/seed/README.md`.
 
 #### Pengujian dan hasil
 
@@ -102,29 +104,27 @@ Seluruh kriteria fondasi aplikasi/toolchain terpenuhi. Tidak ada fitur sistem pe
 |---|---|
 | Rust formatting | PASS |
 | Rust unit tests | PASS |
-| Rust clippy dengan warnings denied | PASS |
+| Rust lints | PASS |
 | Android debug build / `assembleDebug` | PASS |
-| Robolectric schema + seed tests | PASS |
-| Foreign-key dan CHECK constraint tests | PASS |
-| Atomic import rollback / forbidden rules tests | PASS |
-| Valid package import, provenance, checksum dan activation | PASS |
-| Version 1 → 2 migration preserving legacy career row | PASS |
+| Seluruh Android/JVM/Robolectric unit tests | PASS |
+| Schema, seed, foreign-key dan CHECK constraint tests | PASS |
+| Import valid, provenance, checksum dan activation | PASS |
+| Import rollback dan larangan perubahan rules/slots | PASS |
+| Validasi roster aktif 6–10 pemain | PASS |
+| Migrasi v1 → v3 mempertahankan career lama | PASS |
 | Android instrumentation test compilation | PASS |
 | Native ABI packaging (arm64-v8a, armeabi-v7a, x86_64) | PASS |
 | JNI entry point verification | PASS |
 | Debug APK artifact upload | PASS |
 
-#### QA, lisensi dan batasan yang dicatat
+#### Batasan yang dicatat secara eksplisit
 
-- Runtime instrumentation/emulator smoke test tidak diklaim lulus pada hosted CI karena keterbatasan virtualisasi runner; pengujian perangkat nyata masuk QA Tahap 8.
-- Seed saat ini sengaja hanya memuat taksonomi referensi generik. Tidak ada nama/logo/portrait organisasi, pemain, staf, hero, atau kompetisi pihak ketiga yang dibundel tanpa dasar hak redistribusi yang jelas.
-- Dataset season MLBB aktual dan aset bermerek memerlukan verifikasi sumber serta hak penggunaan/redistribusi sebelum dapat dibundel. Batasan ini dicatat secara eksplisit, bukan disamarkan sebagai data resmi yang sudah tersedia.
-- PR #2 tetap draft dan `main` tidak diubah. Tahap 3 dapat dikembangkan di branch turunan dari hasil Tahap 2.
+- Seed roster aktif terperinci saat ini tersedia untuk MPL Indonesia S18. Liga regional lain pada katalog 2026 baru memiliki metadata kompetisi; roster mereka belum diklaim tersedia sebagai pilihan tim aktif sampai paket roster terverifikasi ditambahkan.
+- Arsip MSC memuat season, status pembatalan, juara dan runner-up dari 2017–2026; bukan arsip lengkap seluruh pertandingan, statistik, dan roster historis semua liga.
+- Rule snapshots yang belum diverifikasi ditandai `is_official=0`, `metadata_only=true`, dan `simulation_ready=false`. Simulasi format kompetisi tidak boleh menggunakannya; konfigurasi resmi masuk Tahap 5.
+- Hosted CI tidak menyediakan Android runtime/emulator terakselerasi yang kompatibel. Instrumentation test berhasil dikompilasi, tetapi runtime device QA tetap menjadi bagian Tahap 8.
+- Tidak ada logo, portrait, atau media pihak ketiga yang dibundel. Data referensi generik CC0; paket roster dan fakta historis yang bersumber dari Liquipedia memakai atribusi dan CC BY-SA 3.0.
 
 #### Kriteria penerimaan Tahap 2
 
-Seluruh kriteria fondasi database terversi, model domain, migrasi, validasi/import, seed legal generik, indeks/relasi, pengujian relevan dan CI telah terpenuhi. Tahap 3 siap dimulai sebagai satu batch utuh sesuai `point.md`.
-
----
-
-Setiap checkpoint berikutnya harus menambahkan satu entri final dengan bukti commit, test, CI, dan QA. Jangan mengubah status tahap tanpa bukti.
+Seluruh kriteria Tahap 2 pada `point.md` terpenuhi: schema terversi, model domain, migrasi, validasi/import, seed awal legal dan terverifikasi, indeks/relasi inti, pengujian relevan, dokumentasi, serta CI berhasil. Tahap 3 — Karier GM dan manajemen organisasi — **SIAP DIMULAI** sebagai satu batch utuh.

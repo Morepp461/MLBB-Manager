@@ -93,12 +93,12 @@ pub fn rank_transfer_candidates(
             } else {
                 0
             };
-            let salary_ratio = if available_budget == 0 {
-                100
-            } else {
-                ((candidate.expected_annual_salary.saturating_mul(100) / available_budget).min(100))
-                    as u32
-            };
+            let salary_ratio = candidate
+                .expected_annual_salary
+                .saturating_mul(100)
+                .checked_div(available_budget)
+                .unwrap_or(100)
+                .min(100) as u32;
             let financial_penalty = bounded(strategy.financial_conservatism) * salary_ratio / 2;
             let fee_penalty = (candidate.estimated_fee.saturating_mul(100)
                 / available_budget.max(1))

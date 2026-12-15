@@ -1,0 +1,95 @@
+package com.morepp461.mlbbmanager
+
+import android.database.sqlite.SQLiteDatabase
+
+/**
+ * Stage 3 schema extension. Kept as a single idempotent migration so existing v2
+ * careers and world data are preserved.
+ */
+internal object Stage3Schema {
+    fun ensure(db: SQLiteDatabase) {
+        val statements = listOf(
+            """CREATE TABLE IF NOT EXISTS career_context(
+                career_id INTEGER PRIMARY KEY,
+                manager_id TEXT NOT NULL UNIQUE,
+                career_mode TEXT NOT NULL CHECK(career_mode IN ('TAKE_JOB','CREATE_ORGANIZATION','UNEMPLOYED')),
+                current_organization_id TEXT,
+                employment_status TEXT NOT NULL CHECK(employment_status IN ('EMPLOYED','UNEMPLOYED','DISMISSED','RESIGNED')),
+                background_key TEXT NOT NULL,
+                background_effects_json TEXT NOT NULL,
+                board_confidence INTEGER NOT NULL DEFAULT 50 CHECK(board_confidence BETWEEN 0 AND 100),
+                creation_step INTEGER NOT NULL DEFAULT 2 CHECK(creation_step IN (1,2)),
+                created_at INTEGER NOT NULL,
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(manager_id) REFERENCES manager_profiles(id),
+                FOREIGN KEY(current_organization_id) REFERENCES organizations(id)
+            )""",
+            """CREATE TABLE IF NOT EXISTS official_competition_slots(
+                id TEXT PRIMARY KEY,
+                competition_id TEXT NOT NULL,
+                slot_key TEXT NOT NULL,
+                slot_label TEXT NOT NULL,
+                organization_id TEXT,
+                rules_version TEXT NOT NULL,
+                source_hash TEXT NOT NULL,
+                is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1)),
+                eligibility_json TEXT NOT NULL DEFAULT '{}',
+                FOREIGN KEY(competition_id) REFERENCES competitions(id),
+                FOREIGN KEY(organization_id) REFERENCES organizations(id),
+                UNIQUE(competition_id,slot_key,rules_version)
+            )""",
+            """CREATE TABLE IF NOT EXISTS career_slot_replacements(
+                id TEXT PRIMARY KEY,
+                career_id INTEGER NOT NULL,
+                slot_id TEXT NOT NULL,
+                competition_id TEXT NOT NULL,
+                new_organization_id TEXT NOT NULL,
+                replaced_organization_id TEXT,
+                replaced_at INTEGER NOT NULL,
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(slot_id) REFERENCES official_competition_slots(id),
+                FOREIGN KEY(competition_id) REFERENCES competitions(id),
+                FOREIGN KEY(new_organization_id) REFERENCES organizations(id),
+                FOREIGN KEY(replaced_organization_id) REFERENCES organizations(id),
+                UNIQUE(career_id,slot_id)
+            )""",
+            """CREATE TABLE IF NOT EXISTS organization_board_targets(
+                id TEXT PRIMARY KEY,
+                career_id INTEGER NOT NULL,
+                organization_id TEXT NOT NULL,
+                season_number INTEGER NOT NULL CHECK(season_number BETWEEN 1 AND 60),
+                target_type TEXT NOT NULL,
+                target_value TEXT NOT NULL,
+                rationale TEXT NOT NULL,
+                status TEXT NOT NULL CHECK(status IN ('ACTIVE','ACHIEVED','FAILED','SUPERSEDED')),
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(organization_id) REFERENCES organizations(id)
+            )""",
+            """CREATE TABLE IF NOT EXISTS organization_creation_steps(
+                career_id INTEGER PRIMARY KEY,
+                organization_id TEXT NOT NULL,
+                identity_step_status TEXT NOT NULL CHECK(identity_step_status IN ('COMPLETE')),
+                roster_staff_step_status TEXT NOT NULL CHECK(roster_staff_step_status IN ('PENDING_STAGE_4','IN_PROGRESS','COMPLETE')),
+                first_team_id TEXT NOT NULL,
+                academy_team_id TEXT NOT NULL,
+                owner_id TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(organization_id) REFERENCES organizations(id),
+                FOREIGN KEY(first_team_id) REFERENCES teams(id),
+                FOREIGN KEY(academy_team_id) REFERENCES teams(id),
+                FOREIGN KEY(owner_id) REFERENCES owners(id)
+            )""",
+            "CREATE INDEX IF NOT EXISTS idx_career_context_org ON career_context(current_organization_id,employment_status)",
+            "CREATE INDEX IF NOT EXISTS idx_board_target_career ON organization_board_targets(career_id,season_number,status)",
+            "CREATE INDEX IF NOT EXISTS idx_official_slots_competition ON official_competition_slots(competition_id,is_active)"
+        )
+        statements.forEach(db::execSQL)
+        db.execSQL(
+            "INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(3,?,?,?)",
+            arrayOf("GM career and organization management", System.currentTimeMillis(), "stage3-career-org-v1")
+        )
+    }
+}

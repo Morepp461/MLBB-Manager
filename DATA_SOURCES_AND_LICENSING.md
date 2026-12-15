@@ -55,8 +55,15 @@ The package does not import competition formats, official rules or team slots. T
 
 ## 9. Bundled 2026 development-league roster snapshots
 
-The bundled development-league package contains text-only roster facts for MDL Indonesia Season 13 and MDL Philippines Season 8. The package manifest records both Liquipedia season-page sources, the 2026-12-15 snapshot date, CC BY-SA 3.0 license and share-alike attribution. It includes 28 teams, 192 player registration records and 21 named staff assignments. MPL-affiliated development teams reuse their existing organization identity and are stored as academy teams; independent participants retain their own organizations.
+The bundled development-league package contains text-only roster facts for MDL Indonesia Season 13, MDL Philippines Season 8, and MLBB Academy League Malaysia Season 6. The package manifest records both Liquipedia season-page sources, the 2026-12-15 snapshot date, CC BY-SA 3.0 license and share-alike attribution. It includes 40 teams, 268 player registration records and 34 named staff assignments. The MAL MY package covers the 12 main-stage participants whose rosters are published in the season source. MPL-affiliated development teams reuse their existing organization identity and are stored as academy teams; independent participants retain their own organizations.
 
 Roster entries are limited to published player names and positions. DNP/substitute entries are retained where explicitly listed. Staff are added only where the source provides a name and role. Unpublished staff, birth dates, player attributes, salaries, contract values and unverified details remain unknown. The package contains no third-party logos, portraits, photos, or artwork.
 
 MDL competition/season/stage rows are seeded as metadata-only snapshots. They do not assert an official simulation-ready ruleset or modify protected team slots. Stage 5 remains responsible for validating and bundling official competition formats and eligibility rules.
+
+
+## 10. Global MPL staff snapshot
+
+The additional global MPL staff package adds 87 named staff records and 87 team assignments across 41 of the 44 supplemental MPL teams. The source pages do not expose a verifiable named staff identity for three teams, so those assignments remain absent rather than using invented placeholders.
+
+The package uses the `FACTUAL_REFERENCE` provenance marker. This is not an open-license grant: it records that only factual names and team-role labels are retained, with no source prose or media copied. The package manifest lists source URLs and cross-checks. Legal review remains required before third-party redistribution.

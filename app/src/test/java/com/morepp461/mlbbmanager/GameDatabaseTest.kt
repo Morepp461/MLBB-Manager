@@ -22,7 +22,7 @@ class GameDatabaseTest {
     fun createsVersionedSchemaAndSeedReferenceRows() {
         val db = GameDatabase(context())
         val sql = db.readableDatabase
-        assertEquals(3, sql.version)
+        assertEquals(4, sql.version)
         assertEquals(23, sql.rawQuery("SELECT COUNT(*) FROM countries", null).use {
             it.moveToFirst(); it.getInt(0)
         })
@@ -62,6 +62,8 @@ class GameDatabaseTest {
         assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM database_packages WHERE is_active=1", null).use {
             it.moveToFirst(); it.getInt(0)
         })
+        assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='career_context'",null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=4",null).use { it.moveToFirst(); it.getInt(0) })
         assertTrue(db.verifyIntegrity().isEmpty())
         db.close()
     }

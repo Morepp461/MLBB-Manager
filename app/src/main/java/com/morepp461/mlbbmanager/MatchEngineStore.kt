@@ -130,7 +130,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             COALESCE(m.best_of,3),f.status,st.season_id
             FROM fixtures f JOIN teams ht ON ht.id=f.home_team_id JOIN teams at ON at.id=f.away_team_id
             JOIN stages st ON st.id=f.stage_id LEFT JOIN fixture_metadata m ON m.fixture_id=f.id
-            WHERE f.id=?""",arrayOf(sourceId)).use { c->
+            WHERE f.id=?""",arrayOf(fixtureId)).use { c->
             require(c.moveToFirst()) { "Fixture tidak ditemukan." }
             arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getString(3),
                 c.getInt(4).toString(),c.getString(5),c.getString(6))
@@ -298,7 +298,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         val series=db.rawQuery("""SELECT s.id,s.home_team_id,ht.name,s.away_team_id,at.name,
             s.winner_team_id,s.home_wins,s.away_wins,s.engine_version
             FROM match_series s JOIN teams ht ON ht.id=s.home_team_id
-            JOIN teams at ON at.id=s.away_team_id WHERE s.$sourceColumn=?""",arrayOf(fixtureId)).use { c->
+            JOIN teams at ON at.id=s.away_team_id WHERE s.$sourceColumn=?""",arrayOf(sourceId)).use { c->
             if(!c.moveToFirst())return null
             arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),
                 if(c.isNull(5))null else c.getString(5),c.getInt(6).toString(),c.getInt(7).toString(),c.getString(8))

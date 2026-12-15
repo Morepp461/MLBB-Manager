@@ -112,7 +112,7 @@ class CareerManagementStoreTest {
         db.execSQL("INSERT INTO teams(id,organization_id,name,team_type,country_id,is_active) VALUES('team:test','org:test','Test Org','FIRST','ID',1)")
         db.execSQL("INSERT INTO organizations(id,name,country_id,is_fictional) VALUES('org:second','Second Org','ID',1)")
         db.execSQL("INSERT INTO teams(id,organization_id,name,team_type,country_id,is_active) VALUES('team:second','org:second','Second Org','FIRST','ID',1)")
-        val home=store.startCareer(CareerStartOptions("GM Test",null,"ID","BEGINNER","Medium","UNEMPLOYED"))
+        val home=store.startCareer(CareerStartOptions("GM Test","2000-01-01","ID","BEGINNER","Medium","UNEMPLOYED"))
         store.applyForJob(home.careerId,"org:test")
         store.applyForJob(home.careerId,"org:second")
         val application=db.rawQuery("SELECT id FROM job_applications WHERE organization_id='org:test'",null).use { it.moveToFirst(); it.getString(0) }
@@ -151,7 +151,7 @@ class CareerManagementStoreTest {
         legacy.close()
         val store=CareerManagementStore(context)
         assertNull(store.home())
-        val playable=store.startCareer(CareerStartOptions("New GM",null,"ID","BEGINNER","Medium","UNEMPLOYED"))
+        val playable=store.startCareer(CareerStartOptions("New GM","2000-01-01","ID","BEGINNER","Medium","UNEMPLOYED"))
         assertEquals("New GM",store.home()?.managerName)
         assertNotEquals(0L,playable.careerId)
         store.close()

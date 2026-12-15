@@ -12,7 +12,7 @@ data class SquadStaff(val id:String,val name:String,val specialization:String,va
 data class SquadLoan(val id:String,val player:String,val parentOrganization:String,val endsAt:Long)
 data class SquadContractOffer(val id:String,val player:String,val salary:Long,val seasons:Int,val expiresAt:Long)
 data class SquadLineupMember(val playerId:String,val playerName:String,val role:String,val type:String,val order:Int)
-data class SquadScreenData(val teams:List<SquadTeam>,val selected:SquadTeam?,val roster:List<SquadPlayer>,val freeAgents:List<SquadPlayer>,val staff:List<SquadStaff>,val reports:List<String>,val market:List<SquadPlayer>,val loans:List<SquadLoan>,val lineup:List<SquadLineupMember>,val contractOffers:List<SquadContractOffer>)
+data class SquadScreenData(val teams:List<SquadTeam>,val selected:SquadTeam?,val roster:List<SquadPlayer>,val freeAgents:List<SquadPlayer>,val staff:List<SquadStaff>,val staffCandidates:List<SquadStaff>,val reports:List<String>,val market:List<SquadPlayer>,val loans:List<SquadLoan>,val lineup:List<SquadLineupMember>,val contractOffers:List<SquadContractOffer>)
 data class SquadWarning(val count:Int,val missingRoles:List<String>,val sizeWarning:String?)
 
 class PlayerManagementStore(context:Context):GameDatabase(context) {

@@ -248,7 +248,7 @@ QA runtime pada perangkat Android fisik belum diklaim selesai; tetap menjadi rel
 - **Branch:** `feat/stage4-mdl-and-global-roster-completion`.
 - **PR:** [PR #12 — ready for review](https://github.com/Morepp461/MLBB-Manager/pull/12).
 - **Schema:** v9; migrasi aditif/idempotent dari v7/v8, mempertahankan save dan data karier yang sudah ada.
-- **Total seed yang diharapkan setelah semua paket terimpor:** 90 organisasi, 107 tim, 655 pemain/registrasi, 158 staf/penugasan staf, 15 kompetisi, dan 23 competition seasons.
+- **Total seed yang diharapkan setelah semua paket terimpor:** 90 organisasi, 107 tim, 655 pemain/registrasi, 160 staf/penugasan staf, 15 kompetisi, dan 23 competition seasons.
 
 ### Cakupan kompetisi
 
@@ -262,6 +262,8 @@ QA runtime pada perangkat Android fisik belum diklaim selesai; tetap menjadi rel
 - **Data nama tim Cambodia:** event memakai nama resmi Queen Phoenix, dengan Galaxy Phoenix dipertahankan sebagai alias organisasi karena perbedaan penamaan sumber.
 
 ### Validasi dan batas yang masih terbuka
+
+- Development staff: 45 assignments across 33/40 teams. Missing named staff in sources: Kagendra, Cosmic Frogs, Pabz Esports, Martial Mayhem TM, TEAM FUEGO, Panthera DE and On Point Esports. All 17 academy teams have separate staff.
 
 1. CI pada PR #12 belum dinyatakan PASS. Build, JVM/Robolectric tests, migration tests, dan import tests wajib lolos.
 2. EverGarden belum memiliki staf bernama yang dapat diverifikasi. Tidak dibuatkan staf placeholder.

@@ -145,7 +145,6 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     db.insertOrThrow("organizations",null,ContentValues().apply {
                         put("id",organizationId); put("name",name); put("short_name",options.organizationShortName?.trim()?.takeIf{it.isNotEmpty()})
                         put("country_id",country); put("founded_year",java.time.Year.now().value); put("is_fictional",1)
-                        put("source_id","seed:mlbb-manager-reference-v1")
                     })
                     val ownerId=id("owner")
                     db.insertOrThrow("owners",null,ContentValues().apply { put("id",ownerId); put("display_name",options.ownerName.trim()); put("country_id",country) })

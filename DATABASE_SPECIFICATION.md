@@ -138,7 +138,7 @@ The supplemental package is a text-only CC BY-SA 3.0 derivative with attribution
 Schema v8 is an additive, idempotent content migration layered on the v7 database. It preserves existing career, organization, player, roster, staff, contract, loan and history rows. The bundled `community.development-leagues-2026` package adds three verified development competitions and their latest 2026 season snapshots:
 
 - MDL Indonesia Season 13: 16 teams, 116 player roster records.
-- MDL Philippines Season 8: 12 teams, 76 player roster records.
+- MDL Philippines Season 8: 12 teams, 83 player roster records.
 - MDL + MAL combined: 40 teams, 297 player records/season registrations, 43 staff records and 43 team-staff assignments.
 - Seventeen MPL-affiliated academy teams reuse their parent MPL organization identity; 23 independent organizations are added.
 - Competition, season and stage metadata is seeded separately from the community roster package. Rule snapshots remain non-official and metadata-only until Stage 5 verifies the official format.

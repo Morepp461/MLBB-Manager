@@ -132,7 +132,8 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
                     "PLAYERS" -> PlayerManagementScreen(home!!,playerStore)
                     "COMPETITIONS" -> CompetitionHubScreen(home!!.careerId,competitionStore,onMessage={notice=it},onError={error=it})
                     "MATCHES" -> MatchCenterScreen(home!!.careerId,matchStore,onMessage={notice=it},onError={error=it})
-                    "WORLD & FINANCE" -> Stage7ManagementScreen(home!!.careerId,worldStore,onMessage={notice=it},onError={error=it})\n                    "DATABASE EDITOR" -> DatabaseEditorScreen(worldStore,onMessage={notice=it},onError={error=it})
+                    "WORLD & FINANCE" -> Stage7ManagementScreen(home!!.careerId,worldStore,onMessage={notice=it},onError={error=it})
+                    "DATABASE EDITOR" -> DatabaseEditorScreen(worldStore,onMessage={notice=it},onError={error=it})
                     "JOBS" -> JobsScreen(home!!,organizations,offers,onApply={org ->
                         busy=true
                         scope.launch {

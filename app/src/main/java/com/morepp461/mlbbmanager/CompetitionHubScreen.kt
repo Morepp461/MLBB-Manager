@@ -45,6 +45,9 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
     var eventStandings by remember { mutableStateOf(emptyList<Stage5NationalStanding>()) }
     var nationalJobOffers by remember { mutableStateOf(emptyList<Stage5NationalJobOffer>()) }
     var eventName by remember { mutableStateOf("") }
+    var communityName by remember { mutableStateOf("") }
+    var communityTier by remember { mutableStateOf("COMMUNITY") }
+    var communityLegs by remember { mutableStateOf(1) }
     var eventStart by remember { mutableStateOf("2027-01-01") }
     var eventEnd by remember { mutableStateOf("2027-01-07") }
     var busy by remember { mutableStateOf(false) }
@@ -63,7 +66,7 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                 if(selected==null) selected=seasons.firstOrNull()
                 selected?.let { season ->
                     runCatching { withContext(Dispatchers.IO) {
-                        Pair(Triple(store.standings(season.seasonId),store.fixtures(season.seasonId),store.bracket(season.seasonId)),store.eligibleTeams(season.seasonId,careerId))
+                        Pair(Triple(store.standings(season.seasonId),store.fixtures(season.seasonId),store.bracket(season.seasonId)),if(season.tier in setOf("COMMUNITY","SEMI_PRO")) store.eligibleCommunityTeams(season.seasonId) else store.eligibleTeams(season.seasonId,careerId))
                     } }.onSuccess { state -> standings=state.first.first;fixtures=state.first.second;bracket=state.first.third;eligibleTeams=state.second }
                         .onFailure { onError(it.message ?: "Gagal memuat data kompetisi.") }
                 }
@@ -133,7 +136,7 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                     busy=false
                                 }
                             }){Text("NEXT SWISS ROUND")}
-                            OutlinedButton(enabled=!busy && season.verified,onClick={
+                            OutlinedButton(enabled=!busy && season.verified && season.tier !in setOf("COMMUNITY","SEMI_PRO"),onClick={
                                 busy=true
                                 scope.launch {
                                     runCatching { withContext(Dispatchers.IO){store.buildPlayoffBracket(season.seasonId)} }
@@ -168,9 +171,12 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                             Button(enabled=!busy,onClick={
                                 busy=true
                                 scope.launch {
-                                    runCatching { withContext(Dispatchers.IO){store.registerTeamForSeason(season.seasonId,team.id,careerId,team.slotId)} }
-                                        .onSuccess { onMessage("Tim berhasil didaftarkan ke slot resmi.");refreshAll() }
-                                        .onFailure { onError(it.message ?: "Registrasi tim ditolak oleh aturan slot.") }
+                                    runCatching { withContext(Dispatchers.IO){
+                                        if(season.tier in setOf("COMMUNITY","SEMI_PRO")) store.registerCommunityTeam(season.seasonId,team.id)
+                                        else store.registerTeamForSeason(season.seasonId,team.id,careerId,team.slotId)
+                                    } }
+                                        .onSuccess { onMessage(if(season.tier in setOf("COMMUNITY","SEMI_PRO")) "Tim didaftarkan ke kompetisi komunitas." else "Tim berhasil didaftarkan ke slot resmi.");refreshAll() }
+                                        .onFailure { onError(it.message ?: "Registrasi tim ditolak oleh aturan kompetisi.") }
                                     busy=false
                                 }
                             }){Text("REGISTER")}
@@ -210,6 +216,39 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                     if(bracket.isEmpty()) Text("Bracket belum dibuat atau format playoff belum mendukung pembentukan bracket.",color=Stage5Muted,fontSize=12.sp)
                     bracket.forEach { node ->
                         Text("${node.round} • ${node.homeTeam ?: "TBD"} vs ${node.awayTeam ?: "TBD"} • ${node.status}${node.winnerTeam?.let{" • Winner: $it"} ?: ""}",color=Stage5White,fontSize=11.sp)
+                    }
+                }
+                Panel5 {
+                    Text("COMMUNITY / SEMI-PRO COMPETITIONS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    Text("Kompetisi pengembangan lokal. Hasilnya tidak membuka jalur kualifikasi regional dan tidak menggantikan slot profesional.",color=Stage5Muted,fontSize=11.sp)
+                    OutlinedTextField(communityName,{communityName=it},label={Text("Competition name")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        FilterChip(selected=communityTier=="COMMUNITY",onClick={communityTier="COMMUNITY"},label={Text("COMMUNITY")})
+                        FilterChip(selected=communityTier=="SEMI_PRO",onClick={communityTier="SEMI_PRO"},label={Text("SEMI-PRO")})
+                        FilterChip(selected=communityLegs==1,onClick={communityLegs=1},label={Text("1 LEG")})
+                        FilterChip(selected=communityLegs==2,onClick={communityLegs=2},label={Text("2 LEGS")})
+                    }
+                    Button(enabled=!busy && communityName.isNotBlank(),onClick={
+                        busy=true
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO) {
+                                val zone=java.time.ZoneId.of("Asia/Jakarta")
+                                val start=java.time.LocalDate.parse(eventStart).atStartOfDay(zone).toInstant().toEpochMilli()
+                                val end=java.time.LocalDate.parse(eventEnd).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()-1
+                                store.createCommunityCompetition(communityName,countryId,start,end,communityLegs,3,communityTier)
+                            } }.onSuccess { seasonId ->
+                                onMessage("Kompetisi pengembangan dibuat.")
+                                communityName=""
+                                selected=withContext(Dispatchers.IO){store.seasons().firstOrNull{it.seasonId==seasonId}}
+                                refreshAll()
+                            }.onFailure { onError(it.message ?: "Kompetisi komunitas gagal dibuat.") }
+                            busy=false
+                        }
+                    }){Text("CREATE LOCAL COMPETITION")}
+                    seasons.filter{it.tier in setOf("COMMUNITY","SEMI_PRO")}.forEach { local ->
+                        TextButton(onClick={selected=local}) {
+                            Text("${local.competitionName} • ${local.seasonLabel}",color=Stage5White)
+                        }
                     }
                 }
             }

@@ -118,38 +118,72 @@ private fun createNationalSingleElimination(db:SQLiteDatabase,eventId:String,tea
 
 private fun createNationalDoubleElimination(db:SQLiteDatabase,eventId:String,teams:List<String>,bestOf:Int):Int {
     require(teams.size==4 || teams.size==8 || teams.size==16) { "Double elimination membutuhkan 4, 8, atau 16 tim." }
-    var count=0;var priorUpper=emptyList<String>();var upperSize=teams.size;var upperRound=1
-    while(upperSize>1){
-        val matches=upperSize/2;val ids=(0 until matches).map{"$eventId:upper:$upperRound:$it"}
-        ids.forEachIndexed{index,id->db.insertOrThrow("national_event_bracket_nodes",null,ContentValues().apply{
-            put("id",id);put("event_id",eventId);put("round_order",upperRound);put("match_order",index)
-            put("round_label",if(matches==1)"Upper Final" else "Upper Round $upperRound");put("best_of",bestOf)
-            if(upperRound==1){put("home_team_id",teams[index*2]);put("away_team_id",teams[index*2+1]);put("status","READY")}
-            else{put("home_source_node",priorUpper[index*2]);put("home_source_outcome","WINNER");put("away_source_node",priorUpper[index*2+1]);put("away_source_outcome","WINNER");put("status","PENDING")}
-        });count++}
-        priorUpper=ids;upperSize=matches;upperRound++
+    val upperRounds=Integer.numberOfTrailingZeros(teams.size)
+    var count=0
+    var previousUpper=emptyList<String>()
+    var upperSize=teams.size
+    for(round in 1..upperRounds) {
+        val matchCount=upperSize/2
+        val ids=(0 until matchCount).map{"$eventId:upper:$round:$it"}
+        ids.forEachIndexed{index,id->
+            db.insertOrThrow("national_event_bracket_nodes",null,ContentValues().apply{
+                put("id",id);put("event_id",eventId);put("round_order",round);put("match_order",index)
+                put("round_label",if(matchCount==1)"Upper Final" else "Upper Round $round");put("best_of",bestOf)
+                if(round==1){put("home_team_id",teams[index*2]);put("away_team_id",teams[index*2+1]);put("status","READY")}
+                else{put("home_source_node",previousUpper[index*2]);put("home_source_outcome","WINNER");put("away_source_node",previousUpper[index*2+1]);put("away_source_outcome","WINNER");put("status","PENDING")}
+            })
+            count++
+        }
+        previousUpper=ids
+        upperSize=matchCount
     }
-    val upperRounds=upperRound-1
-    var priorLower=emptyList<String>();var lowerRound=1
-    for(ur in 1 until upperRounds){
-        val upperIds=(0 until (teams.size shr ur)).map{"$eventId:upper:$ur:$it"}
-        val matches=if(ur==1)upperIds.size/2 else maxOf(1,upperIds.size/2)
-        val ids=(0 until matches).map{"$eventId:lower:$lowerRound:$it"}
-        ids.forEachIndexed{index,id->db.insertOrThrow("national_event_bracket_nodes",null,ContentValues().apply{
-            put("id",id);put("event_id",eventId);put("round_order",upperRounds+lowerRound);put("match_order",index)
-            put("round_label","Lower Round $lowerRound");put("best_of",bestOf)
-            if(ur==1){put("home_source_node",upperIds[index*2]);put("home_source_outcome","LOSER");put("away_source_node",upperIds[index*2+1]);put("away_source_outcome","LOSER")}
-            else{put("home_source_node",priorLower.getOrNull(index*2));put("home_source_outcome","WINNER");put("away_source_node",upperIds.getOrNull(index));put("away_source_outcome","LOSER")}
-            put("status","PENDING")
-        });count++}
-        priorLower=ids;lowerRound++
+    var lowerOrder=1
+    val firstUpper=(0 until teams.size/2).map{"$eventId:upper:1:$it"}
+    var previousLower=(0 until teams.size/4).map{"$eventId:lower:$lowerOrder:$it"}
+    previousLower.forEachIndexed{index,id->
+        db.insertOrThrow("national_event_bracket_nodes",null,ContentValues().apply{
+            put("id",id);put("event_id",eventId);put("round_order",upperRounds+lowerOrder);put("match_order",index)
+            put("round_label","Lower Round $lowerOrder");put("best_of",bestOf)
+            put("home_source_node",firstUpper[index*2]);put("home_source_outcome","LOSER")
+            put("away_source_node",firstUpper[index*2+1]);put("away_source_outcome","LOSER");put("status","PENDING")
+        })
+        count++
+    }
+    for(upperRound in 2..upperRounds) {
+        lowerOrder++
+        val upperLosers=(0 until (teams.size shr upperRound)).map{"$eventId:upper:$upperRound:$it"}
+        val dropIds=(upperLosers.indices).map{"$eventId:lower:$lowerOrder:$it"}
+        dropIds.forEachIndexed{index,id->
+            db.insertOrThrow("national_event_bracket_nodes",null,ContentValues().apply{
+                put("id",id);put("event_id",eventId);put("round_order",upperRounds+lowerOrder);put("match_order",index)
+                put("round_label",if(upperLosers.size==1)"Lower Final" else "Lower Round $lowerOrder");put("best_of",bestOf)
+                put("home_source_node",previousLower[index]);put("home_source_outcome","WINNER")
+                put("away_source_node",upperLosers[index]);put("away_source_outcome","LOSER");put("status","PENDING")
+            })
+            count++
+        }
+        previousLower=dropIds
+        if(upperRound<upperRounds && previousLower.size>1) {
+            lowerOrder++
+            val consolidateIds=(0 until previousLower.size/2).map{"$eventId:lower:$lowerOrder:$it"}
+            consolidateIds.forEachIndexed{index,id->
+                db.insertOrThrow("national_event_bracket_nodes",null,ContentValues().apply{
+                    put("id",id);put("event_id",eventId);put("round_order",upperRounds+lowerOrder);put("match_order",index)
+                    put("round_label","Lower Round $lowerOrder");put("best_of",bestOf)
+                    put("home_source_node",previousLower[index*2]);put("home_source_outcome","WINNER")
+                    put("away_source_node",previousLower[index*2+1]);put("away_source_outcome","WINNER");put("status","PENDING")
+                })
+                count++
+            }
+            previousLower=consolidateIds
+        }
     }
     val gf="$eventId:grand-final"
     db.insertOrThrow("national_event_bracket_nodes",null,ContentValues().apply{
-        put("id",gf);put("event_id",eventId);put("round_order",upperRounds+lowerRound);put("match_order",0)
+        put("id",gf);put("event_id",eventId);put("round_order",upperRounds+lowerOrder+1);put("match_order",0)
         put("round_label","Grand Final");put("best_of",maxOf(bestOf,5))
         put("home_source_node","$eventId:upper:$upperRounds:0");put("home_source_outcome","WINNER")
-        put("away_source_node",priorLower.last());put("away_source_outcome","WINNER");put("status","PENDING")
+        put("away_source_node",previousLower.single());put("away_source_outcome","WINNER");put("status","PENDING")
     })
     return count+1
 }

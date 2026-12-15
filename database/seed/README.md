@@ -32,18 +32,29 @@ File: `app/src/main/assets/database/seed/mpl-global-2026.json`
 
 ### Development league roster snapshot
 
-File: `app/src/main/assets/database/seed/mdl-development-2026.json`
+File: `app/src/main/assets/database/seed/development-leagues-2026.json`
 
-- Source: Liquipedia Mobile Legends Wiki, MDL Indonesia Season 13 and MDL Philippines Season 8.
+- Source: Liquipedia Mobile Legends Wiki, MDL Indonesia Season 13, MDL Philippines Season 8 and MLBB Academy League Malaysia Season 6.
 - License: CC BY-SA 3.0; redistribution must preserve attribution and use CC BY-SA 3.0 or a compatible license.
 - Snapshot: 2026-12-15.
-- Coverage: 28 teams, 192 player roster records/season registrations, 21 staff and 21 team-staff assignments across:
+- Coverage: 40 teams, 268 player roster records/season registrations, 34 named staff and 34 team-staff assignments across:
   - MDL Indonesia Season 13 (2026): 16 teams, 116 player records.
   - MDL Philippines Season 8 (2026): 12 teams, 76 player records.
-- Nine teams are linked as academy/development teams to their existing MPL organizations; independent organizations remain separate.
-- Listed DNP/substitute entries are retained when the season page identifies them. Names and roles are included only when supported by the source; no birth dates, attributes, salaries or contract terms are invented.
+  - MLBB Academy League Malaysia Season 6 (2026): 12 main-stage teams, 76 player records.
+- Eleven MPL-affiliated academy teams reuse their existing parent organization identity; independent participants retain their own organizations.
+- Listed substitute/DNP entries are retained where explicitly identified. Unknown ages, attributes, salaries and contracts are omitted rather than invented.
 - No third-party logos, player portraits, photos or game artwork are included.
 - Competition rule snapshots remain metadata-only until Stage 5 validates official formats.
+
+### Global MPL staff snapshot
+
+File: `app/src/main/assets/database/seed/mpl-global-staff-2026.json`
+
+- Coverage: 87 named staff and 87 team-staff assignments across 41 of the 44 supplemental MPL teams.
+- Three teams have no named staff identity that could be verified in the consulted season sources; no placeholder staff identities are fabricated.
+- Sources include the 2026 MPL PH, MY, KH, SG and MENA season roster pages and cross-checks listed in the package manifest.
+- License marker: `FACTUAL_REFERENCE`. This identifies the package as factual names/roles only and does not claim that every source grants an open redistribution license. Legal review is required before third-party redistribution.
+- No source prose, logos, portraits, photos or artwork are copied.
 
 ## Attribution and data handling
 

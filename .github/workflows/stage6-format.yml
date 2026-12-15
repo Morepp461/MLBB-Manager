@@ -32,3 +32,5 @@ jobs:
           git add rust-core
           git commit -m "style(stage6): format Rust match engine"
           git push origin "HEAD:${BRANCH}"
+
+# Trigger formatter on the current Stage 6 branch head.

@@ -129,7 +129,7 @@ class Stage5CompetitionTest {
         val season=store.createCommunityCompetition("Malang Community League","ID",start,end,1,3,"COMMUNITY")
         val teams=store.eligibleCommunityTeams(season)
         assertTrue(teams.size>=2)
-        val selected=teams.take(2)
+        val selected=teams.distinctBy{it.organization}.take(2)
         assertNotEquals(selected[0].organization,selected[1].organization)
         selected.forEach{store.registerCommunityTeam(season,it.id)}
         assertEquals(1,store.initializeSeason(season))

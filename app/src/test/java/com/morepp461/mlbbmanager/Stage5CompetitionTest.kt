@@ -206,4 +206,20 @@ class Stage5CompetitionTest {
     }
 
 
+    @Test fun verifiedMplSingaporeGroupFormatSchedulesBothGroupsAndBuildsPlayoffs() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val store=CompetitionManagementStore(context)
+        assertEquals(40,store.initializeSeason("mpl-sg-s12-2026"))
+        val table=store.standings("mpl-sg-s12-2026")
+        assertEquals(10,table.size)
+        assertEquals(5,table.count{it.groupKey=="A"})
+        assertEquals(5,table.count{it.groupKey=="B"})
+        store.fixtures("mpl-sg-s12-2026").forEach{store.recordResult(it.id,2,0)}
+        assertEquals(9,store.buildPlayoffBracket("mpl-sg-s12-2026"))
+        assertEquals(9,store.bracket("mpl-sg-s12-2026").size)
+        store.close()
+    }
+
+
 }

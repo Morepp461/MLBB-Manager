@@ -321,7 +321,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             requireCareer(db, careerId)
             val debt = db.rawQuery("SELECT organization_id,outstanding_usd,accrued_interest_usd,annual_interest_bps,last_interest_at,maturity_at,status FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(debtId)).use {
                 require(it.moveToFirst()) { "Debt is not active" }
-                arrayOf(it.getString(0),it.getLong(1).toString(),it.getLong(2).toString(),it.getInt(3).toString(),it.getLong(4).toString(),it.getLong(5).toString())
+                arrayOf(it.getString(0),it.getLong(1).toString(),it.getLong(2).toString(),it.getInt(3).toString(),it.getLong(4).toString(),it.getLong(5).toString(),it.getString(6))
             }
             val last = debt[4].toLong()
             require(through >= last) { "Interest date cannot move backwards" }
@@ -420,11 +420,11 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val deal = db.rawQuery("SELECT organization_id,penalty_usd,starts_at,status FROM sponsor_deals WHERE id=?", arrayOf(dealId)).use {
+            val deal = db.rawQuery("SELECT organization_id,penalty_usd,starts_at,ends_at,status FROM sponsor_deals WHERE id=?", arrayOf(dealId)).use {
                 require(it.moveToFirst()) { "Sponsor deal not found" }
-                arrayOf(it.getString(0), it.getLong(1).toString(), it.getLong(2).toString(), it.getString(3))
+                arrayOf(it.getString(0), it.getLong(1).toString(), it.getLong(2).toString(), it.getLong(3).toString(), it.getString(4))
             }
-            require(deal[3] == "ACTIVE" && at >= deal[2].toLong()) { "Sponsor deal is not active" }
+            require(deal[4] == "ACTIVE" && at >= deal[2].toLong() && at <= deal[3].toLong()) { "Sponsor deal is not active" }
             val penalty = if (breached) deal[1].toLong() else 0L
             db.update("sponsor_deals", ContentValues().apply { put("status", if (breached) "BREACHED" else "TERMINATED") }, "id=? AND status='ACTIVE'", arrayOf(dealId))
             if (penalty > 0) insertLedger(db, careerId, deal[0], dealId, "SPONSOR_TERMINATION_PENALTY", "SPONSORSHIP", penalty, "EXPENSE", "Sponsor contract breach penalty", at)
@@ -445,7 +445,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         careerId: Long, dealId: String, annualValueUsd: Long, targetType: String, targetValue: Int,
         startsAt: Long, endsAt: Long, signingBonusUsd: Long = 0, penaltyUsd: Long = 0
     ): String {
-        require(annualValueUsd >= 0 && signingBonusUsd >= 0 && penaltyUsd >= 0 && targetType.isNotBlank() && endsAt >= startsAt)
+        require(annualValueUsd >= 0 && signingBonusUsd >= 0 && penaltyUsd >= 0 && targetType.isNotBlank() && targetValue >= 0 && endsAt >= startsAt)
         val db = helper.writableDatabase
         val renewedId = UUID.randomUUID().toString()
         db.beginTransaction()
@@ -457,7 +457,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             }
             require(old[3] == "ACTIVE" || old[3] == "COMPLETED") { "Only an active or completed sponsor deal can be renewed" }
             require(startsAt > old[2].toLong()) { "Renewal must start after the previous agreement ends" }
-            db.update("sponsor_deals", ContentValues().apply { put("status", "COMPLETED") }, "id=? AND status='ACTIVE'", arrayOf(dealId))
+            if (old[3] == "ACTIVE" && System.currentTimeMillis() >= old[2].toLong()) db.update("sponsor_deals", ContentValues().apply { put("status", "COMPLETED") }, "id=? AND status='ACTIVE'", arrayOf(dealId))
             db.insertOrThrow("sponsor_deals", null, ContentValues().apply {
                 put("id", renewedId); put("organization_id", old[0]); put("sponsor_name", old[1])
                 put("annual_value_usd", annualValueUsd); put("signing_bonus_usd", signingBonusUsd)

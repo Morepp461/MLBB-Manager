@@ -41,6 +41,49 @@ class Stage4SchemaTest {
   upgraded.close()
  }
 
+ @Test fun versionSevenUpgradeImportsDevelopmentAndGlobalStaffPackagesWithoutLosingCareerData(){
+  val context=ApplicationProvider.getApplicationContext<Context>()
+  context.deleteDatabase(GameDatabase.DATABASE_NAME)
+  val initial=GameDatabase(context)
+  val db=initial.writableDatabase
+  db.insertOrThrow("careers",null,android.content.ContentValues().apply{
+   put("manager_name","V7 Migration GM");put("organization_name","V7 Migration Org");put("difficulty","Medium");put("created_at",System.currentTimeMillis())
+  })
+  db.execSQL("DELETE FROM roster_registrations WHERE competition_season_id IN ('mdl-id-s13-2026','mdl-ph-s8-2026','mal-my-s6-2026')")
+  db.execSQL("DELETE FROM team_staff WHERE team_id LIKE 'mdl26-%' OR team_id LIKE 'dev26-my-%' OR staff_id LIKE 'mpl26-staff-%'")
+  db.execSQL("DELETE FROM players WHERE id LIKE 'mdl26-%' OR id LIKE 'dev26-my-player-%'")
+  db.execSQL("DELETE FROM staff WHERE id LIKE 'mdl26-%' OR id LIKE 'dev26-my-staff-%' OR id LIKE 'mpl26-staff-%'")
+  db.execSQL("DELETE FROM teams WHERE id LIKE 'mdl26-%' OR id LIKE 'dev26-my-team-%'")
+  db.execSQL("DELETE FROM organizations WHERE id LIKE 'mdl26-%' OR id LIKE 'dev26-my-org-%'")
+  db.execSQL("DELETE FROM stages WHERE season_id IN ('mdl-id-s13-2026','mdl-ph-s8-2026','mal-my-s6-2026')")
+  db.execSQL("DELETE FROM competition_seasons WHERE id IN ('mdl-id-s13-2026','mdl-ph-s8-2026','mal-my-s6-2026')")
+  db.execSQL("DELETE FROM competition_rules WHERE competition_id IN ('mdl-id','mdl-ph','mal-my')")
+  db.execSQL("DELETE FROM competitions WHERE id IN ('mdl-id','mdl-ph','mal-my')")
+  db.execSQL("DELETE FROM import_history WHERE package_id IN ('community.development-leagues-2026','community.mpl-global-staff-2026')")
+  db.execSQL("DELETE FROM database_packages WHERE package_id IN ('community.development-leagues-2026','community.mpl-global-staff-2026')")
+  db.execSQL("DELETE FROM data_sources WHERE source_id IN ('package:community.development-leagues-2026','package:community.mpl-global-staff-2026','source:mdl-development-calendar-2026','source:mdl-ph-s8-2026','source:mal-my-s6-2026')")
+  db.execSQL("DELETE FROM migration_history WHERE version IN (8,9)")
+  db.execSQL("PRAGMA user_version=7")
+  initial.close()
+
+  val upgraded=GameDatabase(context)
+  val migrated=upgraded.writableDatabase
+  assertEquals(9,migrated.version)
+  assertEquals(1,migrated.rawQuery("SELECT 1 FROM careers WHERE manager_name='V7 Migration GM'",null).count)
+  assertEquals(16,migrated.rawQuery("SELECT 1 FROM teams WHERE id LIKE 'mdl26-id-team-%'",null).count)
+  assertEquals(12,migrated.rawQuery("SELECT 1 FROM teams WHERE id LIKE 'mdl26-ph-team-%'",null).count)
+  assertEquals(12,migrated.rawQuery("SELECT 1 FROM teams WHERE id LIKE 'dev26-my-team-%'",null).count)
+  assertEquals(98,migrated.rawQuery("SELECT 1 FROM roster_registrations WHERE competition_season_id='mal-my-s6-2026'",null).count)
+  assertEquals(94,migrated.rawQuery("SELECT 1 FROM team_staff WHERE team_id LIKE 'mpl26-%'",null).count)
+  assertEquals(648,migrated.rawQuery("SELECT COUNT(*) FROM players",null).use{it.moveToFirst();it.getInt(0)})
+  assertEquals(151,migrated.rawQuery("SELECT COUNT(*) FROM staff",null).use{it.moveToFirst();it.getInt(0)})
+  assertEquals(151,migrated.rawQuery("SELECT COUNT(*) FROM team_staff",null).use{it.moveToFirst();it.getInt(0)})
+  assertEquals(1,migrated.rawQuery("SELECT 1 FROM migration_history WHERE version=8",null).count)
+  assertEquals(1,migrated.rawQuery("SELECT 1 FROM migration_history WHERE version=9",null).count)
+  assertTrue(upgraded.verifyIntegrity().isEmpty())
+  upgraded.close()
+ }
+
  @Test fun stageFourSchemaIsVersionedAndPreservesDatabaseRows(){
   val context=ApplicationProvider.getApplicationContext<Context>();context.deleteDatabase(GameDatabase.DATABASE_NAME)
   val db=GameDatabase(context);val sql=db.readableDatabase

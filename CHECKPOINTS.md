@@ -248,7 +248,7 @@ QA runtime pada perangkat Android fisik belum diklaim selesai; tetap menjadi rel
 - **Branch:** `feat/stage4-mdl-and-global-roster-completion`.
 - **PR:** [PR #12 — ready for review](https://github.com/Morepp461/MLBB-Manager/pull/12).
 - **Schema:** v9; migrasi aditif/idempotent dari v7/v8, mempertahankan save dan data karier yang sudah ada.
-- **Total seed yang diharapkan setelah semua paket terimpor:** 90 organisasi, 107 tim, 655 pemain/registrasi, 160 staf/penugasan staf, 15 kompetisi, dan 23 competition seasons.
+- **Total seed yang diharapkan setelah semua paket terimpor:** 90 organisasi, 107 tim, 655 pemain/registrasi, 164 staf/penugasan staf, 15 kompetisi, dan 23 competition seasons.
 
 ### Cakupan kompetisi
 
@@ -257,13 +257,13 @@ QA runtime pada perangkat Android fisik belum diklaim selesai; tetap menjadi rel
 - **MDL Indonesia S13:** 16 tim, 116 roster records.
 - **MDL Philippines S8:** 12 tim, 83 roster records.
 - **MAL Malaysia S6:** 12 tim main-stage, 98 roster records. Kompetisi memiliki 16 tim pada keseluruhan tournament/qualifier field, tetapi empat peserta qualifier belum dimasukkan sebagai roster lengkap.
-- **Development league total:** 40 tim, 297 player registration records, 43 staf dan 43 penugasan staf.
+- **Development league total:** 40 tim, 297 player registration records, 49 staf dan 49 penugasan staf.
 - **Development teams:** 17 tim academy menggunakan organisasi MPL induk yang sudah ada; organisasi independen memakai ID sendiri.
 - **Data nama tim Cambodia:** event memakai nama resmi Queen Phoenix, dengan Galaxy Phoenix dipertahankan sebagai alias organisasi karena perbedaan penamaan sumber.
 
 ### Validasi dan batas yang masih terbuka
 
-- Development staff: 45 assignments across 33/40 teams. Missing named staff in sources: Kagendra, Cosmic Frogs, Pabz Esports, Martial Mayhem TM, TEAM FUEGO, Panthera DE and On Point Esports. All 17 academy teams have separate staff.
+- Development staff: 49 assignments across 36/40 teams. Missing named staff in sources: Kagendra, Cosmic Frogs, Pabz Esports and On Point Esports. All 17 academy teams have separate staff.
 
 1. CI pada PR #12 belum dinyatakan PASS. Build, JVM/Robolectric tests, migration tests, dan import tests wajib lolos.
 2. EverGarden belum memiliki staf bernama yang dapat diverifikasi. Tidak dibuatkan staf placeholder.

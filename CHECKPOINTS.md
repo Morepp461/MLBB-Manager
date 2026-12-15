@@ -5,8 +5,8 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 ## Status keseluruhan
 
 - Tahap selesai: **4/8**
-- Tahap aktif berikutnya: **Tahap 5 — Kompetisi, kalender dan tim nasional (SIAP DIMULAI)**
-- Status proyek: **TAHAP 1–4 SELESAI; TAHAP 5 SIAP DIMULAI**
+- Tahap aktif: **Tahap 5 — Kompetisi, kalender dan tim nasional (IMPLEMENTASI + QA)**
+- Status proyek: **TAHAP 1–4 SELESAI; TAHAP 5 DALAM VERIFIKASI AKHIR**
 - Aturan batch: satu tahap tepat satu batch; tidak ada sub-batch atau pemecahan tahap.
 
 ## Register checkpoint
@@ -17,7 +17,7 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 | 2 | Database game dan data dunia | **SELESAI** | Checkpoint 2026-12-15 |
 | 3 | Karier GM dan manajemen organisasi | **SELESAI** | Checkpoint 2026-12-15, PR #4 merged |
 | 4 | Pemain, roster, staf, kontrak dan pengembangan | **SELESAI** | Checkpoint final 2026-12-15; PR #12, CI PASS, schema v10 |
-| 5 | Kompetisi, kalender dan tim nasional | **SIAP DIMULAI** | Dependensi Tahap 4 terpenuhi; format/eligibility resmi menjadi ruang lingkup Tahap 5 |
+| 5 | Kompetisi, kalender dan tim nasional | **IN PROGRESS — QA** | Implementasi pada PR #13; menunggu seluruh CI/build/test lulus dan audit akhir |
 | 6 | Match engine, taktik dan pengalaman pertandingan | MENUNGGU | Belum dimulai |
 | 7 | Simulasi dunia, keuangan, sejarah, save dan Database Editor | MENUNGGU | Belum dimulai |
 | 8 | Integrasi akhir, hardening, QA dan rilis | MENUNGGU | Belum dimulai |
@@ -296,3 +296,32 @@ QA runtime pada perangkat Android fisik belum diklaim selesai; tetap menjadi rel
 - Redistribusi pihak ketiga atas factual staff package bertanda `FACTUAL_REFERENCE` tetap memerlukan legal review; paket itu tidak mengklaim open-license grant.
 
 **Keputusan:** Seluruh kriteria penerimaan Tahap 4 terpenuhi. Tahap 5 **SIAP DIMULAI**. Tidak ada perubahan aturan kompetisi atau slot tim pada Tahap 4.
+
+
+---
+
+## Tahap 5 — Implementasi dalam verifikasi akhir
+
+- **Status:** IN PROGRESS — menunggu CI Android/Rust final dan audit akhir.
+- **Branch:** `feat/stage5-competitions-calendar-national-teams`
+- **Pull request:** [PR #13](https://github.com/Morepp461/MLBB-Manager/pull/13)
+- **Schema target:** v11, migrasi aditif dari v10.
+- **CI final yang sedang diverifikasi:** [GitHub Actions run 49567168558](https://github.com/Morepp461/MLBB-Manager/actions/runs/49567168558).
+
+### Cakupan implementasi pada branch
+
+- Snapshot format kompetisi official yang diverifikasi dan dibekukan per versi; format komunitas tetap non-official dan fail-closed.
+- Pembuatan season, registrasi peserta/slot yang memvalidasi rules version, eligibility dan kepemilikan slot.
+- Jadwal round-robin/group, group standings, Swiss rounds, pencatatan hasil, playoff bracket, progression upper/lower, dan Grand Final Reset.
+- Kalender global untuk fixtures/playoff, event nasional, dan transfer windows.
+- Registration windows, eligibility, serta dual-registration yang hanya diizinkan jika kedua kompetisi mengizinkan.
+- Tim nasional: eligibility pemain berdasarkan kewarganegaraan, call-up, penawaran/penunjukan pekerjaan pelatih, kandidat staf, penugasan staf, event nasional, jadwal, hasil, standings, dan knockout bracket.
+- Event nasional mendukung group knockout, single elimination, dan double elimination.
+- UI Competition Hub terhubung ke navigasi aplikasi, dengan kompetisi, kalender, tim nasional, dan manajemen event.
+
+### Verifikasi yang sudah diketahui
+
+- Rust formatting, unit tests, dan clippy: PASS pada CI run 49566113337.
+- CI menemukan satu assertion jumlah pertandingan double-elimination enam tim yang salah: implementasi menghasilkan 10 node/match (dua upper quarterfinal, dua upper semifinal, upper final, lower quarterfinal, dua lower semifinal, lower final, Grand Final), sedangkan return value/test sebelumnya mengharapkan 9.
+- Return value dan assertion diperbaiki menjadi 10; tes lengkap sedang dijalankan ulang pada run 49567168558.
+- Belum menyatakan Tahap 5 selesai, belum mengubah `main`, dan belum membuka Tahap 6 sampai semua verifikasi final lulus.

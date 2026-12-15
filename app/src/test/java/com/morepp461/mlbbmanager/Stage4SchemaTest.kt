@@ -10,6 +10,33 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[29])
 class Stage4SchemaTest {
+
+ @Test fun versionFourMigrationAddsStageFourWithoutLosingCareerOrRosterRegistrations(){
+  val context=ApplicationProvider.getApplicationContext<Context>()
+  context.deleteDatabase(GameDatabase.DATABASE_NAME)
+  val initial=GameDatabase(context)
+  val db=initial.writableDatabase
+  db.insertOrThrow("careers",null,android.content.ContentValues().apply{
+   put("manager_name","Migration GM");put("organization_name","Migration Org");put("difficulty","Medium");put("created_at",System.currentTimeMillis())
+  })
+  val originalPlayers=db.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE released_at IS NULL",null).use{it.moveToFirst();it.getInt(0)}
+  listOf("team_lineup_members","player_secondary_roles","chemistry_events","team_chemistry","player_training_sessions","player_training_plans","scouting_reports","staff_contract_terms","player_contract_terms","player_development_profiles","team_roster_memberships","scrim_sessions","transfer_negotiations","player_contract_negotiations").forEach{db.execSQL("DROP TABLE IF EXISTS "+it)}
+  db.execSQL("PRAGMA user_version=4")
+  initial.close()
+
+  val upgraded=GameDatabase(context)
+  val migrated=upgraded.writableDatabase
+  assertEquals(5,migrated.version)
+  assertEquals(1,migrated.rawQuery("SELECT 1 FROM careers WHERE manager_name='Migration GM'",null).count)
+  assertTrue(originalPlayers>0)
+  assertTrue(migrated.rawQuery("SELECT COUNT(*) FROM team_roster_memberships",null).use{it.moveToFirst();it.getInt(0)}>0)
+  listOf("team_lineup_members","player_secondary_roles","player_contract_negotiations","transfer_negotiations").forEach{table->
+   assertEquals("missing "+table,1,migrated.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",arrayOf(table)).count)
+  }
+  assertTrue(upgraded.verifyIntegrity().isEmpty())
+  upgraded.close()
+ }
+
  @Test fun stageFourSchemaIsVersionedAndPreservesDatabaseRows(){
   val context=ApplicationProvider.getApplicationContext<Context>();context.deleteDatabase(GameDatabase.DATABASE_NAME)
   val db=GameDatabase(context);val sql=db.readableDatabase

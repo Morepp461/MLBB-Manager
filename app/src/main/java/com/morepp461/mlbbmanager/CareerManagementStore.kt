@@ -1,0 +1,316 @@
+package com.morepp461.mlbbmanager
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import java.util.UUID
+
+data class CareerStartOptions(
+    val managerName: String,
+    val birthDate: String?,
+    val countryId: String?,
+    val background: String,
+    val difficulty: String,
+    val mode: String,
+    val organizationId: String? = null,
+    val organizationName: String? = null,
+    val organizationShortName: String? = null,
+    val competitionId: String? = null,
+    val slotId: String? = null,
+    val ownerName: String? = null,
+    val boardTargetType: String = "TOP_HALF",
+    val boardTargetValue: String = "Top half",
+    val boardRationale: String = "Build a stable and competitive organization."
+)
+
+data class CareerOrganizationOption(val id: String, val name: String, val countryName: String, val ownerName: String?)
+data class CareerCompetitionOption(val id: String, val name: String)
+data class CareerSlotOption(val id: String, val label: String, val currentOrganization: String?)
+data class CareerHome(
+    val careerId: Long,
+    val managerName: String,
+    val background: String,
+    val difficulty: String,
+    val mode: String,
+    val employmentStatus: String,
+    val organizationName: String?,
+    val ownerName: String?,
+    val boardConfidence: Int,
+    val target: String?,
+    val creationStep: Int
+)
+
+class CareerManagementStore(context: Context) : GameDatabase(context) {
+    init { Stage3Schema.ensure(writableDatabase) }
+
+    fun organizations(): List<CareerOrganizationOption> {
+        val result = mutableListOf<CareerOrganizationOption>()
+        readableDatabase.rawQuery(
+            """SELECT o.id,o.name,COALESCE(c.name,'Unknown'),
+               (SELECT ow.display_name FROM ownership_history oh JOIN owners ow ON ow.id=oh.owner_id
+                WHERE oh.organization_id=o.id AND oh.ends_at IS NULL ORDER BY oh.starts_at DESC LIMIT 1)
+               FROM organizations o LEFT JOIN countries c ON c.id=o.country_id
+               WHERE EXISTS(SELECT 1 FROM teams t WHERE t.organization_id=o.id AND t.is_active=1)
+               ORDER BY o.name COLLATE NOCASE""", null
+        ).use { c -> while (c.moveToNext()) result += CareerOrganizationOption(c.getString(0),c.getString(1),c.getString(2),c.getString(3)) }
+        return result
+    }
+
+    fun competitions(): List<CareerCompetitionOption> {
+        val result = mutableListOf<CareerCompetitionOption>()
+        readableDatabase.rawQuery("SELECT id,name FROM competitions WHERE is_active=1 ORDER BY name",null)
+            .use { c -> while(c.moveToNext()) result += CareerCompetitionOption(c.getString(0),c.getString(1)) }
+        return result
+    }
+
+    fun slots(competitionId: String): List<CareerSlotOption> {
+        val result = mutableListOf<CareerSlotOption>()
+        readableDatabase.rawQuery(
+            """SELECT s.id,s.slot_label,o.name FROM official_competition_slots s
+               LEFT JOIN organizations o ON o.id=s.organization_id
+               WHERE s.competition_id=? AND s.is_active=1 ORDER BY s.slot_label""",
+            arrayOf(competitionId)
+        ).use { c -> while(c.moveToNext()) result += CareerSlotOption(c.getString(0),c.getString(1),c.getString(2)) }
+        return result
+    }
+
+    fun countries(): List<Pair<String,String>> {
+        val result=mutableListOf<Pair<String,String>>()
+        readableDatabase.rawQuery("SELECT id,name FROM countries ORDER BY name",null)
+            .use { c -> while(c.moveToNext()) result += c.getString(0) to c.getString(1) }
+        return result
+    }
+
+    fun startCareer(options: CareerStartOptions): CareerHome {
+        require(options.managerName.trim().length in 1..80) { "GM name must contain 1–80 characters." }
+        require(options.difficulty in DIFFICULTIES) { "Unsupported difficulty." }
+        require(options.background in BACKGROUNDS) { "Unsupported GM background." }
+        require(options.mode in MODES) { "Unsupported career start mode." }
+        val db=writableDatabase
+        db.beginTransaction()
+        try {
+            val now=System.currentTimeMillis()
+            val managerId=id("gm")
+            val effects=backgroundEffects(options.background)
+            db.insertOrThrow("manager_profiles",null,ContentValues().apply {
+                put("id",managerId); put("display_name",options.managerName.trim())
+                put("birth_date",options.birthDate); put("country_id",options.countryId)
+                put("background_key",options.background); put("difficulty",options.difficulty)
+            })
+            var organizationId: String?=null
+            var organizationName: String?=null
+            var creationStep=2
+            when(options.mode) {
+                "TAKE_JOB" -> {
+                    val selected=requireNotNull(options.organizationId) { "Select an active organization." }
+                    organizationName=queryString(db,"SELECT name FROM organizations WHERE id=? AND EXISTS(SELECT 1 FROM teams WHERE organization_id=? AND is_active=1)",arrayOf(selected,selected))
+                        ?: error("Selected organization is not available for a new career.")
+                    organizationId=selected
+                }
+                "CREATE_ORGANIZATION" -> {
+                    val name=options.organizationName?.trim().orEmpty()
+                    require(name.length in 2..100) { "Organization name must contain 2–100 characters." }
+                    require(!options.ownerName.isNullOrBlank()) { "Owner name is required." }
+                    val country=requireNotNull(options.countryId) { "Select the organization's country." }
+                    require(exists(db,"SELECT 1 FROM countries WHERE id=?",arrayOf(country))) { "Unknown country." }
+                    val competition=requireNotNull(options.competitionId) { "Select a competition." }
+                    require(exists(db,"SELECT 1 FROM competitions WHERE id=? AND is_active=1",arrayOf(competition))) { "Competition is not active." }
+                    val slot=requireNotNull(options.slotId) { "Select an official competition slot." }
+                    val slotData=db.rawQuery(
+                        "SELECT competition_id,organization_id,slot_label FROM official_competition_slots WHERE id=? AND is_active=1",
+                        arrayOf(slot)
+                    ).use { c -> if(c.moveToFirst()) Triple(c.getString(0),if(c.isNull(1)) null else c.getString(1),c.getString(2)) else null }
+                        ?: error("The selected official slot is no longer available.")
+                    require(slotData.first==competition) { "The selected slot does not belong to this competition." }
+                    organizationId=id("org")
+                    organizationName=name
+                    db.insertOrThrow("organizations",null,ContentValues().apply {
+                        put("id",organizationId); put("name",name); put("short_name",options.organizationShortName?.trim()?.takeIf{it.isNotEmpty()})
+                        put("country_id",country); put("founded_year",java.time.Year.now().value); put("is_fictional",1)
+                        put("source_id","seed:mlbb-manager-reference-v1")
+                    })
+                    val ownerId=id("owner")
+                    db.insertOrThrow("owners",null,ContentValues().apply { put("id",ownerId); put("display_name",options.ownerName.trim()); put("country_id",country) })
+                    db.insertOrThrow("ownership_history",null,ContentValues().apply {
+                        put("id",id("ownership")); put("organization_id",organizationId); put("owner_id",ownerId)
+                        put("starts_at",now); put("share_percent",100.0)
+                    })
+                    val firstTeam=id("team")
+                    val academyTeam=id("team")
+                    db.insertOrThrow("teams",null,ContentValues().apply { put("id",firstTeam); put("organization_id",organizationId); put("name","$name"); put("team_type","FIRST"); put("country_id",country); put("is_active",1) })
+                    db.insertOrThrow("teams",null,ContentValues().apply { put("id",academyTeam); put("organization_id",organizationId); put("name","$name Academy"); put("team_type","ACADEMY"); put("country_id",country); put("is_active",1) })
+                    db.insertOrThrow("career_slot_replacements",null,ContentValues().apply {
+                        put("id",id("slot-replacement")); put("career_id",careerIdPlaceholder(db,options,managerId,now))
+                        put("slot_id",slot); put("competition_id",competition); put("new_organization_id",organizationId)
+                        put("replaced_organization_id",slotData.second); put("replaced_at",now)
+                    })
+                    // The career row is created below; rebind the slot replacement to it transactionally.
+                    creationStep=2
+                    db.insertOrThrow("organization_creation_steps",null,ContentValues().apply {
+                        put("career_id",lastCareerId(db)); put("organization_id",organizationId); put("identity_step_status","COMPLETE")
+                        put("roster_staff_step_status","PENDING_STAGE_4"); put("first_team_id",firstTeam)
+                        put("academy_team_id",academyTeam); put("owner_id",ownerId); put("created_at",now)
+                    })
+                }
+                "UNEMPLOYED" -> { organizationName=null }
+            }
+            val careerOrgLabel=organizationName ?: "Unemployed"
+            val careerId=db.insertOrThrow("careers",null,ContentValues().apply {
+                put("manager_name",options.managerName.trim()); put("organization_name",careerOrgLabel)
+                put("difficulty",options.difficulty); put("created_at",now)
+            })
+            // Slot/creation rows are associated with this exact career after creation.
+            if(options.mode=="CREATE_ORGANIZATION") {
+                db.execSQL("UPDATE career_slot_replacements SET career_id=? WHERE career_id=-1",arrayOf(careerId))
+                db.execSQL("UPDATE organization_creation_steps SET career_id=? WHERE career_id=-1",arrayOf(careerId))
+            }
+            db.insertOrThrow("career_context",null,ContentValues().apply {
+                put("career_id",careerId); put("manager_id",managerId); put("career_mode",options.mode)
+                put("current_organization_id",organizationId); put("employment_status",if(organizationId==null) "UNEMPLOYED" else "EMPLOYED")
+                put("background_key",options.background); put("background_effects_json",effects)
+                put("board_confidence",difficultyBoardConfidence(options.difficulty)); put("creation_step",creationStep); put("created_at",now)
+            })
+            if(organizationId!=null) {
+                db.insertOrThrow("organization_board_targets",null,ContentValues().apply {
+                    put("id",id("target")); put("career_id",careerId); put("organization_id",organizationId)
+                    put("season_number",1); put("target_type",options.boardTargetType); put("target_value",options.boardTargetValue)
+                    put("rationale",options.boardRationale); put("status","ACTIVE"); put("created_at",now); put("updated_at",now)
+                })
+            }
+            db.insertOrThrow("career_events",null,ContentValues().apply {
+                put("id",id("event")); put("career_id",careerId); put("event_type","CAREER_STARTED")
+                put("occurred_at",now); put("payload_json","""{"mode":"${options.mode}","background":"${options.background}","difficulty":"${options.difficulty}"}""")
+            })
+            db.setTransactionSuccessful()
+            return home(db,careerId)
+        } finally { db.endTransaction() }
+    }
+
+    fun home(): CareerHome? {
+        val id=readableDatabase.rawQuery("SELECT id FROM careers ORDER BY id DESC LIMIT 1",null).use { if(it.moveToFirst()) it.getLong(0) else null } ?: return null
+        return home(readableDatabase,id)
+    }
+
+    fun applyForJob(careerId: Long, organizationId: String) {
+        val db=writableDatabase; db.beginTransaction()
+        try {
+            val manager=queryString(db,"SELECT manager_id FROM career_context WHERE career_id=? AND employment_status='UNEMPLOYED'",arrayOf(careerId.toString()))
+                ?: error("Only an unemployed GM can apply for a job.")
+            require(exists(db,"SELECT 1 FROM organizations o WHERE o.id=? AND EXISTS(SELECT 1 FROM teams t WHERE t.organization_id=o.id AND t.is_active=1)",arrayOf(organizationId))) { "Organization is not hiring or unavailable." }
+            db.insertOrThrow("job_applications",null,ContentValues().apply {
+                put("id",id("application")); put("manager_id",manager); put("organization_id",organizationId)
+                put("applied_at",System.currentTimeMillis()); put("status","PENDING")
+            })
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
+    fun acceptJobOffer(careerId: Long, offerId: String) {
+        val db=writableDatabase; db.beginTransaction()
+        try {
+            val context=db.rawQuery("SELECT manager_id,employment_status FROM career_context WHERE career_id=?",arrayOf(careerId.toString())).use {
+                if(it.moveToFirst()) it.getString(0) to it.getString(1) else null
+            } ?: error("Career not found.")
+            require(context.second=="UNEMPLOYED") { "GM must be unemployed to accept a new offer." }
+            val offer=db.rawQuery("SELECT organization_id,salary_usd,expires_at,status FROM job_offers WHERE id=? AND manager_id=?",arrayOf(offerId,context.first)).use {
+                if(it.moveToFirst()) arrayOf(it.getString(0),it.getLong(1).toString(),it.getLong(2).toString(),it.getString(3)) else null
+            } ?: error("Job offer not found.")
+            require(offer[3]=="PENDING" && offer[2]!!.toLong()>=System.currentTimeMillis()) { "Job offer has expired or is no longer active." }
+            db.execSQL("UPDATE job_offers SET status='ACCEPTED' WHERE id=?",arrayOf(offerId))
+            db.execSQL("UPDATE job_offers SET status='DECLINED' WHERE manager_id=? AND id<>? AND status='PENDING'",arrayOf(context.first,offerId))
+            db.execSQL("UPDATE career_context SET current_organization_id=?,employment_status='EMPLOYED' WHERE career_id=?",arrayOf(offer[0],careerId))
+            db.execSQL("UPDATE careers SET organization_name=(SELECT name FROM organizations WHERE id=?) WHERE id=?",arrayOf(offer[0],careerId))
+            db.insertOrThrow("manager_contracts",null,ContentValues().apply {
+                put("id",id("gm-contract")); put("manager_id",context.first); put("organization_id",offer[0])
+                put("starts_at",System.currentTimeMillis()); put("salary_usd",offer[1]!!.toLong())
+            })
+            db.insertOrThrow("career_events",null,ContentValues().apply {
+                put("id",id("event")); put("career_id",careerId); put("event_type","JOB_OFFER_ACCEPTED")
+                put("occurred_at",System.currentTimeMillis()); put("payload_json","""{"offer_id":"$offerId"}""")
+            })
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
+    fun resign(careerId: Long) {
+        val db=writableDatabase; db.beginTransaction()
+        try {
+            val manager=queryString(db,"SELECT manager_id FROM career_context WHERE career_id=? AND employment_status='EMPLOYED'",arrayOf(careerId.toString()))
+                ?: error("No active GM position to resign from.")
+            db.execSQL("UPDATE manager_contracts SET ends_at=? WHERE manager_id=? AND ends_at IS NULL",arrayOf(System.currentTimeMillis(),manager))
+            db.execSQL("UPDATE career_context SET current_organization_id=NULL,employment_status='RESIGNED' WHERE career_id=?",arrayOf(careerId))
+            db.execSQL("UPDATE careers SET organization_name='Unemployed' WHERE id=?",arrayOf(careerId))
+            db.insertOrThrow("career_events",null,ContentValues().apply {
+                put("id",id("event")); put("career_id",careerId); put("event_type","GM_RESIGNED")
+                put("occurred_at",System.currentTimeMillis()); put("payload_json","{}")
+            })
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
+    fun updateBoardTarget(careerId: Long, targetType: String, targetValue: String, rationale: String) {
+        require(targetType in BOARD_TARGETS) { "Unsupported board target." }
+        require(targetValue.isNotBlank() && rationale.isNotBlank()) { "Target and rationale are required." }
+        val db=writableDatabase; db.beginTransaction()
+        try {
+            val org=queryString(db,"SELECT current_organization_id FROM career_context WHERE career_id=? AND employment_status='EMPLOYED'",arrayOf(careerId.toString()))
+                ?: error("An employed GM is required to update a board target.")
+            db.execSQL("UPDATE organization_board_targets SET status='SUPERSEDED',updated_at=? WHERE career_id=? AND status='ACTIVE'",arrayOf(System.currentTimeMillis(),careerId))
+            db.insertOrThrow("organization_board_targets",null,ContentValues().apply {
+                put("id",id("target")); put("career_id",careerId); put("organization_id",org)
+                put("season_number",1); put("target_type",targetType); put("target_value",targetValue)
+                put("rationale",rationale); put("status","ACTIVE"); put("created_at",System.currentTimeMillis()); put("updated_at",System.currentTimeMillis())
+            })
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
+    private fun home(db: SQLiteDatabase, careerId: Long): CareerHome {
+        db.rawQuery(
+            """SELECT c.id,c.manager_name,c.difficulty,cc.background_key,cc.career_mode,cc.employment_status,
+               o.name,cc.board_confidence,bt.target_value,cc.creation_step,
+               (SELECT ow.display_name FROM ownership_history oh JOIN owners ow ON ow.id=oh.owner_id
+                WHERE oh.organization_id=o.id AND oh.ends_at IS NULL ORDER BY oh.starts_at DESC LIMIT 1)
+               FROM careers c JOIN career_context cc ON cc.career_id=c.id
+               LEFT JOIN organizations o ON o.id=cc.current_organization_id
+               LEFT JOIN organization_board_targets bt ON bt.career_id=c.id AND bt.status='ACTIVE'
+               WHERE c.id=? ORDER BY bt.created_at DESC LIMIT 1""",arrayOf(careerId.toString())
+        ).use { c ->
+            check(c.moveToFirst()) { "Career context is missing." }
+            CareerHome(c.getLong(0),c.getString(1),c.getString(3),c.getString(2),c.getString(4),c.getString(5),
+                if(c.isNull(6)) null else c.getString(6),if(c.isNull(10)) null else c.getString(10),
+                c.getInt(7),if(c.isNull(8)) null else c.getString(8),c.getInt(9))
+        }
+    }
+
+    private fun backgroundEffects(background: String): String = when(background) {
+        "BEGINNER" -> """{"starting_reputation":5,"knowledge":"GENERAL","network":"LOCAL"}"""
+        "FORMER_PRO" -> """{"starting_reputation":18,"knowledge":"PERFORMANCE","network":"PRO"}"""
+        "FORMER_COACH" -> """{"starting_reputation":16,"knowledge":"TACTICS","network":"PRO"}"""
+        "ANALYST" -> """{"starting_reputation":14,"knowledge":"ANALYSIS","network":"REGIONAL"}"""
+        else -> """{"starting_reputation":20,"knowledge":"MANAGEMENT","network":"REGIONAL"}"""
+    }
+
+    private fun difficultyBoardConfidence(difficulty: String): Int = when(difficulty) {
+        "Noob" -> 70; "Medium" -> 55; "Proplayer" -> 42; else -> 30
+    }
+
+    private fun id(prefix: String)= "$prefix:${UUID.randomUUID()}"
+    private fun exists(db: SQLiteDatabase, sql: String, args: Array<String>) =
+        db.rawQuery(sql,args).use { it.moveToFirst() }
+    private fun queryString(db: SQLiteDatabase, sql: String, args: Array<String>): String? =
+        db.rawQuery(sql,args).use { if(it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }
+
+    private fun careerIdPlaceholder(db: SQLiteDatabase, options: CareerStartOptions, managerId: String, now: Long): Long {
+        // Temporary negative sentinel is rebound to the inserted career before commit.
+        return -1L
+    }
+    private fun lastCareerId(db: SQLiteDatabase): Long = -1L
+
+    companion object {
+        val DIFFICULTIES=setOf("Noob","Medium","Proplayer","God")
+        val BACKGROUNDS=setOf("BEGINNER","FORMER_PRO","FORMER_COACH","ANALYST","EXPERIENCED_MANAGER")
+        val MODES=setOf("TAKE_JOB","CREATE_ORGANIZATION","UNEMPLOYED")
+        val BOARD_TARGETS=setOf("SURVIVE","TOP_HALF","PLAYOFFS","CHAMPIONSHIP","DEVELOPMENT")
+    }
+}

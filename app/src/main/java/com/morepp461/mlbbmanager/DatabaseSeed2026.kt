@@ -11,6 +11,7 @@ import java.security.MessageDigest
  */
 internal object DatabaseSeed2026 {
     private const val PACKAGE_ID = "community.mpl-id-s18-2026"
+    private const val DEVELOPMENT_PACKAGE_ID = "community.mdl-development-2026"
     private const val CALENDAR_SOURCE = "source:mlbb-competitive-calendar-2026"
 
     private data class CompetitionSeed(
@@ -26,6 +27,7 @@ internal object DatabaseSeed2026 {
 
     fun apply(db: SQLiteDatabase, context: Context) {
         seedCompetitionCatalog(db)
+        seedDevelopmentLeagueCatalog(db)
         seedHistoricalMsc(db)
         val imported = db.rawQuery(
             "SELECT 1 FROM database_packages WHERE package_id=? LIMIT 1",
@@ -51,6 +53,17 @@ internal object DatabaseSeed2026 {
             check(result.packageId == globalPackageId) { "Unexpected global MPL data package" }
         }
 
+        val developmentImported = db.rawQuery(
+            "SELECT 1 FROM database_packages WHERE package_id=? LIMIT 1",
+            arrayOf(DEVELOPMENT_PACKAGE_ID)
+        ).use { it.moveToFirst() }
+        if (!developmentImported) {
+            val json = context.assets.open("database/seed/mdl-development-2026.json")
+                .bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val result = DatabasePackageImporter(db).importJson(json)
+            check(result.packageId == DEVELOPMENT_PACKAGE_ID) { "Unexpected development league data package" }
+        }
+
         db.execSQL(
             "UPDATE database_packages SET is_active=0 WHERE is_active=1 AND package_id<>?",
             arrayOf(PACKAGE_ID)
@@ -59,6 +72,76 @@ internal object DatabaseSeed2026 {
             "UPDATE database_packages SET is_active=1 WHERE package_id=?",
             arrayOf(PACKAGE_ID)
         )
+    }
+
+    private fun seedDevelopmentLeagueCatalog(db: SQLiteDatabase) {
+        val sourceId = "source:mdl-development-calendar-2026"
+        db.insertWithOnConflict("data_sources", null, ContentValues().apply {
+            put("source_id", sourceId)
+            put("source_name", "Liquipedia Mobile Legends Wiki — MDL 2026 season metadata")
+            put("source_url", "https://liquipedia.net/mobilelegends/MDL_Indonesia")
+            put("license_id", "CC-BY-SA-3.0")
+            put("retrieved_at", System.currentTimeMillis())
+            put("notes", "Textual competition names, season labels and dates adapted from MDL Indonesia Season 13 and MDL Philippines Season 8 pages under CC BY-SA 3.0. Competition rules remain metadata-only until Stage 5.")
+        }, SQLiteDatabase.CONFLICT_IGNORE)
+
+        val seasons = listOf(
+            CompetitionSeed(
+                "mdl-id", "MDL Indonesia", "sea", "ID", "Season 13 (2026)",
+                "2026-03-30", "2026-05-31", listOf("Regular Season", "Playoffs")
+            ),
+            CompetitionSeed(
+                "mdl-ph", "MDL Philippines", "sea", "PH", "Season 8 (2026)",
+                "2026-08-25", "2026-10-30",
+                listOf("Group Stage", "Last Chance", "Play-Ins", "Playoffs")
+            )
+        )
+
+        seasons.forEach { item ->
+            db.insertWithOnConflict("competitions", null, ContentValues().apply {
+                put("id", item.id)
+                put("name", item.name)
+                put("region_id", item.regionId)
+                put("country_id", item.countryId)
+                put("tier", "DEVELOPMENT")
+                put("is_active", 1)
+                put("source_id", sourceId)
+            }, SQLiteDatabase.CONFLICT_IGNORE)
+
+            val rulesId = "\${item.id}-metadata-v1"
+            val rulesJson = """{"metadata_only":true,"simulation_ready":false,"note":"Verified development league season metadata; official competition format is deferred to Stage 5.","source":"https://liquipedia.net/mobilelegends/MDL_Indonesia"}"""
+            val hash = MessageDigest.getInstance("SHA-256")
+                .digest(rulesJson.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+            db.insertWithOnConflict("competition_rules", null, ContentValues().apply {
+                put("id", rulesId)
+                put("competition_id", item.id)
+                put("rules_version", "metadata-v1")
+                put("rules_json", rulesJson)
+                put("content_hash", hash)
+                put("is_official", 0)
+            }, SQLiteDatabase.CONFLICT_IGNORE)
+
+            val seasonId = if (item.id == "mdl-id") "mdl-id-s13-2026" else "mdl-ph-s8-2026"
+            db.insertWithOnConflict("competition_seasons", null, ContentValues().apply {
+                put("id", seasonId)
+                put("competition_id", item.id)
+                put("season_label", item.seasonLabel)
+                put("starts_at", item.startsAt)
+                put("ends_at", item.endsAt)
+                put("rule_snapshot_id", rulesId)
+            }, SQLiteDatabase.CONFLICT_IGNORE)
+
+            item.stages.forEachIndexed { index, stage ->
+                db.insertWithOnConflict("stages", null, ContentValues().apply {
+                    put("id", "\${seasonId}-stage-\${index + 1}")
+                    put("season_id", seasonId)
+                    put("name", stage)
+                    put("stage_order", index + 1)
+                    put("format_key", "METADATA_ONLY")
+                }, SQLiteDatabase.CONFLICT_IGNORE)
+            }
+        }
     }
 
     private data class MscEdition(

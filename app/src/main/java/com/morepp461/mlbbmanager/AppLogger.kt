@@ -2,9 +2,7 @@ package com.morepp461.mlbbmanager
 
 import android.util.Log
 
-/**
- * Centralized local diagnostics. Logs never leave the device.
- */
+/** Centralized local diagnostics. Logs never leave the device. */
 internal object AppLogger {
     private const val TAG = "MLBBManager"
 

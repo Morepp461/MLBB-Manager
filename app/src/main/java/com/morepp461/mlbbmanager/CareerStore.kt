@@ -40,9 +40,11 @@ class CareerStore(context: Context) : SQLiteOpenHelper(context, "mlbb_manager.db
             "Unsupported difficulty"
         }
 
+        val cleanManager = manager.trim()
+        val cleanOrganization = organization.trim()
         val values = ContentValues().apply {
-            put("manager_name", manager.trim())
-            put("organization_name", organization.trim())
+            put("manager_name", cleanManager)
+            put("organization_name", cleanOrganization)
             put("difficulty", difficulty)
             put("created_at", System.currentTimeMillis())
         }
@@ -53,7 +55,7 @@ class CareerStore(context: Context) : SQLiteOpenHelper(context, "mlbb_manager.db
             val id = db.insertOrThrow("careers", null, values)
             db.setTransactionSuccessful()
             AppLogger.info("Career metadata created: id=$id")
-            return Career(id, manager.trim(), organization.trim(), difficulty)
+            return Career(id, cleanManager, cleanOrganization, difficulty)
         } finally {
             db.endTransaction()
         }

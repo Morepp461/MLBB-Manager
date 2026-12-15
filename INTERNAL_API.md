@@ -105,7 +105,7 @@ All creation and employment transitions are transactional. Slot replacement reco
 
 ## Stage 3 contract and ownership details
 
-- `career.start` requires a GM name, valid birth date, nationality, background, and difficulty. Employed starts additionally require a positive annual salary and a 1–6 season GM contract.
+- `career.start` requires a GM name, valid birth date, nationality, primary language, background, and difficulty. Employed starts additionally require a positive annual salary and a 1–6 season GM contract.
 - Initial/accepted GM contracts persist salary, season duration, signing bonus, performance bonus, and dismissal compensation.
 - `career.apply_for_job` rejects duplicate active applications to the same organization and only accepts active first-team organizations.
 - `career.issue_job_offer` requires a positive salary, future expiry, valid season duration, and nonnegative bonus/compensation terms. Multiple pending offers are allowed.

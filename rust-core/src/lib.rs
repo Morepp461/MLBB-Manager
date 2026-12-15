@@ -114,8 +114,6 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_scrimChemistr
     crate::domain::scrim_chemistry_delta(result_code.clamp(0, 2) as u8) as jint
 }
 
-
-
 fn read_ints(env: &mut JNIEnv<'_>, array: &JIntArray<'_>) -> Option<Vec<i32>> {
     let len = env.get_array_length(array).ok()? as usize;
     let mut values = vec![0; len];

@@ -45,12 +45,13 @@ fn bounded(value: u8) -> u32 {
 }
 
 fn stable_tie(seed: u64, id: &str) -> u32 {
-    id.bytes().fold(seed ^ 0x9E37_79B9_7F4A_7C15, |state, byte| {
-        state
-            .wrapping_add(byte as u64)
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407)
-    }) as u32
+    id.bytes()
+        .fold(seed ^ 0x9E37_79B9_7F4A_7C15, |state, byte| {
+            state
+                .wrapping_add(byte as u64)
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407)
+        }) as u32
 }
 
 /// Returns legal transfer targets ordered by score. Salary and transfer fee must both fit
@@ -85,9 +86,8 @@ pub fn rank_transfer_candidates(
             } else {
                 0
             };
-            let star = bounded(strategy.superstar_preference)
-                * bounded(candidate.current_ability)
-                / 100;
+            let star =
+                bounded(strategy.superstar_preference) * bounded(candidate.current_ability) / 100;
             let domestic = if candidate.is_local {
                 bounded(strategy.domestic_preference)
             } else {
@@ -96,14 +96,13 @@ pub fn rank_transfer_candidates(
             let salary_ratio = if available_budget == 0 {
                 100
             } else {
-                ((candidate.expected_annual_salary.saturating_mul(100) / available_budget)
-                    .min(100)) as u32
+                ((candidate.expected_annual_salary.saturating_mul(100) / available_budget).min(100))
+                    as u32
             };
-            let financial_penalty =
-                bounded(strategy.financial_conservatism) * salary_ratio / 2;
+            let financial_penalty = bounded(strategy.financial_conservatism) * salary_ratio / 2;
             let fee_penalty = (candidate.estimated_fee.saturating_mul(100)
                 / available_budget.max(1))
-                .min(100) as u32;
+            .min(100) as u32;
             let score = ability
                 .saturating_add(role_fit)
                 .saturating_add(youth)

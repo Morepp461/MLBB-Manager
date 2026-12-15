@@ -329,6 +329,24 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         } finally { db.endTransaction() }
     }
 
+    fun dismiss(careerId: Long, reason: String) {
+        require(reason.isNotBlank()) { "Dismissal reason is required." }
+        val db=writableDatabase; db.beginTransaction()
+        try {
+            val manager=queryString(db,"SELECT manager_id FROM career_context WHERE career_id=? AND employment_status='EMPLOYED'",arrayOf(careerId.toString()))
+                ?: error("No active GM appointment to dismiss.")
+            val now=System.currentTimeMillis()
+            db.execSQL("UPDATE manager_contracts SET ends_at=? WHERE manager_id=? AND ends_at IS NULL",arrayOf(now,manager))
+            db.execSQL("UPDATE career_context SET current_organization_id=NULL,employment_status='DISMISSED' WHERE career_id=?",arrayOf(careerId))
+            db.execSQL("UPDATE careers SET organization_name='Unemployed' WHERE id=?",arrayOf(careerId))
+            db.insertOrThrow("career_events",null,ContentValues().apply {
+                put("id",id("event")); put("career_id",careerId); put("event_type","GM_DISMISSED")
+                put("occurred_at",now); put("payload_json","""{"reason":"$reason"}""")
+            })
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
     fun updateBoardTarget(careerId: Long, targetType: String, targetValue: String, rationale: String) {
         require(targetType in BOARD_TARGETS) { "Unsupported board target." }
         require(targetValue.isNotBlank() && rationale.isNotBlank()) { "Target and rationale are required." }

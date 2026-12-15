@@ -613,13 +613,13 @@ pub fn simulate_game(
         + home_stats.turtles as i32 * 4
         + home_stats.lords as i32 * 8
         + home_stats.gold as i32 / 500
-        + (100 - home_base) * 2;
+        + (100 - away_base) * 2;
     let away_score = away_stats.kills as i32 * 3
         + away_stats.turrets as i32 * 5
         + away_stats.turtles as i32 * 4
         + away_stats.lords as i32 * 8
         + away_stats.gold as i32 / 500
-        + (100 - away_base) * 2;
+        + (100 - home_base) * 2;
     let winner_home = if home_base == 0 {
         false
     } else if away_base == 0 {

@@ -97,6 +97,16 @@ internal object DatabaseSeed2026 {
             put("notes", "Textual competition names, season labels and dates adapted from MDL Indonesia Season 13, MDL Philippines Season 8 and MLBB Academy League Malaysia Season 6 pages under CC BY-SA 3.0. Competition rules remain metadata-only until Stage 5.")
         }, SQLiteDatabase.CONFLICT_IGNORE)
 
+        val malSourceId = "source:mal-my-s6-2026"
+        db.insertWithOnConflict("data_sources", null, ContentValues().apply {
+            put("source_id", malSourceId)
+            put("source_name", "Liquipedia Mobile Legends Wiki — MLBB Academy League Malaysia Season 6")
+            put("source_url", "https://liquipedia.net/mobilelegends/MLBB_Academy_League/Season_6")
+            put("license_id", "CC-BY-SA-3.0")
+            put("retrieved_at", System.currentTimeMillis())
+            put("notes", "Textual MAL MY Season 6 participant, roster and staff facts under CC BY-SA 3.0. The roster package covers the 12 main-stage teams with published main/substitute/DNP entries; the wider 16-team tournament/qualifier field is not represented as complete team rosters.")
+        }, SQLiteDatabase.CONFLICT_IGNORE)
+
         val seasons = listOf(
             CompetitionSeed(
                 "mdl-id", "MDL Indonesia", "sea", "ID", "Season 13 (2026)",
@@ -121,7 +131,7 @@ internal object DatabaseSeed2026 {
                 put("country_id", item.countryId)
                 put("tier", "DEVELOPMENT")
                 put("is_active", 1)
-                put("source_id", sourceId)
+                put("source_id", if (item.id == "mal-my") malSourceId else sourceId)
             }, SQLiteDatabase.CONFLICT_IGNORE)
 
             val rulesId = "${item.id}-metadata-v1"

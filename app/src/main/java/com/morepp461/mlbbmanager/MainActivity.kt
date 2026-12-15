@@ -224,12 +224,12 @@ private fun CreateCareerScreen(
                         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                             Column(Modifier.weight(1f)) {
                                 Text(player.name,color=White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
-                                Text(player.roleName,color=Muted,fontSize=10.sp)
+                                Text("${player.roleName} • Age ${player.age ?: "Unknown"}",color=Muted,fontSize=10.sp)
                             }
                             TextButton(onClick={if(firstPlayers.contains(player.id)) firstPlayers.remove(player.id) else if(!academyPlayers.contains(player.id) && firstPlayers.size<10) firstPlayers.add(player.id)}) {
                                 Text(if(firstPlayers.contains(player.id)) "REMOVE 1ST" else "ADD 1ST",fontSize=9.sp)
                             }
-                            TextButton(onClick={if(academyPlayers.contains(player.id)) academyPlayers.remove(player.id) else if(!firstPlayers.contains(player.id) && academyPlayers.size<10) academyPlayers.add(player.id)}) {
+                            TextButton(enabled=academyPlayers.contains(player.id) || (player.age in 13..19 && !firstPlayers.contains(player.id) && academyPlayers.size<10),onClick={if(academyPlayers.contains(player.id)) academyPlayers.remove(player.id) else if(!firstPlayers.contains(player.id) && academyPlayers.size<10) academyPlayers.add(player.id)}) {
                                 Text(if(academyPlayers.contains(player.id)) "REMOVE ACAD" else "ADD ACAD",fontSize=9.sp)
                             }
                         }

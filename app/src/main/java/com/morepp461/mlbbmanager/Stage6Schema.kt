@@ -55,6 +55,8 @@ internal object Stage6Schema {
                 id TEXT PRIMARY KEY,
                 fixture_id TEXT UNIQUE,
                 bracket_node_id TEXT UNIQUE,
+                national_event_match_id TEXT UNIQUE,
+                national_bracket_node_id TEXT UNIQUE,
                 career_id INTEGER,
                 home_team_id TEXT NOT NULL,
                 away_team_id TEXT NOT NULL,
@@ -69,8 +71,10 @@ internal object Stage6Schema {
                 created_at INTEGER NOT NULL,
                 FOREIGN KEY(fixture_id) REFERENCES fixtures(id) ON DELETE CASCADE,
                 FOREIGN KEY(bracket_node_id) REFERENCES competition_bracket_nodes(id) ON DELETE CASCADE,
+                FOREIGN KEY(national_event_match_id) REFERENCES national_event_results(id) ON DELETE CASCADE,
+                FOREIGN KEY(national_bracket_node_id) REFERENCES national_event_bracket_nodes(id) ON DELETE CASCADE,
                 FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
-                CHECK((fixture_id IS NOT NULL AND bracket_node_id IS NULL) OR (fixture_id IS NULL AND bracket_node_id IS NOT NULL))
+                CHECK((fixture_id IS NOT NULL)+(bracket_node_id IS NOT NULL)+(national_event_match_id IS NOT NULL)+(national_bracket_node_id IS NOT NULL)=1)
             )""",
             """CREATE TABLE IF NOT EXISTS match_games(
                 id TEXT PRIMARY KEY,
@@ -150,7 +154,8 @@ internal object Stage6Schema {
             "CREATE INDEX IF NOT EXISTS idx_match_games_series ON match_games(series_id,game_number)",
             "CREATE INDEX IF NOT EXISTS idx_match_events_timeline ON match_events(game_id,minute,event_order)",
             "CREATE INDEX IF NOT EXISTS idx_match_player_stats_player ON match_player_stats(player_id,game_id)",
-            "CREATE INDEX IF NOT EXISTS idx_match_series_teams ON match_series(home_team_id,away_team_id,created_at)"
+            "CREATE INDEX IF NOT EXISTS idx_match_series_teams ON match_series(home_team_id,away_team_id,created_at)",
+            "CREATE INDEX IF NOT EXISTS idx_match_series_national ON match_series(national_event_match_id,national_bracket_node_id)"
         )
         statements.forEach(db::execSQL)
         db.execSQL(

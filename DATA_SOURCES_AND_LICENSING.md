@@ -51,3 +51,12 @@ The game bundles text-only roster reference data for the six active MPL regions 
 Roster facts are limited to team/player names and roles supported by the cited season roster sources. Birth dates, nationality, attributes, salary, contracts and staff are not inferred to fill gaps. A reference snapshot can contain a five-player competitive lineup; this exception applies only to factual imported reference data. Career-managed rosters continue to enforce the product's 6–10 player requirement.
 
 The package does not import competition formats, official rules or team slots. Those remain protected official-game data and are handled separately in Stage 5.
+
+
+## 9. Bundled 2026 development-league roster snapshots
+
+The bundled development-league package contains text-only roster facts for MDL Indonesia Season 13 and MDL Philippines Season 8. The package manifest records both Liquipedia season-page sources, the 2026-12-15 snapshot date, CC BY-SA 3.0 license and share-alike attribution. It includes 28 teams, 192 player registration records and 21 named staff assignments. MPL-affiliated development teams reuse their existing organization identity and are stored as academy teams; independent participants retain their own organizations.
+
+Roster entries are limited to published player names and positions. DNP/substitute entries are retained where explicitly listed. Staff are added only where the source provides a name and role. Unpublished staff, birth dates, player attributes, salaries, contract values and unverified details remain unknown. The package contains no third-party logos, portraits, photos, or artwork.
+
+MDL competition/season/stage rows are seeded as metadata-only snapshots. They do not assert an official simulation-ready ruleset or modify protected team slots. Stage 5 remains responsible for validating and bundling official competition formats and eligibility rules.

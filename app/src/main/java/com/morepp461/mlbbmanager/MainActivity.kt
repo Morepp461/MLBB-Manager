@@ -363,7 +363,7 @@ private fun JobsScreen(
             Text("Job offers",color=Muted,fontSize=11.sp)
             if(offers.isEmpty()) Text("No active offer yet. Submit applications to active organizations.",color=Muted,fontSize=12.sp)
             offers.forEach { offer ->
-                SelectableCard("${offer.organizationName} • USD ${offer.salaryUsd}","Expires: ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(offer.expiresAt))}",false){onAccept(offer)}
+                SelectableCard("${offer.organizationName} • USD ${offer.salaryUsd}/year","${offer.contractSeasons} season(s) • Signing ${offer.signingBonusUsd} • Performance ${offer.performanceBonusUsd} • Dismissal ${offer.dismissalCompensationUsd} • Expires ${java.text.DateFormat.getDateInstance().format(java.util.Date(offer.expiresAt))}",false){onAccept(offer)}
             }
             Text("Available active organizations",color=Muted,fontSize=11.sp)
             if(organizations.isEmpty()) Text("No active organization is available in the installed database.",color=Muted,fontSize=12.sp)

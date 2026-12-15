@@ -76,6 +76,8 @@ Do not represent placeholder screens or sample values as live game simulation. I
 ## Stage 3 — COMPLETE: GM Career & Organization Management
 
 - Working branch: `feat/gm-career-organization-management`.
+- Completion date: 15 December 2026.
+- CI-verified implementation commit: `55e42f330e5a3f614222524e004a00728248dcb0`.
 - Stage 2 baseline was synchronized into this branch; Stage 2 schema/data version 3 is preserved.
 - Database schema version: 4. Stage 3 migration is additive and idempotent.
 - Career entry modes: Take a Job, Create Organization, and Unemployed.

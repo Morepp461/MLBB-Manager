@@ -22,7 +22,7 @@ class GameDatabaseTest {
     fun createsVersionedSchemaAndSeedReferenceRows() {
         val db = GameDatabase(context())
         val sql = db.readableDatabase
-        assertEquals(12, sql.version)
+        assertEquals(13, sql.version)
         assertEquals(23, sql.rawQuery("SELECT COUNT(*) FROM countries", null).use {
             it.moveToFirst(); it.getInt(0)
         })
@@ -121,7 +121,7 @@ class GameDatabaseTest {
         assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=7",null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=8",null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=9",null).use { it.moveToFirst(); it.getInt(0) })
-        assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=10",null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=10",null).use { it.moveToFirst(); it.getInt(0) })\n        assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=13",null).use { it.moveToFirst(); it.getInt(0) })
         assertTrue(db.verifyIntegrity().isEmpty())
         db.close()
     }
@@ -266,7 +266,7 @@ class GameDatabaseTest {
             cursor.getString(0)
         }
         assertEquals("Legacy GM", loaded)
-        assertEquals(12, db.readableDatabase.version)
+        assertEquals(13, db.readableDatabase.version)
         assertTrue(db.verifyIntegrity().isEmpty())
         assertEquals(1, db.readableDatabase.rawQuery(
             "SELECT COUNT(*) FROM database_packages WHERE package_id='community.mpl-id-s18-2026'",

@@ -1,0 +1,57 @@
+{
+  "package_id": "mlbb-manager.reference-seed",
+  "version": "1.0.0",
+  "content_schema_version": 1,
+  "min_game_version": "0.1.0",
+  "license_id": "CC0-1.0",
+  "source_name": "MLBB Manager original reference taxonomy",
+  "source_url": "https://github.com/Morepp461/MLBB-Manager",
+  "attribution": "Original generic region/language/role taxonomy. Country reference labels/codes checked against UN Statistics Division M49. No third-party esports identity or artwork is bundled in the CC0 taxonomy.",
+  "record_counts": {
+    "regions": 7,
+    "countries": 23,
+    "languages": 7,
+    "game_roles": 5,
+    "organizations": 23,
+    "teams": 23,
+    "players": 64,
+    "staff": 21,
+    "competitions": 10,
+    "competition_seasons": 18,
+    "roster_registrations": 64,
+    "historical_awards": 18
+  },
+  "bundled_packs": [
+    {
+      "package_id": "community.mpl-id-s18-2026",
+      "version": "1.0.0",
+      "license_id": "CC-BY-SA-3.0",
+      "source": "https://liquipedia.net/mobilelegends/MPL/Indonesia/Season_18",
+      "record_counts": {
+        "organizations": 9,
+        "teams": 9,
+        "players": 64,
+        "staff": 21,
+        "team_staff": 21,
+        "roster_registrations": 64
+      },
+      "snapshot_date": "2026-09-18"
+    },
+    {
+      "package_id": "builtin.msc-history-2017-2026",
+      "license_id": "CC-BY-SA-3.0",
+      "source": "https://liquipedia.net/mobilelegends/MSC",
+      "record_counts": {
+        "seasons": 10,
+        "completed_editions": 9,
+        "awards": 18
+      },
+      "first_seeded_major": "2017"
+    }
+  ],
+  "restrictions": {
+    "community_can_change_competition_rules": false,
+    "community_can_change_team_slots": false
+  },
+  "notes": "Competition rules are metadata-only and non-simulatable until Stage 5 verifies official formats. The bundled roster and MSC history are textual data only; no third-party media is included."
+}

@@ -35,3 +35,10 @@ Record confidence and source quality. Historical records should distinguish conf
 ## 7. Update process
 
 Official database updates are versioned and reviewed. Competition rules and slot changes are distributed through official game updates, not community database edits.
+
+
+## Stage 2 seed and package rules
+
+The bundled seed is intentionally limited to original generic reference taxonomy (regions, selected country labels/codes, language tags and five generic MOBA positions). It contains no real esports team/player/staff identities, tournament marks, hero portraits, team logos or other third-party artwork. Country labels and geographic groupings were checked against the United Nations Statistics Division M49 reference: https://unstats.un.org/unsd/methodology/M49 . The M49 page describes its names as short forms for statistical use and its geographic groupings as statistical classifications. The seed manifest records provenance and the project's declared CC0-1.0 license for its original compiled reference subset. This seed is not claimed to be a complete or licensed historical MLBB/MPL database.
+
+Community imports require explicit source and license declarations, record stable IDs and checksums. The importer rejects rule and team-slot data, even if supplied by a community package. Real-world competitive identity datasets must pass a separate source/redistribution-rights review before bundling.

@@ -35,6 +35,15 @@ internal object Stage3Schema {
                 performance INTEGER NOT NULL CHECK(performance BETWEEN 0 AND 100),
                 FOREIGN KEY(manager_id) REFERENCES manager_profiles(id) ON DELETE CASCADE
             )""",
+            """CREATE TABLE IF NOT EXISTS manager_language_profiles(
+                manager_id TEXT NOT NULL,
+                language_id TEXT NOT NULL,
+                proficiency TEXT NOT NULL DEFAULT 'FLUENT' CHECK(proficiency IN ('BASIC','WORKING','FLUENT','NATIVE')),
+                is_primary INTEGER NOT NULL DEFAULT 1 CHECK(is_primary IN (0,1)),
+                PRIMARY KEY(manager_id,language_id),
+                FOREIGN KEY(manager_id) REFERENCES manager_profiles(id) ON DELETE CASCADE,
+                FOREIGN KEY(language_id) REFERENCES languages(id)
+            )""",
             """CREATE TABLE IF NOT EXISTS manager_regional_reputation(
                 manager_id TEXT NOT NULL,
                 region_id TEXT NOT NULL,

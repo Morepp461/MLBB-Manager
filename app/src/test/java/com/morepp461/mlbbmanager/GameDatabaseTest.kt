@@ -2,6 +2,8 @@ package com.morepp461.mlbbmanager
 
 import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.*
 import org.junit.Test
@@ -66,7 +68,7 @@ class GameDatabaseTest {
     fun validCommunityPackageImportsWithProvenanceAndChecksum() {
         val helper = GameDatabase(context())
         val db = helper.writableDatabase
-        val json = """{"manifest":{"package_id":"community.demo","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"CC0-1.0","source_name":"Original test data"},"organizations":[{"id":"org-demo","name":"Demo Org","country_id":"ID","is_fictional":true}],"teams":[{"id":"team-demo","organization_id":"org-demo","name":"Demo Team","team_type":"FIRST"}],"players":[{"id":"player-demo","display_name":"Demo Player","nationality_country_id":"ID","primary_role_id":"mid","is_fictional":true}]}"""
+        val json = """{"manifest":{"package_id":"community.demo","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"CC0-1.0","source_name":"Original test data"},"organizations":[{"id":"org-demo","name":"Demo Org","country_id":"ID","is_fictional":true}],"teams":[{"id":"team-demo","organization_id":"org-demo","name":"Demo Team","team_type":"FIRST"}],"players":[{"id":"player-demo","display_name":"Demo Player","nationality_country_id":"ID","primary_role_id":"mid","is_fictional":true}],"player_attributes":[{"player_id":"player-demo","attribute_key":"mechanics","value":77}]}"""
         val result = DatabasePackageImporter(db).importJson(json)
         assertEquals("community.demo", result.packageId)
         assertEquals(64, result.checksumSha256.length)
@@ -88,18 +90,37 @@ class GameDatabaseTest {
     @Test
     fun stageOneCareerRowsSurviveVersionOneToTwoUpgrade() {
         val context = context()
-        val old = context.openOrCreateDatabase(GameDatabase.DATABASE_NAME, Context.MODE_PRIVATE, null)
-        old.execSQL("CREATE TABLE careers (id INTEGER PRIMARY KEY AUTOINCREMENT, manager_name TEXT NOT NULL, organization_name TEXT NOT NULL, difficulty TEXT NOT NULL, created_at INTEGER NOT NULL)")
-        old.execSQL("INSERT INTO careers(manager_name,organization_name,difficulty,created_at) VALUES('Legacy GM','Legacy Org','Proplayer',1)")
-        old.version = 1
-        old.close()
+        val legacy = object : SQLiteOpenHelper(context, GameDatabase.DATABASE_NAME, null, 1) {
+            override fun onCreate(db: SQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE careers (id INTEGER PRIMARY KEY AUTOINCREMENT, manager_name TEXT NOT NULL, organization_name TEXT NOT NULL, difficulty TEXT NOT NULL, created_at INTEGER NOT NULL)"
+                )
+            }
+            override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+        }
+        legacy.writableDatabase.insertOrThrow(
+            "careers",
+            null,
+            android.content.ContentValues().apply {
+                put("manager_name", "Legacy GM")
+                put("organization_name", "Legacy Org")
+                put("difficulty", "Proplayer")
+                put("created_at", 1L)
+            }
+        )
+        legacy.close()
 
-        val db = GameDatabase(context())
-        val loaded = db.readableDatabase.rawQuery("SELECT manager_name FROM careers WHERE id=1", null).use {
-            it.moveToFirst(); it.getString(0)
+        val db = GameDatabase(context)
+        val loaded = db.readableDatabase.rawQuery(
+            "SELECT manager_name FROM careers WHERE id=1",
+            null
+        ).use { cursor ->
+            assertTrue("Legacy career row must survive migration", cursor.moveToFirst())
+            cursor.getString(0)
         }
         assertEquals("Legacy GM", loaded)
         assertEquals(2, db.readableDatabase.version)
+        assertTrue(db.verifyIntegrity().isEmpty())
         db.close()
     }
 }

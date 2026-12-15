@@ -117,7 +117,7 @@ class CareerManagementStoreTest {
         val home=store.startCareer(CareerStartOptions("GM Test",null,"ID","BEGINNER","Medium","UNEMPLOYED"))
         store.applyForJob(home.careerId,"org:test")
         val application=db.rawQuery("SELECT id FROM job_applications LIMIT 1",null).use { it.moveToFirst(); it.getString(0) }
-        val offer=store.issueJobOffer(home.careerId,application,120000,System.currentTimeMillis()+86_400_000)
+        val offer=store.issueJobOffer(home.careerId,application,120000,System.currentTimeMillis()+86_400_000,2,10000,20000,50000)
         assertEquals(1,store.pendingJobOffers(home.careerId).size)
         store.acceptJobOffer(home.careerId,offer)
         val updated=store.home()
@@ -133,6 +133,9 @@ class CareerManagementStoreTest {
         store.dismiss(home.careerId,"Board confidence review")
         assertEquals("DISMISSED",store.home()?.employmentStatus)
         assertEquals(2,db.rawQuery("SELECT id FROM manager_contracts WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?) AND ends_at IS NOT NULL",arrayOf(home.careerId.toString())).count)
+        assertEquals(50000L,db.rawQuery("SELECT amount_usd FROM manager_contract_settlements WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).use { it.moveToFirst(); it.getLong(0) })
+        assertEquals(2,db.rawQuery("SELECT contract_seasons FROM manager_contract_terms WHERE signing_bonus_usd=10000",null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(20000L,db.rawQuery("SELECT performance_bonus_usd FROM manager_contract_terms WHERE signing_bonus_usd=10000",null).use { it.moveToFirst(); it.getLong(0) })
         store.close()
     }
 

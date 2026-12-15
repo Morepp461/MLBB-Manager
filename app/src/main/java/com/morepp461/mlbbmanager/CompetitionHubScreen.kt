@@ -88,7 +88,7 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
     LaunchedEffect(selected?.seasonId) {
         selected?.let { season ->
             runCatching { withContext(Dispatchers.IO) {
-                Pair(Triple(store.standings(season.seasonId),store.fixtures(season.seasonId),store.bracket(season.seasonId)),store.eligibleTeams(season.seasonId,careerId))
+                Pair(Triple(store.standings(season.seasonId),store.fixtures(season.seasonId),store.bracket(season.seasonId)),if(season.tier in setOf("COMMUNITY","SEMI_PRO")) store.eligibleCommunityTeams(season.seasonId) else store.eligibleTeams(season.seasonId,careerId))
             } }.onSuccess { standings=it.first.first;fixtures=it.first.second;bracket=it.first.third;eligibleTeams=it.second }
                 .onFailure { onError(it.message ?: "Gagal memuat season.") }
         }

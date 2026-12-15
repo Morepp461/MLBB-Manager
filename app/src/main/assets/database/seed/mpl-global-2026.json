@@ -7,7 +7,7 @@
     "license_id": "CC-BY-SA-3.0",
     "source_name": "MLBB professional league roster snapshot 2026 — MPL PH, MY, KH, SG and MENA",
     "source_url": "https://liquipedia.net/mobilelegends/Main_Page",
-    "attribution": "Derivative text-only factual roster dataset compiled from Liquipedia Mobile Legends Wiki season pages, whose textual contributions are available under CC BY-SA 3.0. MPL PH roster details were cross-checked against Dot Esports and Joytify; names and role facts only are retained. Sources: https://liquipedia.net/mobilelegends/MPL/Indonesia/Season_18 ; https://liquipedia.net/mobilelegends/MPL/Philippines/Season_18 ; https://liquipedia.net/mobilelegends/MPL/Malaysia/Season_18 ; https://liquipedia.net/mobilelegends/MPL/Cambodia/Season_11 ; https://liquipedia.net/mobilelegends/MPL/Singapore/Season_12 ; https://liquipedia.net/mobilelegends/MPL/MENA/Season_10 ; MPL MENA roster cross-check: https://www.esportsverse.live/tournaments/mlbb/mpl-mena-season-10/ and MLDB match lineup records. PH cross-check: https://www.dotesports.com/mobile-legends/news/mpl-ph-season-18-rosters-teams-players and https://www.joytify.com/blog/en-ph/moba-mobile-legends-mpl-philippines-season-18/ . No logos, photos, portraits, copied editorial text, or game artwork included. Redistribution of this derivative data package must preserve attribution and use CC BY-SA 3.0 or a compatible license. Unknown attributes, birth dates, salaries, contracts and unverified staff are omitted.",
+    "attribution": "Derivative text-only factual roster dataset compiled from Liquipedia Mobile Legends Wiki season pages, whose textual contributions are available under CC BY-SA 3.0. MPL PH roster details were cross-checked against Dot Esports and Joytify; names and role facts only are retained. Sources: https://liquipedia.net/mobilelegends/MPL/Indonesia/Season_18 ; https://liquipedia.net/mobilelegends/MPL/Philippines/Season_18 ; https://liquipedia.net/mobilelegends/MPL/Malaysia/Season_18 ; https://liquipedia.net/mobilelegends/MPL/Cambodia/Season_11 ; https://liquipedia.net/mobilelegends/MPL/Singapore/Season_12 ; https://liquipedia.net/mobilelegends/MPL/MENA/Season_10 ; MPL MENA roster cross-check: https://www.esportsverse.live/tournaments/mlbb/mpl-mena-season-10/ and MLDB match lineup records. PH cross-check: https://www.dotesports.com/mobile-legends/news/mpl-ph-season-18-rosters-teams-players and https://www.joytify.com/blog/en-ph/moba-mobile-legends-mpl-philippines-season-18/ . No logos, photos, portraits, copied editorial text, or game artwork included. Redistribution of this derivative data package must preserve attribution and use CC BY-SA 3.0 or a compatible license. Unknown attributes, birth dates, salaries, contracts and unverified staff are omitted. MPL Cambodia's official Season 11 announcement and match data call this women's roster Queen Phoenix; Liquipedia identifies the same roster as Galaxy Phoenix. The bundled team uses the official event label Queen Phoenix while retaining Galaxy Phoenix as the organization alias. Duplicate same-season roster entry for BunBoiReborn was resolved against the Season 12 match lineup: the player is retained on Wisp Inc, not duplicated on Sindicate Esports.",
     "author": "MLBB Manager data pack maintainers",
     "record_snapshot_date": "2026-12-15",
     "roster_validation_mode": "REFERENCE_SNAPSHOT"
@@ -190,8 +190,8 @@
     },
     {
       "id": "mpl26-kh-org-galaxy-phoenix",
-      "name": "Galaxy Phoenix",
-      "short_name": "Galaxy Phoen",
+      "name": "Queen Phoenix / Galaxy Phoenix",
+      "short_name": "Queen Phoenix",
       "country_id": "KH",
       "is_fictional": false
     },
@@ -526,7 +526,7 @@
     {
       "id": "mpl26-kh-team-galaxy-phoenix",
       "organization_id": "mpl26-kh-org-galaxy-phoenix",
-      "name": "Galaxy Phoenix",
+      "name": "Queen Phoenix",
       "team_type": "FIRST",
       "country_id": "KH",
       "is_active": true
@@ -2053,13 +2053,6 @@
       "id": "mpl26-sg-sindicate-esports-player-j3rry",
       "display_name": "J3RRY",
       "primary_role_id": "roam",
-      "is_active": true,
-      "is_fictional": false
-    },
-    {
-      "id": "mpl26-sg-sindicate-esports-player-bunboireborn",
-      "display_name": "BunBoiReborn",
-      "primary_role_id": "exp",
       "is_active": true,
       "is_fictional": false
     },
@@ -4120,13 +4113,6 @@
       "id": "reg-sg-sindicate-esports-5",
       "team_id": "mpl26-sg-team-sindicate-esports",
       "player_id": "mpl26-sg-sindicate-esports-player-j3rry",
-      "competition_season_id": "mpl-sg-season-12-2026",
-      "registered_at": 1790000000000
-    },
-    {
-      "id": "reg-sg-sindicate-esports-6",
-      "team_id": "mpl26-sg-team-sindicate-esports",
-      "player_id": "mpl26-sg-sindicate-esports-player-bunboireborn",
       "competition_season_id": "mpl-sg-season-12-2026",
       "registered_at": 1790000000000
     },

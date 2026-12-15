@@ -12,13 +12,13 @@
     "countries": 23,
     "languages": 7,
     "game_roles": 5,
-    "organizations": 67,
-    "teams": 67,
-    "players": 359,
-    "staff": 21,
-    "competitions": 12,
-    "competition_seasons": 20,
-    "roster_registrations": 359,
+    "organizations": 90,
+    "teams": 107,
+    "players": 695,
+    "staff": 188,
+    "competitions": 15,
+    "competition_seasons": 23,
+    "roster_registrations": 655,
     "historical_awards": 18
   },
   "bundled_packs": [
@@ -56,9 +56,9 @@
       "record_counts": {
         "organizations": 44,
         "teams": 44,
-        "players": 295,
+        "players": 294,
         "staff": 0,
-        "roster_registrations": 295
+        "roster_registrations": 294
       },
       "snapshot_date": "2026-12-15",
       "leagues": [
@@ -69,11 +69,70 @@
         "MPL MENA Season 10"
       ],
       "note": "Text-only first-team roster snapshot; includes main and listed substitute/DNP roster entries where the season source identifies them. No unverified staff or player attributes are invented."
+    },
+    {
+      "package_id": "community.development-leagues-2026",
+      "version": "1.0.0",
+      "license_id": "CC-BY-SA-3.0",
+      "source": "https://liquipedia.net/mobilelegends/MDL/Indonesia/Season_13",
+      "record_counts": {
+        "organizations": 23,
+        "teams": 40,
+        "players": 297,
+        "staff": 49,
+        "team_staff": 49,
+        "roster_registrations": 297
+      },
+      "snapshot_date": "2026-12-15",
+      "leagues": [
+        "MDL Indonesia Season 13",
+        "MDL Philippines Season 8",
+        "MLBB Academy League Malaysia Season 6"
+      ],
+      "note": "Text-only development-league roster snapshots for MDL ID S13, MDL PH S8 and the 12 main-stage MAL MY S6 teams. All published main/substitute/DNP entries are included; Former/Left entries are excluded. The MAL MY package does not represent the full 16-team qualifier field. Named staff are included only where the season roster source verifies a name and role."
+    },
+    {
+      "package_id": "community.mpl-global-staff-2026",
+      "version": "1.0.0",
+      "license_id": "FACTUAL_REFERENCE",
+      "source": "https://liquipedia.net/mobilelegends/Main_Page",
+      "record_counts": {
+        "staff": 94,
+        "team_staff": 94,
+        "teams_covered": 43
+      },
+      "snapshot_date": "2026-12-15",
+      "note": "Named staff and team-role facts for 43 of 44 supplemental MPL teams. EverGarden has no named staff in the consulted season roster source. This factual-reference package does not claim an open redistribution license; legal review is required before third-party redistribution."
+    },
+    {
+      "package_id": "community.fictional-free-agents-2026",
+      "version": "1.0.0",
+      "license_id": "CC0-1.0",
+      "source": "Original MLBB Manager fictional content",
+      "record_counts": {
+        "players": 40,
+        "staff": 24,
+        "player_citizenships": 40,
+        "roster_registrations": 0,
+        "team_staff": 0
+      },
+      "snapshot_date": "2026-12-15",
+      "nationalities": {
+        "ID": 5,
+        "PH": 5,
+        "MY": 5,
+        "SG": 5,
+        "KH": 5,
+        "TH": 5,
+        "EG": 5,
+        "SA": 5
+      },
+      "note": "40 fictional unattached free agents and 24 fictional unassigned staff. All identities are marked fictional and have nationality-specific country codes; no team or career is preassigned."
     }
   ],
   "restrictions": {
     "community_can_change_competition_rules": false,
     "community_can_change_team_slots": false
   },
-  "notes": "The bundled factual world-data packs cover all six active MPL regions in 2026 (Indonesia, Philippines, Malaysia, Cambodia, Singapore and MENA). Rule snapshots remain metadata-only and non-simulatable until Stage 5 verifies official formats. Textual roster data only; no third-party media is included."
+  "notes": "The bundled factual world dataset covers all six 2026 MPL regions plus MDL Indonesia Season 13, MDL Philippines Season 8 and MLBB Academy League Malaysia Season 6. Competition rules remain metadata-only and non-simulatable until Stage 5 verifies official formats. Textual roster data only; no third-party media is included."
 }

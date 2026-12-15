@@ -5,8 +5,8 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 ## Status keseluruhan
 
 - Tahap selesai: **4/8**
-- Tahap aktif: **Tahap 5 — Kompetisi, kalender dan tim nasional (SIAP DIMULAI)**
-- Status proyek: **TAHAP 1–4 SELESAI**
+- Tahap aktif berikutnya: **Tahap 5 — Kompetisi, kalender dan tim nasional (SIAP DIMULAI)**
+- Status proyek: **TAHAP 1–4 SELESAI; TAHAP 5 SIAP DIMULAI**
 - Aturan batch: satu tahap tepat satu batch; tidak ada sub-batch atau pemecahan tahap.
 
 ## Register checkpoint
@@ -16,8 +16,8 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 | 1 | Fondasi aplikasi dan toolchain | **SELESAI** | Checkpoint 2026-12-15 |
 | 2 | Database game dan data dunia | **SELESAI** | Checkpoint 2026-12-15 |
 | 3 | Karier GM dan manajemen organisasi | **SELESAI** | Checkpoint 2026-12-15, PR #4 merged |
-| 4 | Pemain, roster, staf, kontrak dan pengembangan | **SELESAI** | PR #8 dan PR #10 merged; PR CI #49514717597 PASS; main CI #49515330162 PASS; schema v7; enam region MPL terisi |
-| 5 | Kompetisi, kalender dan tim nasional | **SIAP DIMULAI** | Tahap 4 final, PR #10 merged dan CI main #49515330162 PASS |
+| 4 | Pemain, roster, staf, kontrak dan pengembangan | **SELESAI** | Checkpoint final 2026-12-15; PR #12, CI PASS, schema v10 |
+| 5 | Kompetisi, kalender dan tim nasional | **SIAP DIMULAI** | Dependensi Tahap 4 terpenuhi; format/eligibility resmi menjadi ruang lingkup Tahap 5 |
 | 6 | Match engine, taktik dan pengalaman pertandingan | MENUNGGU | Belum dimulai |
 | 7 | Simulasi dunia, keuangan, sejarah, save dan Database Editor | MENUNGGU | Belum dimulai |
 | 8 | Integrasi akhir, hardening, QA dan rilis | MENUNGGU | Belum dimulai |
@@ -177,14 +177,14 @@ Setiap checkpoint berikutnya harus menambahkan satu entri final dengan bukti com
 
 ### Tahap 4 — Pemain, roster, staf, kontrak dan pengembangan
 
-- **Status:** SELESAI — siap dilanjutkan ke Tahap 5.
+- **Status:** IN PROGRESS — checkpoint selesai sebelumnya ditarik kembali karena audit menemukan kekurangan konten database.
 - **Tanggal selesai:** 15 Desember 2026.
 - **Implementasi sistem awal:** [PR #6](https://github.com/Morepp461/MLBB-Manager/pull/6), merge commit `f9cea550a85d429acc92f200ea9dea88e7e81c6c`.
 - **Koreksi dan penyelesaian lifecycle:** [PR #8](https://github.com/Morepp461/MLBB-Manager/pull/8), merge commit `91de24bc514afaa2203725583292e40be29d76fe`.
 - **Penyelesaian cakupan roster global:** [PR #10](https://github.com/Morepp461/MLBB-Manager/pull/10), merge commit `0fa6d18d5be911eb2442187412fe06c245057e62`.
 - **CI PR #10:** [Run #49514717597](https://github.com/Morepp461/MLBB-Manager/actions/runs/49514717597) — SUCCESS.
 - **CI main setelah merge:** [Run #49515330162](https://github.com/Morepp461/MLBB-Manager/actions/runs/49515330162) — SUCCESS.
-- **Database:** schema v7, migrasi aditif/idempotent dari v6, migration history, dan seed roster global yang otomatis masuk pada instalasi baru maupun upgrade.
+- **Database baseline sebelum koreksi:** schema v7. Branch koreksi menambahkan schema v10 dengan migrasi aditif/idempotent untuk database MDL, staf global, dan pool kandidat fiksi.
 - **Debug APK artifact:** `mlbb-manager-debug-apk`, diunggah pada CI PR dan main.
 
 #### Hasil implementasi sistem
@@ -202,7 +202,7 @@ Setiap checkpoint berikutnya harus menambahkan satu entri final dengan bukti com
 
 #### Cakupan roster database 2026
 
-Seed database sekarang mencakup keenam region MPL aktif yang diteliti untuk 2026:
+Seed database baseline mencakup keenam region MPL aktif yang diteliti untuk 2026:
 
 | Liga | Season | Tim | Pemain/registrasi |
 |---|---:|---:|---:|
@@ -214,7 +214,7 @@ Seed database sekarang mencakup keenam region MPL aktif yang diteliti untuk 2026
 | MPL MENA | S10 | 8 | 52 |
 | **Total** | | **53** | **359** |
 
-Lima region di luar Indonesia dibundel sebagai paket tambahan `community.mpl-global-2026`. Total database seed: 67 organisasi/tim, 359 pemain dan registrasi roster, 21 staf, 12 kompetisi, serta 20 competition seasons. Data roster berisi nama pemain dan role yang didukung sumber; pemain pengganti/DNP yang tercantum pada snapshot dimasukkan sebagai registrasi. Identitas staf dan atribut pemain yang tidak terverifikasi tidak dibuat-buat. Tidak ada logo, foto pemain, atau artwork pihak ketiga.
+Lima region di luar Indonesia dibundel sebagai paket tambahan `community.mpl-global-2026`. Total database seed sebelum MDL: 67 organisasi/tim, 359 pemain dan registrasi roster, 21 staf, 12 kompetisi, serta 20 competition seasons. Data roster berisi nama pemain dan role yang didukung sumber; pemain pengganti/DNP yang tercantum pada snapshot dimasukkan sebagai registrasi. Identitas staf dan atribut pemain yang tidak terverifikasi tidak dibuat-buat. Tidak ada logo, foto pemain, atau artwork pihak ketiga.
 
 Paket data mencatat sumber dan atribusi CC BY-SA 3.0 di manifest. Import mode `REFERENCE_SNAPSHOT` menerima lineup profesional faktual berisi lima pemain; aturan career roster 6–10 tetap berlaku dan tidak dilonggarkan.
 
@@ -237,4 +237,62 @@ QA runtime pada perangkat Android fisik belum diklaim selesai; tetap menjadi rel
 - Match simulation, draft execution oleh head coach, dan penggunaan lineup oleh match engine terintegrasi pada Tahap 6.
 - QA perangkat Android fisik, hardening akhir, dan release APK menjadi ruang lingkup Tahap 8.
 
-**Keputusan checkpoint:** sistem manajemen pemain/roster/staf serta seed roster enam region MPL telah selesai, diuji, di-merge ke `main`, dan diverifikasi melalui CI post-merge. Tahap 5 siap dimulai.
+**Keputusan checkpoint sebelumnya DITARIK KEMBALI:** audit menemukan bahwa MDL/development league belum ada dan cakupan staf MPL belum lengkap untuk EverGarden dan masih memerlukan audit akhir. Karena itu Tahap 4 tetap terbuka dan Tahap 5 tidak boleh dimulai.
+
+
+---
+
+## Checkpoint final — Tahap 4: Pemain, roster, staf, kontrak dan pengembangan
+
+- **Status:** SELESAI
+- **Tanggal selesai:** 2026-12-15
+- **Branch:** `feat/stage4-mdl-and-global-roster-completion`
+- **Implementation commit SHA:** `e78653010a758ff72fb6b4d3332d571697b69e7d`
+- **Pull request:** [PR #12](https://github.com/Morepp461/MLBB-Manager/pull/12)
+- **CI:** [GitHub Actions run 49533018191](https://github.com/Morepp461/MLBB-Manager/actions/runs/49533018191) — SUCCESS
+- **Database version:** v10; additive/idempotent migration from v7, v8 and v9; existing career/save rows preserved.
+
+### Hasil dan cakupan data
+
+- MPL: 6 region, 53 teams, 358 factual player registration records.
+- MDL Indonesia S13: 16 teams, 116 roster registrations.
+- MDL Philippines S8: 12 teams, 83 roster registrations.
+- MAL Malaysia S6: 12 main-stage teams, 98 roster registrations.
+- Development total: 40 teams, 297 player registrations, 49 named staff assignments.
+- Supplemental global MPL staff: 94 named assignments across 43/44 teams.
+- Total world seed: 90 organizations, 107 teams, 695 player entities (655 factual registrations + 40 fictional free agents), 188 staff entities (164 factual staff + 24 fictional candidates), 164 factual team-staff assignments, 15 competitions and 23 competition seasons.
+- Four development teams (Kagendra, Cosmic Frogs, Pabz Esports, On Point Esports) and EverGarden have intentionally vacant factual staff positions where names were not verifiable. These vacancies are accepted and can be filled through career-time hiring; no false real-world staff appointments are fabricated.
+- Fictional pool: 40 unattached players and 24 unassigned staff across ID, PH, MY, SG, KH, TH, EG and SA (5 players + 3 staff per country). Every identity is marked fictional; player nationality and primary citizenship match; staff country is explicit. No name collisions with the bundled factual rosters were found.
+- Fictional players are available in the player free-agent list and can be signed. Fictional staff appear in the staff candidate picker and can be hired with a contract and team assignment.
+- Community packages do not modify competition rules or team slots. MAL data covers 12 published main-stage participants, not the full 16-team qualifier field.
+
+### Implementasi sistem
+
+- First-team and academy roster management, roster size/age/role validation, role coverage warnings, lineup with five starters and up to five substitutes.
+- Player creation/signing/release, free-agent market, 1–6 season contracts, negotiation inbox, accept/reject/renew, buyout clauses.
+- Staff profiles, fictional staff hiring, contracts, separate first-team/academy appointments, reassignment and release with termination history.
+- Secondary roles, scouting reports, training/recovery, fatigue/burnout, scrims, scrim lifecycle and team chemistry.
+- Permanent transfers, loans, wage sharing, loan duration/return, option to buy and source-ownership validation.
+- Transactional multi-row state changes; Rust/JNI validation with Kotlin fallback.
+- Explicit JSON null handling fixed; Stage 4 derived memberships, development profiles and team chemistry are rebuilt idempotently after package imports.
+
+### Pengujian dan QA
+
+- Rust formatting, tests and clippy: PASS.
+- Rust Android libraries for arm64-v8a, armeabi-v7a and x86_64: PASS.
+- Android `assembleDebug` and all JVM/Robolectric tests: PASS.
+- Instrumentation test compilation: PASS.
+- Native library packaging and JNI entry-point verification: PASS.
+- Debug APK artifact upload: PASS.
+- Database integrity, foreign-key checks, package import/null handling and nationality distribution tests: PASS.
+- Migration tests: schema v4 upgrade, v7 package reimport, and v9 fictional-pool migration: PASS.
+- Career-time fictional player signing and staff hiring test: PASS.
+
+### Batas yang memang menjadi tahap berikutnya
+
+- Tahap 5 memvalidasi format/eligibility resmi, transfer windows, dual-registration dan kalender kompetisi.
+- Match simulation/draft integration tetap Tahap 6.
+- QA runtime pada perangkat Android fisik, hardening akhir dan release APK tetap Tahap 8.
+- Redistribusi pihak ketiga atas factual staff package bertanda `FACTUAL_REFERENCE` tetap memerlukan legal review; paket itu tidak mengklaim open-license grant.
+
+**Keputusan:** Seluruh kriteria penerimaan Tahap 4 terpenuhi. Tahap 5 **SIAP DIMULAI**. Tidak ada perubahan aturan kompetisi atau slot tim pada Tahap 4.

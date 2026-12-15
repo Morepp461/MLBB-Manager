@@ -22,32 +22,42 @@ class GameDatabaseTest {
     fun createsVersionedSchemaAndSeedReferenceRows() {
         val db = GameDatabase(context())
         val sql = db.readableDatabase
-        assertEquals(7, sql.version)
+        assertEquals(10, sql.version)
         assertEquals(23, sql.rawQuery("SELECT COUNT(*) FROM countries", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertEquals(5, sql.rawQuery("SELECT COUNT(*) FROM game_roles", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(67, sql.rawQuery("SELECT COUNT(*) FROM organizations", null).use {
+        assertEquals(90, sql.rawQuery("SELECT COUNT(*) FROM organizations", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(67, sql.rawQuery("SELECT COUNT(*) FROM teams", null).use {
+        assertEquals(107, sql.rawQuery("SELECT COUNT(*) FROM teams", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(359, sql.rawQuery("SELECT COUNT(*) FROM players", null).use {
+        assertEquals(695, sql.rawQuery("SELECT COUNT(*) FROM players", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(21, sql.rawQuery("SELECT COUNT(*) FROM staff", null).use {
+        assertEquals(188, sql.rawQuery("SELECT COUNT(*) FROM staff", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(359, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations", null).use {
+
+        assertEquals(40, sql.rawQuery("SELECT COUNT(*) FROM players WHERE id LIKE 'fa26-%' AND is_active=1 AND is_fictional=1", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(24, sql.rawQuery("SELECT COUNT(*) FROM staff WHERE id LIKE 'fst26-%' AND is_fictional=1", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(40, sql.rawQuery("SELECT COUNT(*) FROM player_citizenships WHERE player_id LIKE 'fa26-%' AND is_primary=1", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(0, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE player_id LIKE 'fa26-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(0, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE staff_id LIKE 'fst26-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        listOf("ID","PH","MY","SG","KH","TH","EG","SA").forEach { country ->
+            assertEquals("free-agent nationality $country", 5, sql.rawQuery("SELECT COUNT(*) FROM players WHERE id LIKE 'fa26-' || lower(?) || '-%' AND nationality_country_id=?", arrayOf(country,country)).use { it.moveToFirst(); it.getInt(0) })
+            assertEquals("fictional staff nationality $country", 3, sql.rawQuery("SELECT COUNT(*) FROM staff WHERE id LIKE 'fst26-' || lower(?) || '-%' AND country_id=?", arrayOf(country,country)).use { it.moveToFirst(); it.getInt(0) })
+        }
+        assertEquals(655, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(20, sql.rawQuery("SELECT COUNT(*) FROM competition_seasons", null).use {
+        assertEquals(23, sql.rawQuery("SELECT COUNT(*) FROM competition_seasons", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(12, sql.rawQuery("SELECT COUNT(*) FROM competitions", null).use {
+        assertEquals(15, sql.rawQuery("SELECT COUNT(*) FROM competitions", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertEquals(9, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'mplid-s18-team-%'", null).use {
@@ -68,6 +78,29 @@ class GameDatabaseTest {
         assertEquals(8, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'mpl26-mena-%'", null).use {
             it.moveToFirst(); it.getInt(0)
         })
+        assertEquals(16, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'mdl26-id-team-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(12, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'mdl26-ph-team-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(116, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE competition_season_id='mdl-id-s13-2026'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(83, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE competition_season_id='mdl-ph-s8-2026'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(12, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'dev26-my-team-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(297, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE competition_season_id IN ('mdl-id-s13-2026','mdl-ph-s8-2026','mal-my-s6-2026')", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(49, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id LIKE 'mdl26-%' OR team_id LIKE 'dev26-my-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(17, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE team_type='ACADEMY'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(0, sql.rawQuery("SELECT COUNT(*) FROM teams t WHERE t.team_type='ACADEMY' AND NOT EXISTS (SELECT 1 FROM team_staff ts WHERE ts.team_id=t.id)", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(94, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id LIKE 'mpl26-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM database_packages WHERE package_id='community.mpl-global-staff-2026'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM database_packages WHERE package_id='community.fictional-free-agents-2026'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(43, sql.rawQuery("SELECT COUNT(DISTINCT team_id) FROM team_staff WHERE team_id LIKE 'mpl26-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(98, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE competition_season_id='mal-my-s6-2026'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(116, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE competition_season_id='mdl-id-s13-2026'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(83, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE competition_season_id='mdl-ph-s8-2026'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(17, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id LIKE 'mdl26-id-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(17, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id LIKE 'mdl26-ph-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(15, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id LIKE 'dev26-my-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM database_packages WHERE package_id='community.development-leagues-2026'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM database_packages WHERE package_id='community.mpl-global-staff-2026'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(164, sql.rawQuery("SELECT COUNT(*) FROM team_staff", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(3, sql.rawQuery("SELECT COUNT(*) FROM competitions WHERE tier='DEVELOPMENT'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM database_packages WHERE package_id='community.mpl-global-2026'", null).use {
             it.moveToFirst(); it.getInt(0)
         })
@@ -86,6 +119,9 @@ class GameDatabaseTest {
         assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='career_context'",null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=4",null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=7",null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=8",null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=9",null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=10",null).use { it.moveToFirst(); it.getInt(0) })
         assertTrue(db.verifyIntegrity().isEmpty())
         db.close()
     }
@@ -109,7 +145,9 @@ class GameDatabaseTest {
         val db = helper.writableDatabase
         val importer = DatabasePackageImporter(db)
         val invalid = """{"manifest":{"package_id":"community.demo","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"CC0-1.0","source_name":"Fixture"},"organizations":[{"id":"org-demo","name":"Demo"}],"teams":[{"id":"team-demo","organization_id":"missing","name":"Demo","team_type":"FIRST"}]}"""
-        assertThrows(SQLiteConstraintException::class.java) { importer.importJson(invalid) }
+        val failure = assertThrows(IllegalStateException::class.java) { importer.importJson(invalid) }
+        assertTrue(failure.cause is SQLiteConstraintException)
+        assertTrue(failure.message.orEmpty().contains("teams[0]"))
         assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM organizations WHERE id='org-demo'", null).use {
             it.moveToFirst(); it.getInt(0)
         })
@@ -133,7 +171,7 @@ class GameDatabaseTest {
         assertEquals(1, result.importedCounts["teams"])
         assertEquals(1, result.importedCounts["players"])
         assertEquals(1, result.importedCounts["player_attributes"])
-        assertEquals(3, db.rawQuery("SELECT COUNT(*) FROM import_history", null).use {
+        assertEquals(6, db.rawQuery("SELECT COUNT(*) FROM import_history", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertTrue(helper.verifyIntegrity().isEmpty())
@@ -160,6 +198,21 @@ class GameDatabaseTest {
             "SELECT COUNT(*) FROM organizations WHERE id='org-invalid-roster'",
             null
         ).use { it.moveToFirst(); it.getInt(0) })
+        assertTrue(helper.verifyIntegrity().isEmpty())
+        helper.close()
+    }
+
+    @Test
+    fun communityImporterPreservesExplicitNullsAsSqlNull() {
+        val helper = GameDatabase(context())
+        val db = helper.writableDatabase
+        val json = """{"manifest":{"package_id":"community.null-fields","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"CC0-1.0","source_name":"Nullable field fixture"},"organizations":[{"id":"null-org","name":"Nullable Org","short_name":null,"country_id":null}],"teams":[{"id":"null-team","organization_id":"null-org","name":"Nullable Team","team_type":"FIRST","country_id":null}],"players":[{"id":"null-player","display_name":"Unknown Role Player","nationality_country_id":null,"primary_role_id":null,"birth_date":null}],"staff":[{"id":"null-staff","display_name":"Unknown Country Coach","specialization":"Coach","country_id":null}],"team_staff":[{"team_id":"null-team","staff_id":"null-staff","role":"Coach","starts_at":1789689600000}]}"""
+        val result = DatabasePackageImporter(db).importJson(json)
+        assertEquals(1, result.importedCounts["players"])
+        assertEquals(1, result.importedCounts["staff"])
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM players WHERE id='null-player' AND nationality_country_id IS NULL AND primary_role_id IS NULL AND birth_date IS NULL", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM staff WHERE id='null-staff' AND country_id IS NULL", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM organizations WHERE id='null-org' AND short_name IS NULL AND country_id IS NULL", null).use { it.moveToFirst(); it.getInt(0) })
         assertTrue(helper.verifyIntegrity().isEmpty())
         helper.close()
     }
@@ -213,12 +266,21 @@ class GameDatabaseTest {
             cursor.getString(0)
         }
         assertEquals("Legacy GM", loaded)
-        assertEquals(7, db.readableDatabase.version)
+        assertEquals(10, db.readableDatabase.version)
         assertTrue(db.verifyIntegrity().isEmpty())
         assertEquals(1, db.readableDatabase.rawQuery(
             "SELECT COUNT(*) FROM database_packages WHERE package_id='community.mpl-id-s18-2026'",
             null
         ).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(40, db.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM players WHERE id LIKE 'fa26-%' AND is_fictional=1",
+            null
+        ).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(24, db.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM staff WHERE id LIKE 'fst26-%' AND is_fictional=1",
+            null
+        ).use { it.moveToFirst(); it.getInt(0) })
+
         db.close()
     }
 }

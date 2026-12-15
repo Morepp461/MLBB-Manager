@@ -26,7 +26,7 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
         val license = manifest.getString("license_id").trim()
         val sourceName = manifest.getString("source_name").trim()
         val minimumVersion = manifest.getString("min_game_version").trim()
-        val maximumVersion = manifest.optString("max_game_version").trim()
+        val maximumVersion = optionalString(manifest, "max_game_version").orEmpty()
         val rosterValidationMode = manifest.optString("roster_validation_mode", "CAREER").trim()
 
         require(ID.matches(packageId)) { "Invalid package id" }
@@ -65,10 +65,10 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
             db.insertOrThrow("data_sources", null, ContentValues().apply {
                 put("source_id", sourceId)
                 put("source_name", sourceName)
-                put("source_url", manifest.optString("source_url").takeIf { it.isNotBlank() })
+                put("source_url", optionalString(manifest, "source_url"))
                 put("license_id", license)
                 put("retrieved_at", System.currentTimeMillis())
-                put("notes", manifest.optString("attribution"))
+                put("notes", optionalString(manifest, "attribution").orEmpty())
             })
             db.insertOrThrow("database_packages", null, ContentValues().apply {
                 put("package_id", packageId)
@@ -79,7 +79,7 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 put("source_id", sourceId)
                 put("license_id", license)
                 put("checksum_sha256", checksum)
-                put("author", manifest.optString("author"))
+                put("author", optionalString(manifest, "author"))
                 put("created_at", System.currentTimeMillis())
                 put("is_active", 0)
             })
@@ -88,9 +88,9 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 ContentValues().apply {
                     put("id", recordId(row))
                     put("name", required(row, "name", 100))
-                    put("short_name", row.optString("short_name").takeIf { it.isNotBlank() })
-                    put("country_id", row.optString("country_id").takeIf { it.isNotBlank() })
-                    put("founded_year", if (row.has("founded_year")) row.getInt("founded_year") else null)
+                    put("short_name", optionalString(row, "short_name"))
+                    put("country_id", optionalString(row, "country_id"))
+                    put("founded_year", if (row.has("founded_year") && !row.isNull("founded_year")) row.getInt("founded_year") else null)
                     put("is_fictional", if (row.optBoolean("is_fictional", false)) 1 else 0)
                     put("source_id", sourceId)
                     put("package_id", packageId)
@@ -100,7 +100,7 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 ContentValues().apply {
                     put("id", recordId(row))
                     put("display_name", required(row, "display_name", 100))
-                    put("country_id", row.optString("country_id").takeIf { it.isNotBlank() })
+                    put("country_id", optionalString(row, "country_id"))
                     put("source_id", sourceId)
                     put("package_id", packageId)
                 }
@@ -125,7 +125,7 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                     put("organization_id", required(row, "organization_id", 80))
                     put("name", required(row, "name", 100))
                     put("team_type", type)
-                    put("country_id", row.optString("country_id").takeIf { it.isNotBlank() })
+                    put("country_id", optionalString(row, "country_id"))
                     put("is_active", if (row.optBoolean("is_active", true)) 1 else 0)
                     put("source_id", sourceId)
                     put("package_id", packageId)
@@ -135,9 +135,9 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 ContentValues().apply {
                     put("id", recordId(row))
                     put("display_name", required(row, "display_name", 80))
-                    put("birth_date", row.optString("birth_date").takeIf { it.isNotBlank() })
-                    put("nationality_country_id", row.optString("nationality_country_id").takeIf { it.isNotBlank() })
-                    put("primary_role_id", row.optString("primary_role_id").takeIf { it.isNotBlank() })
+                    put("birth_date", optionalString(row, "birth_date"))
+                    put("nationality_country_id", optionalString(row, "nationality_country_id"))
+                    put("primary_role_id", optionalString(row, "primary_role_id"))
                     put("is_active", if (row.optBoolean("is_active", true)) 1 else 0)
                     put("is_fictional", if (row.optBoolean("is_fictional", false)) 1 else 0)
                     put("source_id", sourceId)
@@ -183,7 +183,7 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                     put("id", recordId(row))
                     put("display_name", required(row, "display_name", 80))
                     put("specialization", required(row, "specialization", 60))
-                    put("country_id", row.optString("country_id").takeIf { it.isNotBlank() })
+                    put("country_id", optionalString(row, "country_id"))
                     put("is_fictional", if (row.optBoolean("is_fictional", false)) 1 else 0)
                     put("source_id", sourceId)
                     put("package_id", packageId)
@@ -221,7 +221,7 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 ContentValues().apply {
                     put("id", recordId(row))
                     put("name", required(row, "name", 100))
-                    put("industry", row.optString("industry").takeIf { it.isNotBlank() })
+                    put("industry", optionalString(row, "industry"))
                     put("source_id", sourceId)
                     put("package_id", packageId)
                 }
@@ -230,8 +230,8 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 ContentValues().apply {
                     put("id", recordId(row))
                     put("name", required(row, "name", 120))
-                    put("region_id", row.optString("region_id").takeIf { it.isNotBlank() })
-                    put("country_id", row.optString("country_id").takeIf { it.isNotBlank() })
+                    put("region_id", optionalString(row, "region_id"))
+                    put("country_id", optionalString(row, "country_id"))
                     put("tier", row.optString("tier", "PRO"))
                     put("is_active", if (row.optBoolean("is_active", true)) 1 else 0)
                     put("source_id", sourceId)
@@ -285,9 +285,26 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
         val array = root.optJSONArray(table) ?: return 0
         require(array.length() <= MAX_ROWS) { "Too many $table records" }
         for (index in 0 until array.length()) {
-            db.insertOrThrow(table, null, map(array.getJSONObject(index)))
+            val row = array.getJSONObject(index)
+            try {
+                db.insertOrThrow(table, null, map(row))
+            } catch (exception: android.database.sqlite.SQLiteConstraintException) {
+                val identity = row.optString("id").takeIf { it.isNotBlank() }
+                    ?: listOf("team_id", "player_id", "staff_id")
+                        .mapNotNull { key -> row.optString(key).takeIf { it.isNotBlank() }?.let { "$key=$it" } }
+                        .joinToString(",")
+                throw IllegalStateException(
+                    "SQLite constraint importing $table[$index] $identity in package ${row.optString("package_id")}: ${exception.message}; row=$row",
+                    exception
+                )
+            }
         }
         return array.length()
+    }
+
+    private fun optionalString(row: JSONObject, key: String): String? {
+        if (!row.has(key) || row.isNull(key)) return null
+        return row.optString(key).trim().takeIf { it.isNotEmpty() }
     }
 
     private fun recordId(row: JSONObject): String =

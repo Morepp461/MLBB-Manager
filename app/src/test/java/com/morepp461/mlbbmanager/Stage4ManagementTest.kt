@@ -186,4 +186,36 @@ class Stage4ManagementTest {
         assertThrows(IllegalArgumentException::class.java){store.signPlayer(home.careerId,first,extra,1_000,1)}
         store.close()
     }
+
+    @Test fun fictionalFreeAgentsAndStaffCanBeSignedOrHiredDuringCareer() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val home=createCareer(context)
+        val store=PlayerManagementStore(context)
+        val db=store.writableDatabase
+        val first=store.teams(home.careerId).first{it.type=="FIRST"}.id
+
+        val freeAgents=store.availablePlayers().filter{it.id.startsWith("fa26-")}
+        assertEquals(40,freeAgents.size)
+        val cambodianPlayer=freeAgents.single{it.id=="fa26-kh-01"}
+        assertEquals("Sokha Vann",cambodianPlayer.name)
+        store.signPlayer(home.careerId,first,cambodianPlayer.id,12_000,2)
+        assertTrue(store.roster(first).any{it.id==cambodianPlayer.id})
+        assertFalse(store.availablePlayers().any{it.id==cambodianPlayer.id})
+
+        val candidates=store.availableStaff()
+        assertEquals(24,candidates.size)
+        val cambodianStaff=candidates.single{it.id=="fst26-kh-01"}
+        assertEquals("KH",cambodianStaff.country)
+        store.hireExistingStaff(home.careerId,cambodianStaff.id,first,8_000,2)
+        assertTrue(store.staff(home.careerId).any{it.id==cambodianStaff.id&&it.team=="Stage Four Club"})
+        assertFalse(store.availableStaff().any{it.id==cambodianStaff.id})
+        assertEquals(1,db.rawQuery("SELECT COUNT(*) FROM staff_contract_terms WHERE staff_id=? AND organization_id=(SELECT current_organization_id FROM career_context WHERE career_id=?) AND terminated_at IS NULL",arrayOf(cambodianStaff.id,home.careerId.toString())).use{it.moveToFirst();it.getInt(0)})
+        assertTrue("Candidate hire preserves nationality",db.rawQuery("SELECT country_id FROM staff WHERE id=?",arrayOf(cambodianStaff.id)).use{it.moveToFirst();it.getString(0)=="KH"})
+        assertTrue(store.warnings(first).missingRoles.isNotEmpty())
+        assertTrue(store.verifyIntegrity().isEmpty())
+        store.close()
+    }
+
+
 }

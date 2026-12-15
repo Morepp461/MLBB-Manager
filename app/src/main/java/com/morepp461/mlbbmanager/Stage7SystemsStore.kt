@@ -55,16 +55,16 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         return items
     }
 
-    fun financeSummary(organizationId: String): Stage7FinanceSummary {
+    fun financeSummary(careerId: Long, organizationId: String): Stage7FinanceSummary {
         val db = helper.readableDatabase
         val openingBalance = db.rawQuery("SELECT COALESCE(SUM(balance_usd),0) FROM finance_accounts WHERE organization_id=?", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
-        val balance = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE organization_id=?", arrayOf(organizationId)).use {
-            if (it.moveToFirst()) it.getLong(0) else openingBalance + db.rawQuery("SELECT COALESCE(SUM(CASE WHEN direction='INCOME' THEN amount_usd ELSE -amount_usd END),0) FROM finance_ledger WHERE organization_id=?", arrayOf(organizationId)).use { ledger -> ledger.moveToFirst(); ledger.getLong(0) }
+        val balance = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), organizationId)).use {
+            if (it.moveToFirst()) it.getLong(0) else openingBalance + db.rawQuery("SELECT COALESCE(SUM(CASE WHEN direction='INCOME' THEN amount_usd ELSE -amount_usd END),0) FROM finance_ledger WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), organizationId)).use { ledger -> ledger.moveToFirst(); ledger.getLong(0) }
         }
-        val income = db.rawQuery("SELECT COALESCE(SUM(amount_usd),0) FROM finance_ledger WHERE organization_id=? AND direction='INCOME'", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
-        val expense = db.rawQuery("SELECT COALESCE(SUM(amount_usd),0) FROM finance_ledger WHERE organization_id=? AND direction='EXPENSE'", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
-        val debt = db.rawQuery("SELECT COALESCE(SUM(outstanding_usd+accrued_interest_usd),0) FROM organization_debts WHERE organization_id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
-        val status = db.rawQuery("SELECT status FROM organization_financial_status WHERE organization_id=?", arrayOf(organizationId)).use { if (it.moveToFirst()) it.getString(0) else "ACTIVE" }
+        val income = db.rawQuery("SELECT COALESCE(SUM(amount_usd),0) FROM finance_ledger WHERE career_id=? AND organization_id=? AND direction='INCOME'", arrayOf(careerId.toString(), organizationId)).use { it.moveToFirst(); it.getLong(0) }
+        val expense = db.rawQuery("SELECT COALESCE(SUM(amount_usd),0) FROM finance_ledger WHERE career_id=? AND organization_id=? AND direction='EXPENSE'", arrayOf(careerId.toString(), organizationId)).use { it.moveToFirst(); it.getLong(0) }
+        val debt = db.rawQuery("SELECT COALESCE(SUM(outstanding_usd+accrued_interest_usd),0) FROM organization_debts WHERE career_id=? AND organization_id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(careerId.toString(), organizationId)).use { it.moveToFirst(); it.getLong(0) }
+        val status = db.rawQuery("SELECT status FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), organizationId)).use { if (it.moveToFirst()) it.getString(0) else "ACTIVE" }
         return Stage7FinanceSummary(balance, income, expense, debt, status)
     }
 
@@ -87,14 +87,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 put("direction", direction); put("occurred_at", occurredAt); put("description", description)
                 put("reference_type", referenceType); put("reference_id", referenceId)
             })
-            val current = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE organization_id=?", arrayOf(organizationId)).use { if (it.moveToFirst()) it.getLong(0) else db.rawQuery("SELECT COALESCE(SUM(balance_usd),0) FROM finance_accounts WHERE organization_id=?", arrayOf(organizationId)).use { accounts -> accounts.moveToFirst(); accounts.getLong(0) } }
-            val next = if (direction == "INCOME") Math.addExact(current, amountUsd) else Math.subtractExact(current, amountUsd)
-            db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
-                put("organization_id", organizationId); put("cash_balance_usd", next)
-                put("insolvency_days", if (next < 0) 1 else 0)
-                put("status", if (next < 0) "WARNING" else "ACTIVE")
-                put("last_review_at", occurredAt); put("updated_at", occurredAt)
-            }, SQLiteDatabase.CONFLICT_REPLACE)
+            updateCashBalance(db, careerId, organizationId, amountUsd, direction, occurredAt)
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
         return id
@@ -113,7 +106,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             requireCareer(db, careerId)
             requireOrganization(db, organizationId)
             db.insertOrThrow("organization_debts", null, ContentValues().apply {
-                put("id", id); put("organization_id", organizationId); put("lender_name", lenderName)
+                put("id", id); put("career_id", careerId); put("organization_id", organizationId); put("lender_name", lenderName)
                 put("principal_usd", principalUsd); put("outstanding_usd", principalUsd)
                 put("annual_interest_bps", annualInterestBps); put("payment_usd", paymentUsd)
                 put("starts_at", startsAt); put("maturity_at", maturityAt); put("status", "ACTIVE")
@@ -131,16 +124,15 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val debt = db.rawQuery("SELECT outstanding_usd,accrued_interest_usd,organization_id,maturity_at,status FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(debtId)).use {
-                require(it.moveToFirst()) { "Debt is not active" }; arrayOf(it.getLong(0).toString(),it.getLong(1).toString(),it.getString(2),it.getLong(3).toString(),it.getString(4))
+            val debt = db.rawQuery("SELECT outstanding_usd,accrued_interest_usd,organization_id,maturity_at,status FROM organization_debts WHERE career_id=? AND id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(careerId.toString(), debtId)).use {
+                require(it.moveToFirst()) { "Debt is not active" }
+                arrayOf(it.getLong(0).toString(),it.getLong(1).toString(),it.getString(2),it.getLong(3).toString(),it.getString(4))
             }
             require(amountUsd <= debt[0].toLong() + debt[1].toLong()) { "Payment exceeds outstanding principal and accrued interest" }
-            val principal = debt[0].toLong()
-            val accruedInterest = debt[1].toLong()
-            val interestPaid = minOf(amountUsd, accruedInterest)
+            val interestPaid = minOf(amountUsd, debt[1].toLong())
             val principalPaid = amountUsd - interestPaid
-            val remainingPrincipal = principal - principalPaid
-            val remainingInterest = accruedInterest - interestPaid
+            val remainingPrincipal = debt[0].toLong() - principalPaid
+            val remainingInterest = debt[1].toLong() - interestPaid
             db.insertOrThrow("debt_payments", null, ContentValues().apply {
                 put("id", UUID.randomUUID().toString()); put("debt_id", debtId); put("amount_usd", amountUsd)
                 put("principal_usd", principalPaid); put("interest_usd", interestPaid); put("paid_at", paidAt)
@@ -148,9 +140,9 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             db.update("organization_debts", ContentValues().apply {
                 put("outstanding_usd", remainingPrincipal); put("accrued_interest_usd", remainingInterest)
                 put("status", when { remainingPrincipal == 0L && remainingInterest == 0L -> "PAID"; debt[4] == "DEFAULTED" -> "DEFAULTED"; debt[4] == "RESTRUCTURED" -> "RESTRUCTURED"; paidAt > debt[3].toLong() -> "DELINQUENT"; else -> "ACTIVE" })
-            }, "id=?", arrayOf(debtId))
+            }, "career_id=? AND id=?", arrayOf(careerId.toString(), debtId))
             if (principalPaid > 0) insertLedger(db, careerId, debt[2], debtId, "DEBT_PRINCIPAL_PAYMENT", "DEBT", principalPaid, "EXPENSE", "Loan principal repayment", paidAt, affectsCash = false)
-            updateCashBalance(db, debt[2], amountUsd, "EXPENSE", paidAt)
+            updateCashBalance(db, careerId, debt[2], amountUsd, "EXPENSE", paidAt)
             db.setTransactionSuccessful()
             return remainingPrincipal + remainingInterest
         } finally { db.endTransaction() }
@@ -169,7 +161,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             requireCareer(db, careerId)
             requireOrganization(db, organizationId)
             db.insertOrThrow("sponsor_deals", null, ContentValues().apply {
-                put("id", id); put("organization_id", organizationId); put("sponsor_name", sponsorName)
+                put("id", id); put("career_id", careerId); put("organization_id", organizationId); put("sponsor_name", sponsorName)
                 put("annual_value_usd", annualValueUsd); put("signing_bonus_usd", signingBonusUsd)
                 put("target_type", targetType); put("target_value", targetValue); put("penalty_usd", penaltyUsd)
                 put("starts_at", startsAt); put("ends_at", endsAt); put("status", "ACTIVE")
@@ -214,17 +206,18 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             orgIds.forEach { orgId ->
                 organizations++
                 state = nextRandom(state)
-                val cash = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE organization_id=?", arrayOf(orgId)).use { if (it.moveToFirst()) it.getLong(0) else db.rawQuery("SELECT COALESCE(SUM(balance_usd),0) FROM finance_accounts WHERE organization_id=?", arrayOf(orgId)).use { accounts -> accounts.moveToFirst(); accounts.getLong(0) } }
-                val profile = db.rawQuery("SELECT financial_conservatism,academy_investment,board_patience FROM organization_ai_profiles WHERE organization_id=?", arrayOf(orgId)).use {
+                val cash = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getLong(0) else db.rawQuery("SELECT COALESCE(SUM(balance_usd),0) FROM finance_accounts WHERE organization_id=?", arrayOf(orgId)).use { accounts -> accounts.moveToFirst(); accounts.getLong(0) } }
+                db.insertWithOnConflict("organization_ai_profiles", null, ContentValues().apply { put("career_id", careerId); put("organization_id", orgId); put("updated_at", System.currentTimeMillis()) }, SQLiteDatabase.CONFLICT_IGNORE)
+                val profile = db.rawQuery("SELECT financial_conservatism,academy_investment,board_patience FROM organization_ai_profiles WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use {
                     if (it.moveToFirst()) Triple(it.getInt(0), it.getInt(1), it.getInt(2)) else Triple(50, 50, 50)
                 }
                 val dailyCost = 100L + ((state ushr 8) % 5000L) + (profile.second * 10L)
                 insertLedger(db, careerId, orgId, tickId, "WORLD_OPERATIONS", "OPERATING", dailyCost, "EXPENSE", "Daily AI organization operating costs", System.currentTimeMillis(), seed)
                 val nextCash = cash - dailyCost
                 val insolvencyDays = if (nextCash < 0) {
-                    db.rawQuery("SELECT insolvency_days FROM organization_financial_status WHERE organization_id=?", arrayOf(orgId)).use { if (it.moveToFirst()) it.getInt(0) + 1 else 1 }
+                    db.rawQuery("SELECT insolvency_days FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getInt(0) + 1 else 1 }
                 } else 0
-                val priorStatus = db.rawQuery("SELECT status FROM organization_financial_status WHERE organization_id=?", arrayOf(orgId)).use { if (it.moveToFirst()) it.getString(0) else "ACTIVE" }
+                val priorStatus = db.rawQuery("SELECT status FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getString(0) else "ACTIVE" }
                 val status = when {
                     priorStatus == "DISSOLVED" -> "DISSOLVED"
                     priorStatus == "BANKRUPT" -> "BANKRUPT"
@@ -234,7 +227,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                     else -> "ACTIVE"
                 }
                 db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
-                    put("organization_id", orgId); put("cash_balance_usd", nextCash); put("insolvency_days", insolvencyDays)
+                    put("career_id", careerId); put("organization_id", orgId); put("cash_balance_usd", nextCash); put("insolvency_days", insolvencyDays)
                     put("status", status); put("last_review_at", System.currentTimeMillis()); put("updated_at", System.currentTimeMillis())
                 }, SQLiteDatabase.CONFLICT_REPLACE)
                 if (status == "BANKRUPT" && priorStatus != "BANKRUPT") {
@@ -327,7 +320,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val debt = db.rawQuery("SELECT organization_id,outstanding_usd,accrued_interest_usd,annual_interest_bps,last_interest_at,maturity_at,status FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(debtId)).use {
+            val debt = db.rawQuery("SELECT organization_id,outstanding_usd,accrued_interest_usd,annual_interest_bps,last_interest_at,maturity_at,status FROM organization_debts WHERE career_id=? AND id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(careerId.toString(), debtId)).use {
                 require(it.moveToFirst()) { "Debt is not active" }
                 arrayOf(it.getString(0),it.getLong(1).toString(),it.getLong(2).toString(),it.getInt(3).toString(),it.getLong(4).toString(),it.getLong(5).toString(),it.getString(6))
             }
@@ -339,7 +332,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             val status = when { debt[6] == "DEFAULTED" -> "DEFAULTED"; through > debt[5].toLong() -> "DELINQUENT"; debt[6] == "RESTRUCTURED" -> "RESTRUCTURED"; else -> "ACTIVE" }
             db.update("organization_debts", ContentValues().apply {
                 put("accrued_interest_usd", accrued); put("last_interest_at", through); put("status", status)
-            }, "id=?", arrayOf(debtId))
+            }, "career_id=? AND id=?", arrayOf(careerId.toString(), debtId))
             if (interest > 0) insertLedger(db, careerId, debt[0], debtId, "DEBT_INTEREST", "INTEREST", interest, "EXPENSE", "Accrued loan interest", through, affectsCash = false)
             db.setTransactionSuccessful()
             return accrued
@@ -352,7 +345,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val deal = db.rawQuery("SELECT organization_id,annual_value_usd,penalty_usd,starts_at,ends_at,status FROM sponsor_deals WHERE id=?", arrayOf(dealId)).use {
+            val deal = db.rawQuery("SELECT organization_id,annual_value_usd,penalty_usd,starts_at,ends_at,status FROM sponsor_deals WHERE career_id=? AND id=?", arrayOf(careerId.toString(), dealId)).use {
                 require(it.moveToFirst()) { "Sponsor deal not found" }
                 arrayOf(it.getString(0),it.getLong(1).toString(),it.getLong(2).toString(),it.getLong(3).toString(),it.getLong(4).toString(),it.getString(5))
             }
@@ -368,7 +361,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             })
             if (gross > 0) insertLedger(db, careerId, deal[0], dealId, "SPONSOR_PERIOD", "SPONSORSHIP", gross, "INCOME", "Sponsor gross period settlement", periodEnd)
             if (penalty > 0) insertLedger(db, careerId, deal[0], dealId, "SPONSOR_PENALTY", "SPONSORSHIP", penalty, "EXPENSE", "Sponsor target penalty", periodEnd)
-            if (periodEnd >= deal[4].toLong()) db.update("sponsor_deals", ContentValues().apply { put("status", "COMPLETED") }, "id=?", arrayOf(dealId))
+            if (periodEnd >= deal[4].toLong()) db.update("sponsor_deals", ContentValues().apply { put("status", "COMPLETED") }, "career_id=? AND id=?", arrayOf(careerId.toString(), dealId))
             db.setTransactionSuccessful()
             return net
         } finally { db.endTransaction() }
@@ -378,47 +371,33 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val db = helper.writableDatabase
         requireCareerOrganization(db, careerId, organizationId)
         val debtIds = mutableListOf<String>()
-        db.rawQuery("SELECT id FROM organization_debts WHERE organization_id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED') ORDER BY maturity_at,id", arrayOf(organizationId)).use { c ->
-            while (c.moveToNext()) debtIds += c.getString(0)
-        }
+        db.rawQuery("SELECT id FROM organization_debts WHERE career_id=? AND organization_id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED') ORDER BY maturity_at,id", arrayOf(careerId.toString(), organizationId)).use { c -> while (c.moveToNext()) debtIds += c.getString(0) }
         var paidInstallments = 0
         debtIds.forEach { debtId ->
-            val terms = db.rawQuery("SELECT starts_at,maturity_at,payment_usd,last_interest_at FROM organization_debts WHERE id=?", arrayOf(debtId)).use {
-                require(it.moveToFirst())
-                longArrayOf(it.getLong(0),it.getLong(1),it.getLong(2),it.getLong(3))
-            }
+            val terms = db.rawQuery("SELECT starts_at,maturity_at,payment_usd,last_interest_at FROM organization_debts WHERE career_id=? AND id=?", arrayOf(careerId.toString(), debtId)).use { require(it.moveToFirst()); longArrayOf(it.getLong(0),it.getLong(1),it.getLong(2),it.getLong(3)) }
             require(through >= terms[0]) { "Repayment date precedes loan start" }
             val startDate = java.time.Instant.ofEpochMilli(terms[0]).atZone(java.time.ZoneOffset.UTC).toLocalDate()
             var month = 1L
             while (terms[2] > 0) {
                 val dueAt = startDate.plusMonths(month).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
                 if (dueAt > through || dueAt > terms[1]) break
-                val live = db.rawQuery("SELECT outstanding_usd,accrued_interest_usd,(SELECT COALESCE(MAX(paid_at),0) FROM debt_payments WHERE debt_id=organization_debts.id) FROM organization_debts WHERE id=?", arrayOf(debtId)).use {
-                    if (!it.moveToFirst()) longArrayOf(0,0,0) else longArrayOf(it.getLong(0),it.getLong(1),it.getLong(2))
-                }
+                val live = db.rawQuery("SELECT outstanding_usd,accrued_interest_usd,(SELECT COALESCE(MAX(paid_at),0) FROM debt_payments WHERE debt_id=organization_debts.id) FROM organization_debts WHERE career_id=? AND id=?", arrayOf(careerId.toString(), debtId)).use { if (!it.moveToFirst()) longArrayOf(0,0,0) else longArrayOf(it.getLong(0),it.getLong(1),it.getLong(2)) }
                 if (live[0] + live[1] <= 0) break
                 if (dueAt > live[2]) {
                     accrueDebtInterest(careerId, debtId, dueAt)
-                    val balance = db.rawQuery("SELECT outstanding_usd+accrued_interest_usd FROM organization_debts WHERE id=?", arrayOf(debtId)).use { it.moveToFirst(); it.getLong(0) }
+                    val balance = db.rawQuery("SELECT outstanding_usd+accrued_interest_usd FROM organization_debts WHERE career_id=? AND id=?", arrayOf(careerId.toString(), debtId)).use { it.moveToFirst(); it.getLong(0) }
                     val amountDue = minOf(terms[2], balance)
-                    val cash = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE organization_id=?", arrayOf(organizationId)).use { if (it.moveToFirst()) it.getLong(0) else 0L }
-                    if (cash >= amountDue && amountDue > 0) {
-                        payDebt(careerId, debtId, amountDue, dueAt)
-                        paidInstallments++
-                    } else {
-                        db.update("organization_debts", ContentValues().apply { put("status", "DELINQUENT") }, "id=?", arrayOf(debtId))
-                        break
-                    }
+                    val cash = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), organizationId)).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+                    if (cash >= amountDue && amountDue > 0) { payDebt(careerId, debtId, amountDue, dueAt); paidInstallments++ }
+                    else { db.update("organization_debts", ContentValues().apply { put("status", "DELINQUENT") }, "career_id=? AND id=?", arrayOf(careerId.toString(), debtId)); break }
                 }
                 month++
             }
-            val currentDebt = db.rawQuery("SELECT last_interest_at,outstanding_usd+accrued_interest_usd,status FROM organization_debts WHERE id=?", arrayOf(debtId)).use {
-                if (it.moveToFirst()) Triple(it.getLong(0), it.getLong(1), it.getString(2)) else Triple(through, 0L, "PAID")
-            }
+            val currentDebt = db.rawQuery("SELECT last_interest_at,outstanding_usd+accrued_interest_usd,status FROM organization_debts WHERE career_id=? AND id=?", arrayOf(careerId.toString(), debtId)).use { if (it.moveToFirst()) Triple(it.getLong(0),it.getLong(1),it.getString(2)) else Triple(through,0L,"PAID") }
             if (currentDebt.third != "PAID" && through >= currentDebt.first) accrueDebtInterest(careerId, debtId, through)
-            val remaining = db.rawQuery("SELECT outstanding_usd+accrued_interest_usd FROM organization_debts WHERE id=?", arrayOf(debtId)).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+            val remaining = db.rawQuery("SELECT outstanding_usd+accrued_interest_usd FROM organization_debts WHERE career_id=? AND id=?", arrayOf(careerId.toString(), debtId)).use { if (it.moveToFirst()) it.getLong(0) else 0L }
             if (through > terms[1] && remaining > 0) {
-                db.update("organization_debts", ContentValues().apply { put("status", "DEFAULTED") }, "id=?", arrayOf(debtId))
+                db.update("organization_debts", ContentValues().apply { put("status", "DEFAULTED") }, "career_id=? AND id=?", arrayOf(careerId.toString(), debtId))
                 insertNews(db, careerId, organizationId, "FINANCE", "Loan entered default", "A loan passed its maturity date with an outstanding balance.", 100, false, debtId)
             }
         }
@@ -430,13 +409,10 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val deal = db.rawQuery("SELECT organization_id,penalty_usd,starts_at,ends_at,status FROM sponsor_deals WHERE id=?", arrayOf(dealId)).use {
-                require(it.moveToFirst()) { "Sponsor deal not found" }
-                arrayOf(it.getString(0), it.getLong(1).toString(), it.getLong(2).toString(), it.getLong(3).toString(), it.getString(4))
-            }
+            val deal = db.rawQuery("SELECT organization_id,penalty_usd,starts_at,ends_at,status FROM sponsor_deals WHERE career_id=? AND id=?", arrayOf(careerId.toString(), dealId)).use { require(it.moveToFirst()) { "Sponsor deal not found" }; arrayOf(it.getString(0),it.getLong(1).toString(),it.getLong(2).toString(),it.getLong(3).toString(),it.getString(4)) }
             require(deal[4] == "ACTIVE" && at >= deal[2].toLong() && at <= deal[3].toLong()) { "Sponsor deal is not active" }
             val penalty = if (breached) deal[1].toLong() else 0L
-            db.update("sponsor_deals", ContentValues().apply { put("status", if (breached) "BREACHED" else "TERMINATED") }, "id=? AND status='ACTIVE'", arrayOf(dealId))
+            db.update("sponsor_deals", ContentValues().apply { put("status", if (breached) "BREACHED" else "TERMINATED") }, "career_id=? AND id=? AND status='ACTIVE'", arrayOf(careerId.toString(), dealId))
             if (penalty > 0) insertLedger(db, careerId, deal[0], dealId, "SPONSOR_TERMINATION_PENALTY", "SPONSORSHIP", penalty, "EXPENSE", "Sponsor contract breach penalty", at)
             db.insertOrThrow("world_history_events", null, ContentValues().apply {
                 put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("event_type", "SPONSOR_TERMINATED")
@@ -451,25 +427,19 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         } finally { db.endTransaction() }
     }
 
-    fun renewSponsorDeal(
-        careerId: Long, dealId: String, annualValueUsd: Long, targetType: String, targetValue: Int,
-        startsAt: Long, endsAt: Long, signingBonusUsd: Long = 0, penaltyUsd: Long = 0
-    ): String {
+    fun renewSponsorDeal(careerId: Long, dealId: String, annualValueUsd: Long, targetType: String, targetValue: Int, startsAt: Long, endsAt: Long, signingBonusUsd: Long = 0, penaltyUsd: Long = 0): String {
         require(annualValueUsd >= 0 && signingBonusUsd >= 0 && penaltyUsd >= 0 && targetType.isNotBlank() && targetValue >= 0 && endsAt >= startsAt)
         val db = helper.writableDatabase
         val renewedId = UUID.randomUUID().toString()
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val old = db.rawQuery("SELECT organization_id,sponsor_name,ends_at,status FROM sponsor_deals WHERE id=?", arrayOf(dealId)).use {
-                require(it.moveToFirst()) { "Sponsor deal not found" }
-                arrayOf(it.getString(0), it.getString(1), it.getLong(2).toString(), it.getString(3))
-            }
+            val old = db.rawQuery("SELECT organization_id,sponsor_name,ends_at,status FROM sponsor_deals WHERE career_id=? AND id=?", arrayOf(careerId.toString(), dealId)).use { require(it.moveToFirst()) { "Sponsor deal not found" }; arrayOf(it.getString(0),it.getString(1),it.getLong(2).toString(),it.getString(3)) }
             require(old[3] == "ACTIVE" || old[3] == "COMPLETED") { "Only an active or completed sponsor deal can be renewed" }
             require(startsAt > old[2].toLong()) { "Renewal must start after the previous agreement ends" }
-            if (old[3] == "ACTIVE" && System.currentTimeMillis() >= old[2].toLong()) db.update("sponsor_deals", ContentValues().apply { put("status", "COMPLETED") }, "id=? AND status='ACTIVE'", arrayOf(dealId))
+            if (old[3] == "ACTIVE" && System.currentTimeMillis() >= old[2].toLong()) db.update("sponsor_deals", ContentValues().apply { put("status", "COMPLETED") }, "career_id=? AND id=? AND status='ACTIVE'", arrayOf(careerId.toString(), dealId))
             db.insertOrThrow("sponsor_deals", null, ContentValues().apply {
-                put("id", renewedId); put("organization_id", old[0]); put("sponsor_name", old[1])
+                put("id", renewedId); put("career_id", careerId); put("organization_id", old[0]); put("sponsor_name", old[1])
                 put("annual_value_usd", annualValueUsd); put("signing_bonus_usd", signingBonusUsd)
                 put("target_type", targetType); put("target_value", targetValue); put("penalty_usd", penaltyUsd)
                 put("starts_at", startsAt); put("ends_at", endsAt); put("status", "ACTIVE")
@@ -488,12 +458,8 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val orgId = db.rawQuery("SELECT organization_id FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(debtId)).use {
-                require(it.moveToFirst()) { "Debt cannot be restructured" }; it.getString(0)
-            }
-            db.update("organization_debts", ContentValues().apply {
-                put("payment_usd", newPaymentUsd); put("maturity_at", newMaturityAt); put("status", "RESTRUCTURED")
-            }, "id=?", arrayOf(debtId))
+            val orgId = db.rawQuery("SELECT organization_id FROM organization_debts WHERE career_id=? AND id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(careerId.toString(), debtId)).use { require(it.moveToFirst()) { "Debt cannot be restructured" }; it.getString(0) }
+            db.update("organization_debts", ContentValues().apply { put("payment_usd", newPaymentUsd); put("maturity_at", newMaturityAt); put("status", "RESTRUCTURED") }, "career_id=? AND id=?", arrayOf(careerId.toString(), debtId))
             insertNews(db, careerId, orgId, "FINANCE", "Debt restructuring approved", "The lender and organization agreed to a revised repayment schedule.", 100, false, debtId)
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
@@ -590,23 +556,20 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             put("direction", direction); put("occurred_at", at); put("description", description)
             put("reference_type", "WORLD_EVENT"); put("reference_id", ref); if (seed != null) put("event_seed", seed)
         })
-        if (affectsCash) updateCashBalance(db, orgId, amount, direction, at)
+        if (affectsCash) updateCashBalance(db, careerId, orgId, amount, direction, at)
     }
-    private fun updateCashBalance(db: SQLiteDatabase, orgId: String, amount: Long, direction: String, at: Long) {
-        val current = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE organization_id=?", arrayOf(orgId)).use {
+
+    private fun updateCashBalance(db: SQLiteDatabase, careerId: Long, orgId: String, amount: Long, direction: String, at: Long) {
+        val current = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use {
             if (it.moveToFirst()) it.getLong(0) else db.rawQuery("SELECT COALESCE(SUM(balance_usd),0) FROM finance_accounts WHERE organization_id=?", arrayOf(orgId)).use { accounts -> accounts.moveToFirst(); accounts.getLong(0) }
         }
         val next = if (direction == "INCOME") Math.addExact(current, amount) else Math.subtractExact(current, amount)
-        val old = db.rawQuery("SELECT insolvency_days,status FROM organization_financial_status WHERE organization_id=?", arrayOf(orgId)).use {
+        val old = db.rawQuery("SELECT insolvency_days,status FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use {
             if (it.moveToFirst()) it.getInt(0) to it.getString(1) else 0 to "ACTIVE"
         }
-        val nextStatus = when {
-            old.second == "BANKRUPT" || old.second == "DISSOLVED" -> old.second
-            next < 0 -> "WARNING"
-            else -> "ACTIVE"
-        }
+        val nextStatus = when { old.second == "BANKRUPT" || old.second == "DISSOLVED" -> old.second; next < 0 -> "WARNING"; else -> "ACTIVE" }
         db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
-            put("organization_id", orgId); put("cash_balance_usd", next); put("insolvency_days", old.first)
+            put("career_id", careerId); put("organization_id", orgId); put("cash_balance_usd", next); put("insolvency_days", old.first)
             put("status", nextStatus); put("last_review_at", at); put("updated_at", at)
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }

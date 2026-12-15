@@ -22,6 +22,8 @@ internal object Stage7Schema {
                 board_patience INTEGER NOT NULL DEFAULT 50 CHECK(board_patience BETWEEN 0 AND 100),
                 rng_state INTEGER NOT NULL DEFAULT 1,
                 updated_at INTEGER NOT NULL,
+                PRIMARY KEY(career_id,organization_id),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
                 FOREIGN KEY(organization_id) REFERENCES organizations(id) ON DELETE CASCADE
             )""",
             """CREATE TABLE IF NOT EXISTS world_ticks(
@@ -44,7 +46,7 @@ internal object Stage7Schema {
                 FOREIGN KEY(organization_id) REFERENCES organizations(id)
             )""",
             """CREATE TABLE IF NOT EXISTS organization_debts(
-                id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, lender_name TEXT NOT NULL,
+                id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, organization_id TEXT NOT NULL, lender_name TEXT NOT NULL,
                 principal_usd INTEGER NOT NULL CHECK(principal_usd>0),
                 outstanding_usd INTEGER NOT NULL CHECK(outstanding_usd>=0 AND outstanding_usd<=principal_usd),
                 accrued_interest_usd INTEGER NOT NULL DEFAULT 0 CHECK(accrued_interest_usd>=0),
@@ -53,6 +55,7 @@ internal object Stage7Schema {
                 starts_at INTEGER NOT NULL, maturity_at INTEGER NOT NULL,
                 status TEXT NOT NULL CHECK(status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','PAID','DEFAULTED')),
                 last_interest_at INTEGER NOT NULL, created_at INTEGER NOT NULL,
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
                 FOREIGN KEY(organization_id) REFERENCES organizations(id),
                 CHECK(maturity_at>=starts_at)
             )""",
@@ -65,7 +68,7 @@ internal object Stage7Schema {
                 CHECK(amount_usd=principal_usd+interest_usd)
             )""",
             """CREATE TABLE IF NOT EXISTS sponsor_deals(
-                id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, sponsor_name TEXT NOT NULL,
+                id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, organization_id TEXT NOT NULL, sponsor_name TEXT NOT NULL,
                 annual_value_usd INTEGER NOT NULL CHECK(annual_value_usd>=0),
                 signing_bonus_usd INTEGER NOT NULL DEFAULT 0 CHECK(signing_bonus_usd>=0),
                 target_type TEXT NOT NULL, target_value INTEGER NOT NULL DEFAULT 0,
@@ -73,6 +76,7 @@ internal object Stage7Schema {
                 starts_at INTEGER NOT NULL, ends_at INTEGER NOT NULL,
                 status TEXT NOT NULL CHECK(status IN ('ACTIVE','COMPLETED','TERMINATED','BREACHED')),
                 source_note TEXT, created_at INTEGER NOT NULL,
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
                 FOREIGN KEY(organization_id) REFERENCES organizations(id),
                 CHECK(ends_at>=starts_at)
             )""",
@@ -87,11 +91,13 @@ internal object Stage7Schema {
                 CHECK(period_end>=period_start), CHECK(net_payment_usd=gross_payment_usd-penalty_usd)
             )""",
             """CREATE TABLE IF NOT EXISTS organization_financial_status(
-                organization_id TEXT PRIMARY KEY, cash_balance_usd INTEGER NOT NULL DEFAULT 0,
+                career_id INTEGER NOT NULL, organization_id TEXT NOT NULL, cash_balance_usd INTEGER NOT NULL DEFAULT 0,
                 insolvency_days INTEGER NOT NULL DEFAULT 0 CHECK(insolvency_days>=0),
                 status TEXT NOT NULL DEFAULT 'ACTIVE'
                     CHECK(status IN ('ACTIVE','WARNING','RESTRUCTURING','BANKRUPT','DISSOLVED')),
                 last_review_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+                PRIMARY KEY(career_id,organization_id),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
                 FOREIGN KEY(organization_id) REFERENCES organizations(id) ON DELETE CASCADE
             )""",
             """CREATE TABLE IF NOT EXISTS world_news(
@@ -195,7 +201,7 @@ internal object Stage7Schema {
                 FOREIGN KEY(parent_revision_id) REFERENCES editor_package_revisions(id)
             )""",
             "CREATE INDEX IF NOT EXISTS idx_world_ticks_career_date ON world_ticks(career_id,tick_date)",
-            "CREATE INDEX IF NOT EXISTS idx_finance_ledger_org_time ON finance_ledger(organization_id,occurred_at)",
+            "CREATE INDEX IF NOT EXISTS idx_finance_ledger_org_time ON finance_ledger(career_id,organization_id,occurred_at)",
             "CREATE INDEX IF NOT EXISTS idx_world_news_career_time ON world_news(career_id,occurred_at)",
             "CREATE INDEX IF NOT EXISTS idx_world_history_entity ON world_history_events(career_id,entity_type,entity_id,occurred_at)",
             "CREATE INDEX IF NOT EXISTS idx_save_snapshots_recent ON save_snapshots(save_id,created_at DESC)"

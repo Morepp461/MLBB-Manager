@@ -54,7 +54,7 @@ fun Stage7ManagementScreen(
             runCatching {
                 withContext(Dispatchers.IO) {
                     val org = store.careerOrganizationId(careerId)
-                    Triple(org, org?.let { store.financeSummary(it) }, store.latestNews(careerId))
+                    Triple(org, org?.let { store.financeSummary(careerId, it) }, store.latestNews(careerId))
                 }
             }.onSuccess {
                 organizationId = it.first

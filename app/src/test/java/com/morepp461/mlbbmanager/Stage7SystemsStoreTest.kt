@@ -37,7 +37,7 @@ class Stage7SystemsStoreTest {
         val store = Stage7SystemsStore(context)
         store.postFinanceTransaction(careerId, orgId, "SPONSOR", "SPONSORSHIP", 250_000, "INCOME", "Sponsor payment")
         store.postFinanceTransaction(careerId, orgId, "OPERATING", "OPERATIONS", 50_000, "EXPENSE", "Operating costs")
-        val summary = store.financeSummary(orgId)
+        val summary = store.financeSummary(careerId, orgId)
         assertEquals(200_000L, summary.balanceUsd)
         assertEquals(250_000L, summary.incomeUsd)
         assertEquals(50_000L, summary.expenseUsd)
@@ -93,7 +93,7 @@ class Stage7SystemsStoreTest {
         assertEquals(99_000L, store.payDebt(careerId, debtId, 6_000, start + 366L * 86_400_000L))
         val dealId = store.addSponsorDeal(careerId, orgId, "Sponsor QA", 120_000, 10_000, "TOP_FOUR", 4, start, start + 365L * 86_400_000L, 2_000)
         assertEquals(8_000L, store.settleSponsorPeriod(careerId, dealId, start, start + 30L * 86_400_000L, false))
-        val summary = store.financeSummary(orgId)
+        val summary = store.financeSummary(careerId, orgId)
         assertTrue(summary.expenseUsd >= 7_000L)
         assertTrue(summary.incomeUsd >= 20_000L)
         store.close()
@@ -113,7 +113,7 @@ class Stage7SystemsStoreTest {
         assertEquals("BREACHED", db.rawQuery("SELECT status FROM sponsor_deals WHERE id=?", arrayOf(first)).use { it.moveToFirst(); it.getString(0) })
         assertEquals("ACTIVE", db.rawQuery("SELECT status FROM sponsor_deals WHERE id=?", arrayOf(renewed)).use { it.moveToFirst(); it.getString(0) })
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE event_type='SPONSOR_TERMINATED' AND career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
-        assertTrue(store.financeSummary(orgId).expenseUsd >= 2_000L)
+        assertTrue(store.financeSummary(careerId, orgId).expenseUsd >= 2_000L)
         store.close()
     }
 
@@ -123,12 +123,12 @@ class Stage7SystemsStoreTest {
         val (careerId, orgId) = createCareer(context)
         val db = GameDatabase(context).writableDatabase
         db.insertOrThrow("organization_financial_status", null, ContentValues().apply {
-            put("organization_id", orgId); put("cash_balance_usd", -100); put("insolvency_days", 89)
+            put("career_id", careerId); put("organization_id", orgId); put("cash_balance_usd", -100); put("insolvency_days", 89)
             put("status", "WARNING"); put("last_review_at", 1_800_000_000_000L); put("updated_at", 1_800_000_000_000L)
         })
         val store = Stage7SystemsStore(context)
         store.advanceWorldTick(careerId, "2026-12-16", 991_337L)
-        assertEquals("BANKRUPT", db.rawQuery("SELECT status FROM organization_financial_status WHERE organization_id=?", arrayOf(orgId)).use { it.moveToFirst(); it.getString(0) })
+        assertEquals("BANKRUPT", db.rawQuery("SELECT status FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { it.moveToFirst(); it.getString(0) })
         assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM teams WHERE organization_id=? AND is_active=1", arrayOf(orgId)).use { it.moveToFirst(); it.getInt(0) })
         assertTrue(db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE event_type='ORGANIZATION_BANKRUPTCY' AND career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) } > 0)
         assertTrue(store.verifyDatabaseIntegrity().isEmpty())

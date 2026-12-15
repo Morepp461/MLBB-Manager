@@ -97,6 +97,16 @@ internal object DatabaseSeed2026 {
             put("notes", "Textual competition names, season labels and dates adapted from MDL Indonesia Season 13, MDL Philippines Season 8 and MLBB Academy League Malaysia Season 6 pages under CC BY-SA 3.0. Competition rules remain metadata-only until Stage 5.")
         }, SQLiteDatabase.CONFLICT_IGNORE)
 
+        val mdlPhSourceId = "source:mdl-ph-s8-2026"
+        db.insertWithOnConflict("data_sources", null, ContentValues().apply {
+            put("source_id", mdlPhSourceId)
+            put("source_name", "Liquipedia Mobile Legends Wiki — MDL Philippines Season 8")
+            put("source_url", "https://liquipedia.net/mobilelegends/MDL/Philippines/Season_8")
+            put("license_id", "CC-BY-SA-3.0")
+            put("retrieved_at", System.currentTimeMillis())
+            put("notes", "Textual MDL Philippines Season 8 participant, roster and staff facts under CC BY-SA 3.0. Competition rules remain metadata-only until Stage 5.")
+        }, SQLiteDatabase.CONFLICT_IGNORE)
+
         val malSourceId = "source:mal-my-s6-2026"
         db.insertWithOnConflict("data_sources", null, ContentValues().apply {
             put("source_id", malSourceId)
@@ -131,11 +141,16 @@ internal object DatabaseSeed2026 {
                 put("country_id", item.countryId)
                 put("tier", "DEVELOPMENT")
                 put("is_active", 1)
-                put("source_id", if (item.id == "mal-my") malSourceId else sourceId)
+                put("source_id", when (item.id) { "mdl-id" -> sourceId; "mdl-ph" -> mdlPhSourceId; else -> malSourceId })
             }, SQLiteDatabase.CONFLICT_IGNORE)
 
             val rulesId = "${item.id}-metadata-v1"
-            val rulesJson = """{"metadata_only":true,"simulation_ready":false,"note":"Verified development league season metadata; official competition format is deferred to Stage 5.","source":"https://liquipedia.net/mobilelegends/MDL_Indonesia"}"""
+            val rulesSourceUrl = when (item.id) {
+                "mdl-id" -> "https://liquipedia.net/mobilelegends/MDL/Indonesia/Season_13"
+                "mdl-ph" -> "https://liquipedia.net/mobilelegends/MDL/Philippines/Season_8"
+                else -> "https://liquipedia.net/mobilelegends/MLBB_Academy_League/Season_6"
+            }
+            val rulesJson = """{"metadata_only":true,"simulation_ready":false,"note":"Verified development league season metadata; official competition format is deferred to Stage 5.","source":"$rulesSourceUrl"}"""
             val hash = MessageDigest.getInstance("SHA-256")
                 .digest(rulesJson.toByteArray(Charsets.UTF_8))
                 .joinToString("") { "%02x".format(it) }

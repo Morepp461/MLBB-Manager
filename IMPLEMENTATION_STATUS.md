@@ -50,3 +50,11 @@ A device runtime smoke test was not executed in hosted CI. The available Linux r
 ## Engineering rule
 
 Do not represent placeholder screens or sample values as live game simulation. Implement domain behavior behind tested Rust services before exposing it in the UI.
+
+
+## Stage 2 implementation additions
+
+- Community package import now covers organization/owner history, team, player/citizenship/attribute, hero/proficiency, staff/attribute, sponsor and competition content records.
+- Imported packages remain inactive until explicit transactional activation; only one active package is permitted.
+- Package version compatibility, provenance, entity identifiers, attribute ranges, foreign keys, row count and package size are validated before commit.
+- Competition rule snapshots and team-slot configuration remain outside community import scope.

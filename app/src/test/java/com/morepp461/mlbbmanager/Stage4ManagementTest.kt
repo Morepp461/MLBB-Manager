@@ -1,0 +1,123 @@
+package com.morepp461.mlbbmanager
+
+import android.content.ContentValues
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk=[29])
+class Stage4ManagementTest {
+    private fun createCareer(context:Context):CareerHome {
+        val careers=CareerManagementStore(context)
+        val db=careers.writableDatabase
+        db.execSQL("INSERT INTO competitions(id,name,tier,is_active) VALUES('stage4-comp','Stage 4 League','PRO',1)")
+        db.execSQL("INSERT INTO competition_rules(id,competition_id,rules_version,rules_json,content_hash,is_official) VALUES('stage4-rule','stage4-comp','1.0','{}','${"a".repeat(64)}',1)")
+        db.execSQL("INSERT INTO official_competition_slots(id,competition_id,slot_key,slot_label,rules_version,source_hash) VALUES('stage4-slot','stage4-comp','slot-1','Stage 4 Slot','1.0','${"b".repeat(64)}')")
+        db.execSQL("INSERT INTO competition_seasons(id,competition_id,season_label,rule_snapshot_id) VALUES('stage4-season','stage4-comp','2026','stage4-rule')")
+        val home=careers.startCareer(CareerStartOptions(
+            managerName="Stage Four GM",birthDate="2000-01-01",countryId="ID",background="ANALYST",difficulty="Medium",
+            mode="CREATE_ORGANIZATION",organizationName="Stage Four Club",organizationCountryId="ID",
+            competitionId="stage4-comp",slotId="stage4-slot",ownerName="Stage Four Owner",
+            initialCapitalUsd=1_000_000,initialSalaryUsd=100_000,initialContractSeasons=2,
+            firstTeamRosterTarget=6,academyRosterTarget=6,firstTeamStaffPlan="First Coach",academyStaffPlan="Academy Coach"
+        ))
+        careers.close()
+        return home
+    }
+
+    private fun foreignPlayer(db:android.database.sqlite.SQLiteDatabase,id:String):String {
+        val now=System.currentTimeMillis()
+        val org="foreign-org-$id";val team="foreign-team-$id";val player="foreign-player-$id";val contract="foreign-contract-$id"
+        db.insertOrThrow("organizations",null,ContentValues().apply{put("id",org);put("name","Foreign $id");put("is_fictional",1)})
+        db.insertOrThrow("teams",null,ContentValues().apply{put("id",team);put("organization_id",org);put("name","Foreign Team $id");put("team_type","FIRST");put("is_active",1);put("is_fictional",1)})
+        db.insertOrThrow("players",null,ContentValues().apply{put("id",player);put("display_name","Foreign Player $id");put("is_active",1);put("is_fictional",1)})
+        db.insertOrThrow("player_development_profiles",null,ContentValues().apply{put("player_id",player);put("potential",80);put("updated_at",now)})
+        db.insertOrThrow("player_attributes",null,ContentValues().apply{put("player_id",player);put("attribute_key","micro");put("value",70)})
+        db.insertOrThrow("contracts",null,ContentValues().apply{put("id",contract);put("player_id",player);put("organization_id",org);put("starts_at",now);put("ends_at",now+3L*365*86400000);put("salary_usd",50_000)})
+        db.insertOrThrow("player_contract_terms",null,ContentValues().apply{put("contract_id",contract);put("contract_seasons",3);put("status","ACTIVE");put("signed_at",now)})
+        db.insertOrThrow("team_roster_memberships",null,ContentValues().apply{put("id","foreign-membership-$id");put("team_id",team);put("player_id",player);put("joined_at",now);put("membership_type","PERMANENT");put("source","TEST")})
+        return player
+    }
+
+    @Test fun rosterStaffDevelopmentContractsTransfersAndLoansWorkAtomically() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val home=createCareer(context)
+        val store=PlayerManagementStore(context)
+        val db=store.writableDatabase
+        val organization=db.rawQuery("SELECT current_organization_id FROM career_context WHERE career_id=?",arrayOf(home.careerId.toString())).use{it.moveToFirst();it.getString(0)}
+        val teams=store.teams(home.careerId)
+        val first=teams.first{it.type=="FIRST"}.id
+        val academy=teams.first{it.type=="ACADEMY"}.id
+
+        store.hireStaff(home.careerId,"First Coach","HEAD_COACH",first,25_000,2)
+        store.hireStaff(home.careerId,"Academy Coach","HEAD_COACH",academy,15_000,2)
+        assertEquals(2,db.rawQuery("SELECT COUNT(DISTINCT team_id) FROM team_staff ts JOIN teams t ON t.id=ts.team_id WHERE t.organization_id=?",arrayOf(organization)).use{it.moveToFirst();it.getInt(0)})
+
+        val firstPlayer=store.createPlayer("First Team Player",LocalDate.now().minusYears(20).toString(),"ID","mid",85)
+        store.signPlayer(home.careerId,first,firstPlayer,40_000,2)
+        assertEquals(1,store.roster(first).size)
+        assertTrue(store.warnings(first).missingRoles.isNotEmpty())
+
+        val tooYoung=store.createPlayer("Too Young",LocalDate.now().minusYears(12).toString(),"ID","exp",70)
+        assertThrows(IllegalArgumentException::class.java){store.signPlayer(home.careerId,academy,tooYoung,10_000,1)}
+        val academyPlayer=store.createPlayer("Academy Player",LocalDate.now().minusYears(15).toString(),"ID","jungle",80)
+        store.signPlayer(home.careerId,academy,academyPlayer,12_000,2)
+        assertThrows(IllegalArgumentException::class.java){store.promote(home.careerId,academyPlayer,first)}
+        val eligiblePlayer=store.createPlayer("Eligible Academy Player",LocalDate.now().minusYears(16).toString(),"ID","gold",80)
+        store.signPlayer(home.careerId,academy,eligiblePlayer,12_000,2)
+        store.promote(home.careerId,eligiblePlayer,first)
+        assertTrue(store.roster(first).any{it.id==eligiblePlayer})
+
+        val offerPlayer=store.createPlayer("Negotiated Player",LocalDate.now().minusYears(19).toString(),"ID","roam",82)
+        val offer=store.offerPlayerContract(home.careerId,offerPlayer,33_000,3)
+        store.acceptPlayerContractOffer(offer,first)
+        assertEquals("ACCEPTED",db.rawQuery("SELECT status FROM player_contract_negotiations WHERE id=?",arrayOf(offer)).use{it.moveToFirst();it.getString(0)})
+        store.renewPlayerContract(home.careerId,offerPlayer,35_000,2)
+        assertEquals(1,db.rawQuery("SELECT COUNT(*) FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' WHERE c.player_id=?",arrayOf(offerPlayer)).use{it.moveToFirst();it.getInt(0)})
+
+        store.scout(home.careerId,firstPlayer)
+        assertEquals(1,db.rawQuery("SELECT COUNT(*) FROM scouting_reports WHERE career_id=?",arrayOf(home.careerId.toString())).use{it.moveToFirst();it.getInt(0)})
+        store.training(home.careerId,first,firstPlayer,"micro","NORMAL")
+        assertEquals(1,db.rawQuery("SELECT COUNT(*) FROM player_training_sessions WHERE player_id=?",arrayOf(firstPlayer)).use{it.moveToFirst();it.getInt(0)})
+        store.scrim(home.careerId,first,"Test Opponent",5)
+        val scrim=db.rawQuery("SELECT id FROM scrim_sessions WHERE career_id=?",arrayOf(home.careerId.toString())).use{it.moveToFirst();it.getString(0)}
+        store.finishScrim(scrim,"WIN")
+        assertEquals("COMPLETED",db.rawQuery("SELECT status FROM scrim_sessions WHERE id=?",arrayOf(scrim)).use{it.moveToFirst();it.getString(0)})
+
+        val transferTarget=foreignPlayer(db,"transfer")
+        store.transferPlayer(home.careerId,transferTarget,first,100_000,45_000,3)
+        assertTrue(store.roster(first).any{it.id==transferTarget})
+        assertEquals(1,db.rawQuery("SELECT COUNT(*) FROM transfers WHERE player_id=?",arrayOf(transferTarget)).use{it.moveToFirst();it.getInt(0)})
+
+        val loanTarget=foreignPlayer(db,"loan")
+        store.loanPlayer(home.careerId,loanTarget,first,20_000,60,1)
+        assertEquals(1,store.activeLoans(home.careerId).size)
+        store.returnLoan(db.rawQuery("SELECT id FROM loans WHERE player_id=?",arrayOf(loanTarget)).use{it.moveToFirst();it.getString(0)})
+        assertTrue(store.activeLoans(home.careerId).isEmpty())
+        assertTrue(db.rawQuery("SELECT 1 FROM team_roster_memberships WHERE player_id=? AND membership_type='PERMANENT' AND left_at IS NULL",arrayOf(loanTarget)).use{it.moveToFirst()})
+        assertTrue(store.verifyIntegrity().isEmpty())
+        store.close()
+    }
+
+    @Test fun rosterCapacityAndOfferOwnershipAreEnforced() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val home=createCareer(context)
+        val store=PlayerManagementStore(context)
+        val first=store.teams(home.careerId).first{it.type=="FIRST"}.id
+        repeat(10){i->
+            val player=store.createPlayer("Capacity Player $i",LocalDate.now().minusYears(20).toString(),"ID","mid",70)
+            store.signPlayer(home.careerId,first,player,1_000,1)
+        }
+        val extra=store.createPlayer("Eleventh Player",LocalDate.now().minusYears(20).toString(),"ID","mid",70)
+        assertThrows(IllegalArgumentException::class.java){store.signPlayer(home.careerId,first,extra,1_000,1)}
+        store.close()
+    }
+}

@@ -48,8 +48,6 @@ private fun ManagerApp(store: CareerManagementStore) {
     var countries by remember { mutableStateOf(emptyList<Pair<String,String>>()) }
     var slots by remember { mutableStateOf(emptyList<CareerSlotOption>()) }
     var offers by remember { mutableStateOf(emptyList<CareerJobOffer>()) }
-    var availablePlayers by remember { mutableStateOf(emptyList<CareerPlayerOption>()) }
-    var availableStaff by remember { mutableStateOf(emptyList<CareerStaffOption>()) }
     var page by remember { mutableStateOf("CAREER") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -94,10 +92,8 @@ private fun ManagerApp(store: CareerManagementStore) {
             if(home==null) {
                 CreateCareerScreen(
                     organizations=organizations, competitions=competitions, countries=countries, slots=slots,
-                    availablePlayers=availablePlayers, availableStaff=availableStaff,
                     onCompetition={id -> scope.launch {
-                        val data=withContext(Dispatchers.IO){ Triple(store.slots(id),store.availablePlayers(),store.availableStaff()) }
-                        slots=data.first; availablePlayers=data.second; availableStaff=data.third
+                        slots=withContext(Dispatchers.IO){store.slots(id)}
                     } },
                     onCreate={options ->
                         busy=true; error=null; notice=null
@@ -151,8 +147,6 @@ private fun CreateCareerScreen(
     competitions: List<CareerCompetitionOption>,
     countries: List<Pair<String,String>>,
     slots: List<CareerSlotOption>,
-    availablePlayers: List<CareerPlayerOption>,
-    availableStaff: List<CareerStaffOption>,
     onCompetition:(String)->Unit,
     onCreate:(CareerStartOptions)->Unit
 ) {
@@ -174,10 +168,10 @@ private fun CreateCareerScreen(
     var slot by remember { mutableStateOf<String?>(null) }
     var target by remember { mutableStateOf("TOP_HALF") }
     var creationStep by remember { mutableStateOf(1) }
-    val firstPlayers=remember { mutableStateListOf<String>() }
-    val academyPlayers=remember { mutableStateListOf<String>() }
-    val firstStaffIds=remember { mutableStateListOf<String>() }
-    val academyStaffIds=remember { mutableStateListOf<String>() }
+    var firstRoster by remember { mutableStateOf(6) }
+    var academyRoster by remember { mutableStateOf(6) }
+    var firstStaffPlan by remember { mutableStateOf("Head coach and analyst to be appointed in Stage 4") }
+    var academyStaffPlan by remember { mutableStateOf("Dedicated academy coach and support staff to be appointed in Stage 4") }
     LaunchedEffect(countries) { if(country.isBlank() && countries.isNotEmpty()) country=countries.first().first }
 
     PanelCard {
@@ -224,7 +218,6 @@ private fun CreateCareerScreen(
                     Text("Competition",color=Muted,fontSize=11.sp)
                     ChoiceRow(competitions.map{it.name to it.id},competition ?: "") {
                         competition=it; slot=null
-                        firstPlayers.clear(); academyPlayers.clear(); firstStaffIds.clear(); academyStaffIds.clear()
                         onCompetition(it)
                     }
                     if(competitions.isEmpty()) Text("Belum ada kompetisi resmi aktif. Slot replacement hanya dapat berasal dari konfigurasi resmi game, bukan data komunitas.",color=Color(0xFFE7B96B),fontSize=12.sp)
@@ -233,69 +226,34 @@ private fun CreateCareerScreen(
                     slots.forEach { item -> SelectableCard(item.label,item.currentOrganization?.let{"Menggantikan: $it"} ?: "Slot kosong",slot==item.id){slot=item.id} }
                     Button(onClick={creationStep=2},enabled=orgName.length>=2 && competition!=null && slot!=null,colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("NEXT: ROSTER & STAFF")}
                 } else {
-                    Text("Tahap 2 dari 2 • Roster dan staf awal",color=White,fontWeight=FontWeight.SemiBold)
-                    Text("Pilih 6–10 free agent untuk setiap tim. Pemain yang sudah terdaftar, terikat kontrak aktif, atau sedang dipinjam tidak tersedia.",color=Muted,fontSize=11.sp)
-                    Text("First team: ${firstPlayers.size}/6–10 • Academy: ${academyPlayers.size}/6–10",color=White,fontWeight=FontWeight.SemiBold)
-                    if(availablePlayers.isEmpty()) Text("Tidak ada free agent aktif yang memenuhi syarat. Tambahkan data free agent melalui database yang diimpor sebelum membuat organisasi.",color=Color(0xFFE7B96B),fontSize=12.sp)
-                    availablePlayers.forEach { player ->
-                        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Text(player.name,color=White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
-                                Text("${player.roleName} • Age ${player.age ?: "Unknown"}",color=Muted,fontSize=10.sp)
-                            }
-                            TextButton(onClick={if(firstPlayers.contains(player.id)) firstPlayers.remove(player.id) else if(!academyPlayers.contains(player.id) && firstPlayers.size<10) firstPlayers.add(player.id)}) {
-                                Text(if(firstPlayers.contains(player.id)) "REMOVE 1ST" else "ADD 1ST",fontSize=9.sp)
-                            }
-                            TextButton(enabled=academyPlayers.contains(player.id) || (player.age in 13..19 && !firstPlayers.contains(player.id) && academyPlayers.size<10),onClick={if(academyPlayers.contains(player.id)) academyPlayers.remove(player.id) else if(!firstPlayers.contains(player.id) && academyPlayers.size<10) academyPlayers.add(player.id)}) {
-                                Text(if(academyPlayers.contains(player.id)) "REMOVE ACAD" else "ADD ACAD",fontSize=9.sp)
-                            }
-                        }
-                    }
-                    val firstRoles=availablePlayers.filter{firstPlayers.contains(it.id)}.map{it.roleName}.distinct().size
-                    val academyRoles=availablePlayers.filter{academyPlayers.contains(it.id)}.map{it.roleName}.distinct().size
-                    if(firstPlayers.isNotEmpty() && firstRoles<5) Text("Peringatan: role coverage tim utama belum mencakup lima role.",color=Color(0xFFE7B96B),fontSize=11.sp)
-                    if(academyPlayers.isNotEmpty() && academyRoles<5) Text("Peringatan: role coverage akademi belum mencakup lima role.",color=Color(0xFFE7B96B),fontSize=11.sp)
+                    Text("Tahap 2 dari 2 • Rencana roster dan staf",color=White,fontWeight=FontWeight.SemiBold)
+                    Text("Tetapkan kapasitas roster awal untuk first team dan academy. Registrasi pemain aktual, kontrak pemain, perekrutan staf, dan atribut dikerjakan pada Tahap 4.",color=Muted,fontSize=11.sp)
+                    Text("First team roster target: \${firstRoster} pemain",color=White,fontWeight=FontWeight.SemiBold)
+                    ChoiceRow((6..10).map { "$it pemain" to it.toString() },firstRoster.toString()){firstRoster=it.toInt()}
+                    Text("Academy roster target: \${academyRoster} pemain",color=White,fontWeight=FontWeight.SemiBold)
+                    ChoiceRow((6..10).map { "$it pemain" to it.toString() },academyRoster.toString()){academyRoster=it.toInt()}
                     HorizontalDivider(color=Raised)
-                    Text("Staf tim utama dan akademi (wajib berbeda)",color=White,fontWeight=FontWeight.SemiBold)
-                    if(availableStaff.isEmpty()) Text("Tidak ada staf free agent yang tersedia. Impor data staf yang belum ditugaskan.",color=Color(0xFFE7B96B),fontSize=12.sp)
-                    availableStaff.forEach { staff ->
-                        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Text(staff.name,color=White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
-                                Text(staff.specialization,color=Muted,fontSize=10.sp)
-                            }
-                            TextButton(onClick={if(firstStaffIds.contains(staff.id)) firstStaffIds.remove(staff.id) else if(!academyStaffIds.contains(staff.id)) firstStaffIds.add(staff.id)}) {
-                                Text(if(firstStaffIds.contains(staff.id)) "REMOVE 1ST" else "ADD 1ST",fontSize=9.sp)
-                            }
-                            TextButton(onClick={if(academyStaffIds.contains(staff.id)) academyStaffIds.remove(staff.id) else if(!firstStaffIds.contains(staff.id)) academyStaffIds.add(staff.id)}) {
-                                Text(if(academyStaffIds.contains(staff.id)) "REMOVE ACAD" else "ADD ACAD",fontSize=9.sp)
-                            }
-                        }
-                    }
-                    Text("Staff selected: ${firstStaffIds.size} first team • ${academyStaffIds.size} academy",color=Muted,fontSize=11.sp)
+                    Text("Staf tim utama dan akademi wajib terpisah",color=White,fontWeight=FontWeight.SemiBold)
+                    OutlinedTextField(firstStaffPlan,{firstStaffPlan=it},label={Text("First-team staff plan")},modifier=Modifier.fillMaxWidth())
+                    OutlinedTextField(academyStaffPlan,{academyStaffPlan=it},label={Text("Academy staff plan")},modifier=Modifier.fillMaxWidth())
                     Text("Owner dan target board",color=White,fontWeight=FontWeight.SemiBold)
                     OutlinedTextField(owner,{owner=it},label={Text("Owner name")},singleLine=true,modifier=Modifier.fillMaxWidth())
                     ChoiceRow(listOf("Survive" to "SURVIVE","Top half" to "TOP_HALF","Playoffs" to "PLAYOFFS","Championship" to "CHAMPIONSHIP","Player development" to "DEVELOPMENT"),target){target=it}
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick={creationStep=1}){Text("BACK")}
                         Button(onClick={
-                            val firstStaffNames=availableStaff.filter{firstStaffIds.contains(it.id)}.joinToString { it.name }
-                            val academyStaffNames=availableStaff.filter{academyStaffIds.contains(it.id)}.joinToString { it.name }
                             onCreate(CareerStartOptions(managerName=manager,birthDate=birthDate.takeIf{it.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))},
                                 countryId=country.takeIf{it.isNotBlank()},background=background,difficulty=difficulty,mode=mode,
                                 organizationName=orgName,competitionId=competition,slotId=slot,ownerName=owner,
                                 boardTargetType=target,boardTargetValue=target.replace('_',' ').lowercase().replaceFirstChar{it.uppercase()},
-                                firstTeamRosterTarget=firstPlayers.size,academyRosterTarget=academyPlayers.size,
-                                firstTeamStaffPlan=firstStaffNames,academyStaffPlan=academyStaffNames,
-                                firstTeamPlayerIds=firstPlayers.toList(),academyPlayerIds=academyPlayers.toList(),
-                                firstTeamStaffIds=firstStaffIds.toList(),academyStaffIds=academyStaffIds.toList(),
+                                firstTeamRosterTarget=firstRoster,academyRosterTarget=academyRoster,
+                                firstTeamStaffPlan=firstStaffPlan,academyStaffPlan=academyStaffPlan,
                                 initialSalaryUsd=initialSalary.toLongOrNull() ?: 0,
                                 initialContractSeasons=contractSeasons.toIntOrNull() ?: 1,
                                 initialSigningBonusUsd=signingBonus.toLongOrNull() ?: 0,
                                 initialPerformanceBonusUsd=performanceBonus.toLongOrNull() ?: 0,
                                 initialDismissalCompensationUsd=dismissalCompensation.toLongOrNull() ?: 0))
-                        },enabled=owner.isNotBlank() && firstPlayers.size in 6..10 && academyPlayers.size in 6..10 &&
-                            firstStaffIds.isNotEmpty() && academyStaffIds.isNotEmpty() && (initialSalary.toLongOrNull() ?: 0)>0,colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("CREATE ORGANIZATION")}
+                        },enabled=owner.isNotBlank() && firstStaffPlan.isNotBlank() && academyStaffPlan.isNotBlank() && (initialSalary.toLongOrNull() ?: 0)>0,colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("CREATE ORGANIZATION")}
                     }
                 }
             }
@@ -347,7 +305,7 @@ private fun CareerOverview(home: CareerHome,onResign:()->Unit) {
     if(home.mode=="CREATE_ORGANIZATION") PanelCard {
         Text("ORGANIZATION CREATION",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
         Text("Tahap identitas, slot, owner, dan target board selesai.",color=White,fontSize=14.sp)
-        Text("Initial roster 6–10 pemain dan staf terpisah untuk first team serta academy sudah terdaftar. Tahap 4 menambahkan kontrak, pengembangan pemain, dan manajemen roster lanjutan.",color=Muted,fontSize=12.sp)
+        Text("Roster capacity plans (6–10 each) and separate staff plans are saved. Stage 4 will register actual players, appoint staff, and manage development.",color=Muted,fontSize=12.sp)
     }
 }
 
@@ -362,7 +320,7 @@ private fun OrganizationOverview(home: CareerHome,onRefresh:()->Unit) {
         Text("Roster plan: first team ${home.firstTeamRosterTarget ?: 6}, academy ${home.academyRosterTarget ?: 6}.",color=Muted,fontSize=11.sp)
         Text("First-team staff plan: ${home.firstTeamStaffPlan ?: "Pending Stage 4"}",color=Muted,fontSize=11.sp)
         Text("Academy staff plan: ${home.academyStaffPlan ?: "Pending Stage 4"}",color=Muted,fontSize=11.sp)
-        Text("Initial roster and staff assignments are registered. Advanced contracts, player development, and roster operations continue in Stage 4.",color=Color(0xFFE7B96B),fontSize=11.sp)
+        Text("Actual player registrations and staff appointments are intentionally deferred to Stage 4.",color=Color(0xFFE7B96B),fontSize=11.sp)
         TextButton(onClick=onRefresh){Text("REFRESH",color=White)}
     }
 }

@@ -7,7 +7,7 @@
     "license_id": "CC-BY-SA-3.0",
     "source_name": "MLBB development league roster snapshot 2026 — MDL Indonesia S13, MDL Philippines S8 and MAL Malaysia S6",
     "source_url": "https://liquipedia.net/mobilelegends/MDL/Indonesia/Season_13",
-    "attribution": "Text-only factual team, player, role and staff roster data adapted from Liquipedia Mobile Legends Wiki season pages: https://liquipedia.net/mobilelegends/MDL/Indonesia/Season_13 ; https://liquipedia.net/mobilelegends/MDL/Philippines/Season_8 ; https://liquipedia.net/mobilelegends/MLBB_Academy_League/Season_6. Liquipedia textual content is available under CC BY-SA 3.0; this derivative package is redistributed under CC BY-SA 3.0. No logos, photos, portraits or game artwork included. Unverified birth dates, attributes, salaries and contract details are omitted. All published main and substitute/DNP entries are retained; entries marked Former or Left are excluded. Staff names and roles are added only when explicitly identified. MAL MY Season 6 source: https://liquipedia.net/mobilelegends/MLBB_Academy_League/Season_6. The package covers 12 main-stage participants, not all 16 teams in the wider tournament/qualifier field.",
+    "attribution": "Text-only factual team, player, role and staff roster data adapted from Liquipedia Mobile Legends Wiki season pages: https://liquipedia.net/mobilelegends/MDL/Indonesia/Season_13 ; https://liquipedia.net/mobilelegends/MDL/Philippines/Season_8 ; https://liquipedia.net/mobilelegends/MLBB_Academy_League/Season_6. Liquipedia textual content is available under CC BY-SA 3.0; this derivative package is redistributed under CC BY-SA 3.0. No logos, photos, portraits or game artwork included. Unverified birth dates, attributes, salaries and contract details are omitted. All published main and substitute/DNP entries are retained; entries marked Former or Left are excluded. Staff names and roles are added only when explicitly identified. MAL MY Season 6 source: https://liquipedia.net/mobilelegends/MLBB_Academy_League/Season_6. The package covers 12 main-stage participants, not all 16 teams in the wider tournament/qualifier field. MDL ID S13 DNP roster entries Tgarzyy, Fatzyy, Yagaqt, MingFei, Vlowne, Okky and Qull were restored from the season participant roster; Qull is also recorded as Ixon TRB Head Coach. MDL PH S8 team-profile cross-checks add Maxx (Team Falcons Academy), DQ (TNC x Voltes PH), Amethyst/Cay/BomBi (Twisted Minds RWE), and Drake (Minerva Esports); Sej is corrected to Analyst.",
     "author": "MLBB Manager data pack maintainers",
     "record_snapshot_date": "2026-12-15",
     "roster_validation_mode": "REFERENCE_SNAPSHOT"
@@ -2815,6 +2815,62 @@
       "primary_role_id": null,
       "is_active": true,
       "is_fictional": false
+    },
+    {
+      "id": "mdl26-id-player-alter-ego-x-tgarzyy",
+      "display_name": "Tgarzyy",
+      "nationality_country_id": "ID",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mdl26-id-player-alter-ego-x-fatzyy",
+      "display_name": "Fatzyy",
+      "nationality_country_id": "ID",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mdl26-id-player-bigetron-academy-yagaqt",
+      "display_name": "Yagaqt",
+      "nationality_country_id": "ID",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mdl26-id-player-bigetron-academy-mingfei",
+      "display_name": "MingFei",
+      "nationality_country_id": "ID",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mdl26-id-player-dewa-united-heka-vlowne",
+      "display_name": "Vlowne",
+      "nationality_country_id": "ID",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mdl26-id-player-dewa-united-heka-okky",
+      "display_name": "Okky",
+      "nationality_country_id": "ID",
+      "primary_role_id": null,
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mdl26-id-player-ixon-trb-qull",
+      "display_name": "Qull",
+      "nationality_country_id": "ID",
+      "primary_role_id": null,
+      "is_active": true,
+      "is_fictional": false
     }
   ],
   "staff": [
@@ -2940,7 +2996,7 @@
     {
       "id": "mdl26-ph-staff-minerva-esports-sej",
       "display_name": "Sej",
-      "specialization": "Head Coach",
+      "specialization": "Analyst",
       "country_id": "PH",
       "is_fictional": false
     },
@@ -3069,6 +3125,55 @@
       "specialization": "Coach",
       "country_id": null,
       "is_fictional": false
+    },
+    {
+      "id": "mdl26-id-staff-ixon-trb-qull",
+      "display_name": "Qull",
+      "specialization": "Head Coach",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "mdl26-ph-staff-team-falcons-academy-maxx",
+      "display_name": "Maxx",
+      "specialization": "Coach",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "mdl26-ph-staff-tnc-x-voltes-ph-dq",
+      "display_name": "DQ",
+      "specialization": "Head Coach",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "mdl26-ph-staff-twisted-minds-rwe-amethyst",
+      "display_name": "Amethyst",
+      "specialization": "Coach",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "mdl26-ph-staff-twisted-minds-rwe-cay",
+      "display_name": "Cay",
+      "specialization": "Manager",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "mdl26-ph-staff-twisted-minds-rwe-bombi",
+      "display_name": "BomBi",
+      "specialization": "Coach",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "mdl26-ph-staff-minerva-esports-drake",
+      "display_name": "Drake",
+      "specialization": "Head Coach",
+      "country_id": null,
+      "is_fictional": false
     }
   ],
   "team_staff": [
@@ -3177,7 +3282,7 @@
     {
       "team_id": "mdl26-ph-team-minerva-esports",
       "staff_id": "mdl26-ph-staff-minerva-esports-sej",
-      "role": "Head Coach",
+      "role": "Analyst",
       "starts_at": 1787616000000
     },
     {
@@ -3287,6 +3392,48 @@
       "staff_id": "dev26-my-staff-hg-x-originz-superminz",
       "role": "Coach",
       "starts_at": 1787529600000
+    },
+    {
+      "team_id": "mdl26-id-team-ixon-trb",
+      "staff_id": "mdl26-id-staff-ixon-trb-qull",
+      "role": "Head Coach",
+      "starts_at": 1771977600000
+    },
+    {
+      "team_id": "mdl26-ph-team-team-falcons-academy",
+      "staff_id": "mdl26-ph-staff-team-falcons-academy-maxx",
+      "role": "Coach",
+      "starts_at": 1773014400000
+    },
+    {
+      "team_id": "mdl26-ph-team-tnc-x-voltes-ph",
+      "staff_id": "mdl26-ph-staff-tnc-x-voltes-ph-dq",
+      "role": "Head Coach",
+      "starts_at": 1772668800000
+    },
+    {
+      "team_id": "mdl26-ph-team-twisted-minds-rwe",
+      "staff_id": "mdl26-ph-staff-twisted-minds-rwe-amethyst",
+      "role": "Coach",
+      "starts_at": 1773100800000
+    },
+    {
+      "team_id": "mdl26-ph-team-twisted-minds-rwe",
+      "staff_id": "mdl26-ph-staff-twisted-minds-rwe-cay",
+      "role": "Manager",
+      "starts_at": 1773100800000
+    },
+    {
+      "team_id": "mdl26-ph-team-twisted-minds-rwe",
+      "staff_id": "mdl26-ph-staff-twisted-minds-rwe-bombi",
+      "role": "Coach",
+      "starts_at": 1789948800000
+    },
+    {
+      "team_id": "mdl26-ph-team-minerva-esports",
+      "staff_id": "mdl26-ph-staff-minerva-esports-drake",
+      "role": "Head Coach",
+      "starts_at": 1787616000000
     }
   ],
   "roster_registrations": [
@@ -5319,6 +5466,55 @@
       "player_id": "dev26-my-player-hg-x-originz-superminz",
       "competition_season_id": "mal-my-s6-2026",
       "registered_at": 1787529600000
+    },
+    {
+      "id": "mdl26-id-reg-alter-ego-x-tgarzyy",
+      "team_id": "mdl26-id-team-alter-ego-x",
+      "player_id": "mdl26-id-player-alter-ego-x-tgarzyy",
+      "competition_season_id": "mdl-id-s13-2026",
+      "registered_at": 1774828800000
+    },
+    {
+      "id": "mdl26-id-reg-alter-ego-x-fatzyy",
+      "team_id": "mdl26-id-team-alter-ego-x",
+      "player_id": "mdl26-id-player-alter-ego-x-fatzyy",
+      "competition_season_id": "mdl-id-s13-2026",
+      "registered_at": 1774828800000
+    },
+    {
+      "id": "mdl26-id-reg-bigetron-academy-yagaqt",
+      "team_id": "mdl26-id-team-bigetron-academy",
+      "player_id": "mdl26-id-player-bigetron-academy-yagaqt",
+      "competition_season_id": "mdl-id-s13-2026",
+      "registered_at": 1774828800000
+    },
+    {
+      "id": "mdl26-id-reg-bigetron-academy-mingfei",
+      "team_id": "mdl26-id-team-bigetron-academy",
+      "player_id": "mdl26-id-player-bigetron-academy-mingfei",
+      "competition_season_id": "mdl-id-s13-2026",
+      "registered_at": 1774828800000
+    },
+    {
+      "id": "mdl26-id-reg-dewa-united-heka-vlowne",
+      "team_id": "mdl26-id-team-dewa-united-heka",
+      "player_id": "mdl26-id-player-dewa-united-heka-vlowne",
+      "competition_season_id": "mdl-id-s13-2026",
+      "registered_at": 1774828800000
+    },
+    {
+      "id": "mdl26-id-reg-dewa-united-heka-okky",
+      "team_id": "mdl26-id-team-dewa-united-heka",
+      "player_id": "mdl26-id-player-dewa-united-heka-okky",
+      "competition_season_id": "mdl-id-s13-2026",
+      "registered_at": 1774828800000
+    },
+    {
+      "id": "mdl26-id-reg-ixon-trb-qull",
+      "team_id": "mdl26-id-team-ixon-trb",
+      "player_id": "mdl26-id-player-ixon-trb-qull",
+      "competition_season_id": "mdl-id-s13-2026",
+      "registered_at": 1774828800000
     }
   ]
 }

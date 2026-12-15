@@ -310,6 +310,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             val manager=queryString(db,"SELECT manager_id FROM career_context WHERE career_id=? AND employment_status IN ('UNEMPLOYED','RESIGNED','DISMISSED')",arrayOf(careerId.toString()))
                 ?: error("Only an unemployed GM can apply for a job.")
             require(exists(db,"SELECT 1 FROM organizations o WHERE o.id=? AND EXISTS(SELECT 1 FROM teams t WHERE t.organization_id=o.id AND t.team_type='FIRST' AND t.is_active=1)",arrayOf(organizationId))) { "Organization is not hiring or unavailable." }
+            require(!exists(db,"SELECT 1 FROM job_applications WHERE manager_id=? AND organization_id=? AND status IN ('PENDING','OFFERED')",arrayOf(manager,organizationId))) { "An active application already exists for this organization." }
             db.insertOrThrow("job_applications",null,ContentValues().apply {
                 put("id",id("application")); put("manager_id",manager); put("organization_id",organizationId)
                 put("applied_at",System.currentTimeMillis()); put("status","PENDING")
@@ -319,7 +320,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
     }
 
     fun issueJobOffer(careerId: Long, applicationId: String, salaryUsd: Long, expiresAt: Long, contractSeasons: Int = 1, signingBonusUsd: Long = 0, performanceBonusUsd: Long = 0, dismissalCompensationUsd: Long = 0): String {
-        require(salaryUsd >= 0 && signingBonusUsd >= 0 && performanceBonusUsd >= 0 && dismissalCompensationUsd >= 0) { "Contract compensation cannot be negative." }
+        require(salaryUsd > 0 && signingBonusUsd >= 0 && performanceBonusUsd >= 0 && dismissalCompensationUsd >= 0) { "Contract compensation cannot be negative." }
         require(contractSeasons in 1..6) { "GM contracts must last 1–6 seasons." }
         require(expiresAt > System.currentTimeMillis()) { "Offer expiry must be in the future." }
         val db=writableDatabase; db.beginTransaction()

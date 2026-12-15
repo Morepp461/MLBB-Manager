@@ -66,6 +66,7 @@ jobs:
           unzip -Z1 "$APK" | grep -q '^lib/armeabi-v7a/libmlbb_core.so$'
           unzip -Z1 "$APK" | grep -q '^lib/x86_64/libmlbb_core.so$'
           nm -D app/src/main/jniLibs/x86_64/libmlbb_core.so | grep 'Java_com_morepp461_mlbbmanager_NativeBridge_simulateMatch'
+          nm -D app/src/main/jniLibs/x86_64/libmlbb_core.so | grep 'Java_com_morepp461_mlbbmanager_NativeBridge_simulateSeries'
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         if: success()

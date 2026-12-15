@@ -44,7 +44,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   require(salary>=0&&(if(NativeBridge.isAvailable) NativeBridge.validateContractSeasons(seasons) else seasons in 1..6)&&(buyout==null||buyout>=0)){"Term perpanjangan kontrak tidak valid."}
   val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis();db.beginTransaction()
   try {
-   val old=db.rawQuery("SELECT id FROM contracts WHERE player_id=? AND organization_id=? AND ends_at>=? ORDER BY starts_at DESC LIMIT 1",arrayOf(player,orgId,now.toString())).use{c->require(c.moveToFirst()){"Kontrak aktif tidak ditemukan."};c.getString(0)}
+   val old=db.rawQuery("""SELECT c.id FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' JOIN team_roster_memberships m ON m.player_id=c.player_id AND m.left_at IS NULL JOIN teams t ON t.id=m.team_id AND t.organization_id=c.organization_id WHERE c.player_id=? AND c.organization_id=? AND c.ends_at>=? LIMIT 1""",arrayOf(player,orgId,now.toString())).use{c->require(c.moveToFirst()){"Pemain tidak memiliki kontrak aktif pada roster organisasi ini."};c.getString(0)}
    db.execSQL("UPDATE player_contract_terms SET status='TERMINATED' WHERE contract_id=?",arrayOf(old))
    val id="contract:"+UUID.randomUUID()
    db.insertOrThrow("contracts",null,ContentValues().apply{put("id",id);put("player_id",player);put("organization_id",orgId);put("starts_at",now);put("ends_at",now+seasons*365L*86400000L);put("salary_usd",salary);if(buyout==null)putNull("buyout_usd")else put("buyout_usd",buyout)})

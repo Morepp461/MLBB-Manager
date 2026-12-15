@@ -27,12 +27,16 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
         val sourceName = manifest.getString("source_name").trim()
         val minimumVersion = manifest.getString("min_game_version").trim()
         val maximumVersion = manifest.optString("max_game_version").trim()
+        val rosterValidationMode = manifest.optString("roster_validation_mode", "CAREER").trim()
 
         require(ID.matches(packageId)) { "Invalid package id" }
         require(SEMVER.matches(version) && SEMVER.matches(minimumVersion)) {
             "Invalid semantic version"
         }
         require(schema == SUPPORTED_SCHEMA) { "Unsupported content schema" }
+        require(rosterValidationMode == "CAREER" || rosterValidationMode == "REFERENCE_SNAPSHOT") {
+            "Invalid roster validation mode"
+        }
         require(compareVersions(minimumVersion, CURRENT_GAME_VERSION) <= 0) {
             "Package requires a newer game version"
         }
@@ -239,7 +243,7 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 "INSERT INTO import_history(package_id,package_version,checksum_sha256,imported_at,result) VALUES(?,?,?,?,?)",
                 arrayOf(packageId, version, checksum, System.currentTimeMillis(), "SUCCESS")
             )
-            validateActiveRosterSizes()
+            validateActiveRosterSizes(rosterValidationMode, packageId)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -247,22 +251,27 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
         return PackageImportResult(packageId, version, counts, checksum)
     }
 
-    private fun validateActiveRosterSizes() {
+    private fun validateActiveRosterSizes(mode: String, packageId: String) {
+        // Career-created teams must contain 6–10 players. Historical/professional reference
+        // snapshots may legitimately publish five-player lineups; this exception is limited
+        // to imported reference packages and does not weaken career roster validation.
+        val minimumSize = if (mode == "REFERENCE_SNAPSHOT") 5 else 6
         db.rawQuery(
             """
-            SELECT team_id, competition_season_id, COUNT(DISTINCT player_id)
-            FROM roster_registrations
-            WHERE released_at IS NULL
-            GROUP BY team_id, competition_season_id
-            HAVING COUNT(DISTINCT player_id) < 6 OR COUNT(DISTINCT player_id) > 10
+            SELECT rr.team_id, rr.competition_season_id, COUNT(DISTINCT rr.player_id)
+            FROM roster_registrations rr
+            INNER JOIN teams t ON t.id=rr.team_id
+            WHERE rr.released_at IS NULL AND t.package_id=?
+            GROUP BY rr.team_id, rr.competition_season_id
+            HAVING COUNT(DISTINCT rr.player_id) < $minimumSize OR COUNT(DISTINCT rr.player_id) > 10
             LIMIT 1
             """.trimIndent(),
-            null
+            arrayOf(packageId)
         ).use { cursor ->
             if (cursor.moveToFirst()) {
                 throw IllegalArgumentException(
                     "Active roster for team ${cursor.getString(0)} in season ${cursor.getString(1)} " +
-                        "must contain 6–10 players; found ${cursor.getInt(2)}"
+                        "must contain ${minimumSize}–10 players for $mode; found ${cursor.getInt(2)}"
                 )
             }
         }

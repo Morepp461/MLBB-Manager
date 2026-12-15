@@ -22,32 +22,53 @@ class GameDatabaseTest {
     fun createsVersionedSchemaAndSeedReferenceRows() {
         val db = GameDatabase(context())
         val sql = db.readableDatabase
-        assertEquals(6, sql.version)
+        assertEquals(7, sql.version)
         assertEquals(23, sql.rawQuery("SELECT COUNT(*) FROM countries", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertEquals(5, sql.rawQuery("SELECT COUNT(*) FROM game_roles", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(23, sql.rawQuery("SELECT COUNT(*) FROM organizations", null).use {
+        assertEquals(67, sql.rawQuery("SELECT COUNT(*) FROM organizations", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(23, sql.rawQuery("SELECT COUNT(*) FROM teams", null).use {
+        assertEquals(67, sql.rawQuery("SELECT COUNT(*) FROM teams", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(64, sql.rawQuery("SELECT COUNT(*) FROM players", null).use {
+        assertEquals(359, sql.rawQuery("SELECT COUNT(*) FROM players", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertEquals(21, sql.rawQuery("SELECT COUNT(*) FROM staff", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(64, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations", null).use {
+        assertEquals(359, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(18, sql.rawQuery("SELECT COUNT(*) FROM competition_seasons", null).use {
+        assertEquals(20, sql.rawQuery("SELECT COUNT(*) FROM competition_seasons", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(10, sql.rawQuery("SELECT COUNT(*) FROM competitions", null).use {
+        assertEquals(12, sql.rawQuery("SELECT COUNT(*) FROM competitions", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(9, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'mplid-s18-team-%'", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(8, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'mpl26-ph-%'", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(8, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'mpl26-my-%'", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(10, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'mpl26-kh-%'", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(10, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'mpl26-sg-%'", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(8, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'mpl26-mena-%'", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM database_packages WHERE package_id='community.mpl-global-2026'", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertEquals(18, sql.rawQuery("SELECT COUNT(*) FROM awards", null).use {
@@ -64,6 +85,7 @@ class GameDatabaseTest {
         })
         assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='career_context'",null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=4",null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1,sql.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=7",null).use { it.moveToFirst(); it.getInt(0) })
         assertTrue(db.verifyIntegrity().isEmpty())
         db.close()
     }
@@ -111,7 +133,7 @@ class GameDatabaseTest {
         assertEquals(1, result.importedCounts["teams"])
         assertEquals(1, result.importedCounts["players"])
         assertEquals(1, result.importedCounts["player_attributes"])
-        assertEquals(2, db.rawQuery("SELECT COUNT(*) FROM import_history", null).use {
+        assertEquals(3, db.rawQuery("SELECT COUNT(*) FROM import_history", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertTrue(helper.verifyIntegrity().isEmpty())
@@ -138,6 +160,23 @@ class GameDatabaseTest {
             "SELECT COUNT(*) FROM organizations WHERE id='org-invalid-roster'",
             null
         ).use { it.moveToFirst(); it.getInt(0) })
+        assertTrue(helper.verifyIntegrity().isEmpty())
+        helper.close()
+    }
+
+    @Test
+    fun referenceSnapshotAllowsFivePlayerProfessionalLineupsWithoutChangingCareerRules() {
+        val helper = GameDatabase(context())
+        val db = helper.writableDatabase
+        val players = (1..5).joinToString(",") { index ->
+            """{"id":"ref-player-$index","display_name":"Reference Player $index"}"""
+        }
+        val registrations = (1..5).joinToString(",") { index ->
+            """{"id":"ref-registration-$index","team_id":"ref-team","player_id":"ref-player-$index","competition_season_id":"mpl-id-s18-2026","registered_at":1789689600000}"""
+        }
+        val json = """{"manifest":{"package_id":"community.reference-five","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"FACTUAL_REFERENCE","source_name":"Verified professional roster snapshot","roster_validation_mode":"REFERENCE_SNAPSHOT"},"organizations":[{"id":"ref-org","name":"Reference Org"}],"teams":[{"id":"ref-team","organization_id":"ref-org","name":"Reference Team","team_type":"FIRST"}],"players":[$players],"roster_registrations":[$registrations]}"""
+        val result = DatabasePackageImporter(db).importJson(json)
+        assertEquals(5, result.importedCounts["roster_registrations"])
         assertTrue(helper.verifyIntegrity().isEmpty())
         helper.close()
     }
@@ -174,7 +213,7 @@ class GameDatabaseTest {
             cursor.getString(0)
         }
         assertEquals("Legacy GM", loaded)
-        assertEquals(6, db.readableDatabase.version)
+        assertEquals(7, db.readableDatabase.version)
         assertTrue(db.verifyIntegrity().isEmpty())
         assertEquals(1, db.readableDatabase.rawQuery(
             "SELECT COUNT(*) FROM database_packages WHERE package_id='community.mpl-id-s18-2026'",

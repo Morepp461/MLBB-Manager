@@ -39,6 +39,18 @@ internal object DatabaseSeed2026 {
             check(result.packageId == PACKAGE_ID) { "Unexpected bundled data package" }
         }
 
+        val globalPackageId = "community.mpl-global-2026"
+        val globalImported = db.rawQuery(
+            "SELECT 1 FROM database_packages WHERE package_id=? LIMIT 1",
+            arrayOf(globalPackageId)
+        ).use { it.moveToFirst() }
+        if (!globalImported) {
+            val json = context.assets.open("database/seed/mpl-global-2026.json")
+                .bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val result = DatabasePackageImporter(db).importJson(json)
+            check(result.packageId == globalPackageId) { "Unexpected global MPL data package" }
+        }
+
         db.execSQL(
             "UPDATE database_packages SET is_active=0 WHERE is_active=1 AND package_id<>?",
             arrayOf(PACKAGE_ID)
@@ -224,6 +236,8 @@ internal object DatabaseSeed2026 {
             CompetitionSeed("mpl-ph", "MPL Philippines", "sea", "PH", "Season 18 (2026)", "2026-08-21", "2026-10-25", listOf("Regular Season", "Playoffs")),
             CompetitionSeed("mpl-my", "MPL Malaysia", "sea", "MY", "Season 18 (2026)", "2026-08-14", "2026-11-01", listOf("Regular Season", "Playoffs")),
             CompetitionSeed("mpl-kh", "MPL Cambodia", "sea", "KH", "Season 11 (2026)", "2026-09-18", "2026-11-15", listOf("Regular Season", "Playoffs")),
+            CompetitionSeed("mpl-sg", "MPL Singapore", "sea", "SG", "Season 12 (2026)", "2026-10-17", "2026-10-25", listOf("Regular Season", "Playoffs")),
+            CompetitionSeed("mpl-mena", "MPL MENA", "mena", null, "Season 10 (2026)", "2026-09-11", "2026-10-23", listOf("Regular Season", "Playoffs")),
             CompetitionSeed("mct-sea", "MLBB Championship Tour Southeast Asia", "sea", "TH", "2026", "2026-12-09", "2026-12-13", listOf("Group Stage", "Last Chance Qualifier", "Knockout Stage")),
             CompetitionSeed("mct-amer", "MLBB Championship Tour Americas", "americas", "BR", "Split 2 (2026)", "2026-09-11", "2026-11-14", listOf("Regional Stage", "Playoffs")),
             CompetitionSeed("mtc-tr", "MTC Türkiye Championship", "europe", "TR", "Season 8 (2026)", "2026-09-12", "2026-11-07", listOf("Regular Season", "Playoffs")),

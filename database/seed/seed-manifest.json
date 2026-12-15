@@ -12,13 +12,13 @@
     "countries": 23,
     "languages": 7,
     "game_roles": 5,
-    "organizations": 23,
-    "teams": 23,
-    "players": 64,
+    "organizations": 67,
+    "teams": 67,
+    "players": 359,
     "staff": 21,
-    "competitions": 10,
-    "competition_seasons": 18,
-    "roster_registrations": 64,
+    "competitions": 12,
+    "competition_seasons": 20,
+    "roster_registrations": 359,
     "historical_awards": 18
   },
   "bundled_packs": [
@@ -47,11 +47,33 @@
         "awards": 18
       },
       "first_seeded_major": "2017"
+    },
+    {
+      "package_id": "community.mpl-global-2026",
+      "version": "1.0.0",
+      "license_id": "CC-BY-SA-3.0",
+      "source": "https://liquipedia.net/mobilelegends/Main_Page",
+      "record_counts": {
+        "organizations": 44,
+        "teams": 44,
+        "players": 295,
+        "staff": 0,
+        "roster_registrations": 295
+      },
+      "snapshot_date": "2026-12-15",
+      "leagues": [
+        "MPL Philippines Season 18",
+        "MPL Malaysia Season 18",
+        "MPL Cambodia Season 11",
+        "MPL Singapore Season 12",
+        "MPL MENA Season 10"
+      ],
+      "note": "Text-only first-team roster snapshot; includes main and listed substitute/DNP roster entries where the season source identifies them. No unverified staff or player attributes are invented."
     }
   ],
   "restrictions": {
     "community_can_change_competition_rules": false,
     "community_can_change_team_slots": false
   },
-  "notes": "Competition rules are metadata-only and non-simulatable until Stage 5 verifies official formats. The bundled roster and MSC history are textual data only; no third-party media is included."
+  "notes": "The bundled factual world-data packs cover all six active MPL regions in 2026 (Indonesia, Philippines, Malaysia, Cambodia, Singapore and MENA). Rule snapshots remain metadata-only and non-simulatable until Stage 5 verifies official formats. Textual roster data only; no third-party media is included."
 }

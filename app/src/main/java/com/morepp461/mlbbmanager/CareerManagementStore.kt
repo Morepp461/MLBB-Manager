@@ -341,7 +341,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             db.execSQL("UPDATE careers SET organization_name='Unemployed' WHERE id=?",arrayOf(careerId))
             db.insertOrThrow("career_events",null,ContentValues().apply {
                 put("id",id("event")); put("career_id",careerId); put("event_type","GM_DISMISSED")
-                put("occurred_at",now); put("payload_json","""{"reason":"$reason"}""")
+                put("occurred_at",now); put("payload_json",org.json.JSONObject().put("reason",reason).toString())
             })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
@@ -363,7 +363,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             db.insertOrThrow("career_events",null,ContentValues().apply {
                 put("id",id("event")); put("career_id",careerId); put("event_type","BOARD_TARGET_CHANGED")
                 put("occurred_at",System.currentTimeMillis())
-                put("payload_json","""{"target_type":"$targetType","target_value":"$targetValue","rationale":"$rationale"}""")
+                put("payload_json",org.json.JSONObject().put("target_type",targetType).put("target_value",targetValue).put("rationale",rationale).toString())
             })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }

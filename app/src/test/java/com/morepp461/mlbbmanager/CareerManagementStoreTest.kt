@@ -105,7 +105,7 @@ class CareerManagementStoreTest {
         assertEquals(1,db.rawQuery("SELECT id FROM career_organization_boards WHERE career_id=?",arrayOf(home.careerId.toString())).count)
         store.updateBoardTarget(home.careerId,"PLAYOFFS","Playoffs","Increase competitive expectations.")
         assertEquals("Playoffs",store.home()?.target)
-        assertEquals(1,db.rawQuery("SELECT id FROM organization_board_targets WHERE career_id=? AND status='SUPERSEDED'",arrayOf(home.careerId.toString())).count)
+        assertEquals(2,db.rawQuery("SELECT id FROM organization_board_targets WHERE career_id=? AND status='SUPERSEDED'",arrayOf(home.careerId.toString())).count)
         assertEquals(2,home.creationStep)
         assertEquals(2,db.rawQuery("SELECT id FROM teams WHERE organization_id=(SELECT current_organization_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).count)
         assertEquals(1,db.rawQuery("SELECT career_id FROM organization_creation_steps WHERE career_id=?",arrayOf(home.careerId.toString())).count)

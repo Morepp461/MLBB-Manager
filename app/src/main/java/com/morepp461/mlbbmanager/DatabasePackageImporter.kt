@@ -285,7 +285,19 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
         val array = root.optJSONArray(table) ?: return 0
         require(array.length() <= MAX_ROWS) { "Too many $table records" }
         for (index in 0 until array.length()) {
-            db.insertOrThrow(table, null, map(array.getJSONObject(index)))
+            val row = array.getJSONObject(index)
+            try {
+                db.insertOrThrow(table, null, map(row))
+            } catch (exception: android.database.sqlite.SQLiteConstraintException) {
+                val identity = row.optString("id").takeIf { it.isNotBlank() }
+                    ?: listOf("team_id", "player_id", "staff_id")
+                        .mapNotNull { key -> row.optString(key).takeIf { it.isNotBlank() }?.let { "$key=$it" } }
+                        .joinToString(",")
+                throw IllegalStateException(
+                    "SQLite constraint importing $table[$index] $identity in package ${row.optString("package_id")}: ${exception.message}; row=$row",
+                    exception
+                )
+            }
         }
         return array.length()
     }

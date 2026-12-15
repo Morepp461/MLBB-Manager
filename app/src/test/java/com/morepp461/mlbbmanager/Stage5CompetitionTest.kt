@@ -42,7 +42,7 @@ class Stage5CompetitionTest {
         assertEquals("COMPLETED",store.fixtures("mpl-id-s18-2026").first().status)
         assertTrue(store.calendar().any{it.eventType=="MATCH"})
         val transferId=store.setTransferWindow("mpl-id-s18-2026",System.currentTimeMillis()+1000,System.currentTimeMillis()+86400000,"""{"allowed_types":["PERMANENT","LOAN"],"source":"official-rules-snapshot"}""")
-        assertEquals(transferId,store.transferWindows("mpl-id-s18-2026").single().id)
+        assertEquals("cal:$transferId",store.transferWindows("mpl-id-s18-2026").single().id)
         assertTrue(store.calendar().any{it.eventType=="TRANSFER_WINDOW"})
         store.close()
     }
@@ -207,11 +207,13 @@ class Stage5CompetitionTest {
         context.deleteDatabase(GameDatabase.DATABASE_NAME)
         val store=CompetitionManagementStore(context)
         val start=System.currentTimeMillis()
-        store.setRegistrationWindow("mpl-id-s18-2026",start,start+1000,start+2000,"""{"allow_dual_registration":true}""")
-        store.setRegistrationWindow("mpl-ph-s18-2026",start,start+1000,start+2000,"""{"allow_dual_registration":true}""")
-        assertTrue(store.isDualRegistrationAllowed("mpl-id-s18-2026","mpl-ph-s18-2026"))
-        store.setRegistrationWindow("mpl-ph-s18-2026",start,start+1000,start+2000,"""{"allow_dual_registration":false}""")
-        assertFalse(store.isDualRegistrationAllowed("mpl-id-s18-2026","mpl-ph-s18-2026"))
+        val idSeason=store.seasons().first{it.competitionId=="mpl-id"}.seasonId
+        val phSeason=store.seasons().first{it.competitionId=="mpl-ph"}.seasonId
+        store.setRegistrationWindow(idSeason,start,start+1000,start+2000,"""{"allow_dual_registration":true}""")
+        store.setRegistrationWindow(phSeason,start,start+1000,start+2000,"""{"allow_dual_registration":true}""")
+        assertTrue(store.isDualRegistrationAllowed(idSeason,phSeason))
+        store.setRegistrationWindow(phSeason,start,start+1000,start+2000,"""{"allow_dual_registration":false}""")
+        assertFalse(store.isDualRegistrationAllowed(idSeason,phSeason))
         store.close()
     }
 
@@ -220,14 +222,15 @@ class Stage5CompetitionTest {
         val context=ApplicationProvider.getApplicationContext<Context>()
         context.deleteDatabase(GameDatabase.DATABASE_NAME)
         val store=CompetitionManagementStore(context)
-        assertEquals(40,store.initializeSeason("mpl-sg-s12-2026"))
-        val table=store.standings("mpl-sg-s12-2026")
+        val season=store.seasons().first{it.competitionId=="mpl-sg"}.seasonId
+        assertEquals(40,store.initializeSeason(season))
+        val table=store.standings(season)
         assertEquals(10,table.size)
         assertEquals(5,table.count{it.groupKey=="A"})
         assertEquals(5,table.count{it.groupKey=="B"})
-        store.fixtures("mpl-sg-s12-2026").forEach{store.recordResult(it.id,2,0)}
-        assertEquals(9,store.buildPlayoffBracket("mpl-sg-s12-2026"))
-        assertEquals(9,store.bracket("mpl-sg-s12-2026").size)
+        store.fixtures(season).forEach{store.recordResult(it.id,2,0)}
+        assertEquals(9,store.buildPlayoffBracket(season))
+        assertEquals(9,store.bracket(season).size)
         store.close()
     }
 

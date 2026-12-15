@@ -112,6 +112,15 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                     busy=false
                                 }
                             },colors=ButtonDefaults.buttonColors(containerColor=Stage5Accent)){Text("GENERATE SCHEDULE")}
+                            if(season.formatKey.startsWith("SWISS")) OutlinedButton(enabled=!busy,onClick={
+                                busy=true
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO){store.generateNextSwissRound(season.seasonId)} }
+                                        .onSuccess { onMessage("Ronde Swiss berikutnya dibuat: $it pertandingan.");refreshAll() }
+                                        .onFailure { onError(it.message ?: "Ronde Swiss belum dapat dibuat.") }
+                                    busy=false
+                                }
+                            }){Text("NEXT SWISS ROUND")}
                             OutlinedButton(enabled=!busy && season.verified,onClick={
                                 busy=true
                                 scope.launch {

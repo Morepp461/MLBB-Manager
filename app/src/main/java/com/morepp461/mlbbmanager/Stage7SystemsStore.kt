@@ -214,13 +214,25 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 val insolvencyDays = if (nextCash < 0) {
                     db.rawQuery("SELECT insolvency_days FROM organization_financial_status WHERE organization_id=?", arrayOf(orgId)).use { if (it.moveToFirst()) it.getInt(0) + 1 else 1 }
                 } else 0
-                val status = when { insolvencyDays >= 90 -> "BANKRUPT"; insolvencyDays >= 30 -> "RESTRUCTURING"; nextCash < 0 -> "WARNING"; else -> "ACTIVE" }
+                val priorStatus = db.rawQuery("SELECT status FROM organization_financial_status WHERE organization_id=?", arrayOf(orgId)).use { if (it.moveToFirst()) it.getString(0) else "ACTIVE" }
+                val status = when {
+                    priorStatus == "DISSOLVED" -> "DISSOLVED"
+                    priorStatus == "BANKRUPT" -> "BANKRUPT"
+                    insolvencyDays >= 90 -> "BANKRUPT"
+                    insolvencyDays >= 30 -> "RESTRUCTURING"
+                    nextCash < 0 -> "WARNING"
+                    else -> "ACTIVE"
+                }
                 db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
                     put("organization_id", orgId); put("cash_balance_usd", nextCash); put("insolvency_days", insolvencyDays)
                     put("status", status); put("last_review_at", System.currentTimeMillis()); put("updated_at", System.currentTimeMillis())
                 }, SQLiteDatabase.CONFLICT_REPLACE)
+                if (status == "BANKRUPT" && priorStatus != "BANKRUPT") {
+                    resolveBankruptcy(db, careerId, orgId, System.currentTimeMillis(), tickId)
+                    events++
+                }
                 if (status == "WARNING" || status == "RESTRUCTURING" || status == "BANKRUPT") {
-                    val title = if (status == "BANKRUPT") "Financial crisis: organization enters bankruptcy review" else "Financial warning: organization under budget pressure"
+                    val title = if (status == "BANKRUPT") "Organization enters bankruptcy proceedings" else "Financial warning: organization under budget pressure"
                     insertNews(db, careerId, orgId, "FINANCE", title, "The organization's operating balance is below zero. Status: $status.", 100, false, tickId)
                     events++
                 } else if ((state and 7L) == 0L) {
@@ -351,6 +363,99 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             db.setTransactionSuccessful()
             return net
         } finally { db.endTransaction() }
+    }
+
+    fun terminateSponsorDeal(careerId: Long, dealId: String, breached: Boolean, at: Long = System.currentTimeMillis()): Long {
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            requireCareer(db, careerId)
+            val deal = db.rawQuery("SELECT organization_id,penalty_usd,starts_at,status FROM sponsor_deals WHERE id=?", arrayOf(dealId)).use {
+                require(it.moveToFirst()) { "Sponsor deal not found" }
+                arrayOf(it.getString(0), it.getLong(1).toString(), it.getLong(2).toString(), it.getString(3))
+            }
+            require(deal[3] == "ACTIVE" && at >= deal[2].toLong()) { "Sponsor deal is not active" }
+            val penalty = if (breached) deal[1].toLong() else 0L
+            db.update("sponsor_deals", ContentValues().apply { put("status", if (breached) "BREACHED" else "TERMINATED") }, "id=? AND status='ACTIVE'", arrayOf(dealId))
+            if (penalty > 0) insertLedger(db, careerId, deal[0], dealId, "SPONSOR_TERMINATION_PENALTY", "SPONSORSHIP", penalty, "EXPENSE", "Sponsor contract breach penalty", at)
+            db.insertOrThrow("world_history_events", null, ContentValues().apply {
+                put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("event_type", "SPONSOR_TERMINATED")
+                put("entity_type", "ORGANIZATION"); put("entity_id", deal[0]); put("occurred_at", at)
+                put("title", if (breached) "Sponsor agreement breached" else "Sponsor agreement terminated")
+                put("payload_json", "{\"dealId\":\"$dealId\",\"penaltyUsd\":$penalty}")
+                put("seed", 0); put("engine_version", engineVersion); put("created_at", at)
+            })
+            insertNews(db, careerId, deal[0], "SPONSOR", if (breached) "Sponsor agreement breached" else "Sponsor agreement ended", "The sponsor agreement is no longer active.", 100, false, dealId)
+            db.setTransactionSuccessful()
+            return penalty
+        } finally { db.endTransaction() }
+    }
+
+    fun renewSponsorDeal(
+        careerId: Long, dealId: String, annualValueUsd: Long, targetType: String, targetValue: Int,
+        startsAt: Long, endsAt: Long, signingBonusUsd: Long = 0, penaltyUsd: Long = 0
+    ): String {
+        require(annualValueUsd >= 0 && signingBonusUsd >= 0 && penaltyUsd >= 0 && targetType.isNotBlank() && endsAt >= startsAt)
+        val db = helper.writableDatabase
+        val renewedId = UUID.randomUUID().toString()
+        db.beginTransaction()
+        try {
+            requireCareer(db, careerId)
+            val old = db.rawQuery("SELECT organization_id,sponsor_name,ends_at,status FROM sponsor_deals WHERE id=?", arrayOf(dealId)).use {
+                require(it.moveToFirst()) { "Sponsor deal not found" }
+                arrayOf(it.getString(0), it.getString(1), it.getLong(2).toString(), it.getString(3))
+            }
+            require(old[3] == "ACTIVE" || old[3] == "COMPLETED") { "Only an active or completed sponsor deal can be renewed" }
+            require(startsAt > old[2].toLong()) { "Renewal must start after the previous agreement ends" }
+            db.update("sponsor_deals", ContentValues().apply { put("status", "COMPLETED") }, "id=? AND status='ACTIVE'", arrayOf(dealId))
+            db.insertOrThrow("sponsor_deals", null, ContentValues().apply {
+                put("id", renewedId); put("organization_id", old[0]); put("sponsor_name", old[1])
+                put("annual_value_usd", annualValueUsd); put("signing_bonus_usd", signingBonusUsd)
+                put("target_type", targetType); put("target_value", targetValue); put("penalty_usd", penaltyUsd)
+                put("starts_at", startsAt); put("ends_at", endsAt); put("status", "ACTIVE")
+                put("source_note", "Renewal of $dealId"); put("created_at", System.currentTimeMillis())
+            })
+            if (signingBonusUsd > 0) insertLedger(db, careerId, old[0], renewedId, "SPONSOR_SIGNING", "SPONSORSHIP", signingBonusUsd, "INCOME", "Sponsor renewal signing bonus", startsAt)
+            insertNews(db, careerId, old[0], "SPONSOR", "Sponsor agreement renewed", "A new sponsor agreement has been signed.", 100, false, renewedId)
+            db.setTransactionSuccessful()
+            return renewedId
+        } finally { db.endTransaction() }
+    }
+
+    fun restructureDebt(careerId: Long, debtId: String, newPaymentUsd: Long, newMaturityAt: Long, at: Long = System.currentTimeMillis()) {
+        require(newPaymentUsd > 0 && newMaturityAt > at)
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            requireCareer(db, careerId)
+            val orgId = db.rawQuery("SELECT organization_id FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED')", arrayOf(debtId)).use {
+                require(it.moveToFirst()) { "Debt cannot be restructured" }; it.getString(0)
+            }
+            db.update("organization_debts", ContentValues().apply {
+                put("payment_usd", newPaymentUsd); put("maturity_at", newMaturityAt); put("status", "RESTRUCTURED")
+            }, "id=?", arrayOf(debtId))
+            insertNews(db, careerId, orgId, "FINANCE", "Debt restructuring approved", "The lender and organization agreed to a revised repayment schedule.", 100, false, debtId)
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
+    private fun resolveBankruptcy(db: SQLiteDatabase, careerId: Long, organizationId: String, at: Long, eventId: String) {
+        val activeTeams = mutableListOf<String>()
+        db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND is_active=1", arrayOf(organizationId)).use { c -> while (c.moveToNext()) activeTeams += c.getString(0) }
+        db.execSQL("UPDATE player_contract_terms SET status='TERMINATED' WHERE contract_id IN (SELECT id FROM contracts WHERE organization_id=?) AND status='ACTIVE'", arrayOf(organizationId))
+        db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE left_at IS NULL AND team_id IN (SELECT id FROM teams WHERE organization_id=?)", arrayOf(at, organizationId))
+        db.execSQL("DELETE FROM team_lineup_members WHERE team_id IN (SELECT id FROM teams WHERE organization_id=?)", arrayOf(organizationId))
+        db.execSQL("UPDATE team_staff SET ends_at=? WHERE ends_at IS NULL AND team_id IN (SELECT id FROM teams WHERE organization_id=?)", arrayOf(at, organizationId))
+        db.execSQL("UPDATE staff_contract_terms SET terminated_at=? WHERE organization_id=? AND terminated_at IS NULL", arrayOf(at, organizationId))
+        db.execSQL("UPDATE teams SET is_active=0 WHERE organization_id=?", arrayOf(organizationId))
+        db.execSQL("UPDATE career_context SET current_organization_id=NULL,employment_status='UNEMPLOYED' WHERE current_organization_id=?", arrayOf(organizationId))
+        db.insertOrThrow("world_history_events", null, ContentValues().apply {
+            put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("event_type", "ORGANIZATION_BANKRUPTCY")
+            put("entity_type", "ORGANIZATION"); put("entity_id", organizationId); put("occurred_at", at)
+            put("title", "Organization enters bankruptcy"); put("payload_json", "{\"teamCount\":${activeTeams.size},\"releasedRoster\":true}")
+            put("seed", 0); put("engine_version", engineVersion); put("created_at", at)
+        })
+        insertNews(db, careerId, organizationId, "FINANCE", "Organization enters bankruptcy proceedings", "Active player and staff contracts were terminated and the professional slot remains vacant pending eligibility-safe replacement.", 100, false, eventId)
     }
 
     fun recordWorldAward(careerId: Long, season: Int, awardKey: String, recipientType: String, recipientId: String, score: Double, rationale: String): String {

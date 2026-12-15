@@ -10,7 +10,7 @@ internal object Stage7Schema {
     fun ensure(db: SQLiteDatabase) {
         val statements = listOf(
             """CREATE TABLE IF NOT EXISTS organization_ai_profiles(
-                organization_id TEXT PRIMARY KEY,
+                career_id INTEGER NOT NULL, organization_id TEXT NOT NULL,
                 transfer_aggressiveness INTEGER NOT NULL DEFAULT 50 CHECK(transfer_aggressiveness BETWEEN 0 AND 100),
                 youth_preference INTEGER NOT NULL DEFAULT 50 CHECK(youth_preference BETWEEN 0 AND 100),
                 superstar_preference INTEGER NOT NULL DEFAULT 50 CHECK(superstar_preference BETWEEN 0 AND 100),

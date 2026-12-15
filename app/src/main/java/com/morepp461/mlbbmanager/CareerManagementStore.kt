@@ -288,7 +288,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 })
 
             }
-            val activePackageVersion=queryString(db,"SELECT version FROM database_packages WHERE is_active=1 ORDER BY created_at DESC LIMIT 1",null) ?: "bundled"
+            val activePackageVersion=queryString(db,"SELECT version FROM database_packages WHERE is_active=1 ORDER BY created_at DESC LIMIT 1", emptyArray()) ?: "bundled"
             val rulesetSnapshot=selectedSlotId?.let { "slot:$it" } ?: "baseline"
             db.insertOrThrow("save_slots",null,ContentValues().apply {
                 put("save_id","career-$careerId"); put("career_id",careerId)

@@ -42,6 +42,7 @@ fun MatchCenterScreen(
 ) {
     val scope= rememberCoroutineScope()
     var fixtures by remember { mutableStateOf(emptyList<MatchFixtureOption>()) }
+    var bracketMatches by remember { mutableStateOf(emptyList<MatchBracketOption>()) }
     var userTeam by remember { mutableStateOf<String?>(null) }
     var philosophy by remember { mutableStateOf("OBJECTIVE_CONTROL") }
     var speedMode by remember { mutableIntStateOf(0) }
@@ -52,10 +53,11 @@ fun MatchCenterScreen(
     fun refresh() {
         scope.launch {
             runCatching { withContext(Dispatchers.IO) {
-                Pair(store.fixtures(),store.userTeam(careerId))
+                Triple(store.fixtures(),store.userTeam(careerId),store.bracketMatches())
             } }.onSuccess {
                 fixtures=it.first
                 userTeam=it.second
+                bracketMatches=it.third
                 if(userTeam!=null) philosophy=withContext(Dispatchers.IO){store.teamPhilosophy(userTeam!!)}
             }.onFailure { onError(it.message ?: "Gagal memuat jadwal pertandingan.") }
         }
@@ -186,6 +188,59 @@ fun MatchCenterScreen(
                                 },
                                 modifier=Modifier.fillMaxWidth()
                             ) { Text("VIEW MATCH HISTORY",fontSize=10.sp,color=MatchGold) }
+                        }
+                    }
+                }
+            }
+        }
+
+        Text("PLAYOFF BRACKET",color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp)
+        if(bracketMatches.isEmpty()) {
+            MatchInfoCard("No playoff matches ready","Playoff matches appear here after a competition bracket has been generated.")
+        } else {
+            bracketMatches.forEach { bracket->
+                Card(colors=CardDefaults.cardColors(containerColor=MatchPanel),shape=RoundedCornerShape(10.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text(bracket.competitionName,color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                            Text(bracket.status,color=MatchMuted,fontSize=9.sp)
+                        }
+                        Text(bracket.roundLabel+" • BO"+bracket.bestOf,color=MatchMuted,fontSize=10.sp)
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text(bracket.homeTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,modifier=Modifier.weight(1f))
+                            Text("VS",color=MatchGold,fontWeight=FontWeight.Black,fontSize=13.sp)
+                            Text(bracket.awayTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,
+                                modifier=Modifier.weight(1f),textAlign=androidx.compose.ui.text.style.TextAlign.End)
+                        }
+                        if(bracket.status=="READY") {
+                            Button(
+                                enabled=!loading && NativeBridge.isAvailable,
+                                onClick={
+                                    loading=true
+                                    scope.launch {
+                                        runCatching { withContext(Dispatchers.IO) {
+                                            store.simulateBracketNode(bracket.id,careerId,System.currentTimeMillis(),speedMode)
+                                        } }.onSuccess {
+                                            summary=it
+                                            onMessage("Playoff match simulated and bracket progression saved.")
+                                            refresh()
+                                        }.onFailure { onError(it.message ?: "Playoff simulation failed.") }
+                                        loading=false
+                                    }
+                                },
+                                colors=ButtonDefaults.buttonColors(containerColor=MatchRed),
+                                modifier=Modifier.fillMaxWidth()
+                            ) { Text("SIMULATE PLAYOFF",fontSize=11.sp,fontWeight=FontWeight.Bold) }
+                        } else if(bracket.status=="COMPLETED") {
+                            OutlinedButton(onClick={
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO){store.loadBracketResult(bracket.id)} }
+                                        .onSuccess { saved->if(saved!=null)summary=saved else onError("No saved match replay for this bracket node.") }
+                                        .onFailure { onError(it.message ?: "Gagal memuat playoff history.") }
+                                }
+                            },modifier=Modifier.fillMaxWidth()) {
+                                Text("VIEW PLAYOFF HISTORY",fontSize=10.sp,color=MatchGold)
+                            }
                         }
                     }
                 }

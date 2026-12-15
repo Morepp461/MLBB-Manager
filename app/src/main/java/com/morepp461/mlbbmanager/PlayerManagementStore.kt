@@ -160,6 +160,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   require(teamOrg(db,team,orgId)){"Tim tidak valid."}
   db.beginTransaction()
   try {
+   require(db.rawQuery("SELECT membership_type FROM team_roster_memberships WHERE team_id=? AND player_id=? AND left_at IS NULL",arrayOf(team,player)).use{c->require(c.moveToFirst()){"Pemain tidak ada di roster."};c.getString(0)}=="PERMANENT"){"Pemain pinjaman harus dikembalikan ke parent club, bukan dilepas."}
    require(db.update("team_roster_memberships",ContentValues().apply{put("left_at",now)},"team_id=? AND player_id=? AND left_at IS NULL",arrayOf(team,player))==1){"Pemain tidak ada di roster."};db.delete("team_lineup_members","team_id=? AND player_id=?",arrayOf(team,player))
    db.execSQL("UPDATE player_contract_terms SET status='TERMINATED' WHERE contract_id IN (SELECT id FROM contracts WHERE player_id=? AND organization_id=? AND ends_at>=?)",arrayOf(player,orgId,now.toString()))
    db.setTransactionSuccessful()
@@ -194,8 +195,9 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis();db.beginTransaction()
   try {
    require(teamOrg(db,team,orgId)&&teamType(db,team)=="FIRST"&&rosterCount(db,team)<10){"First team tidak valid atau roster penuh."}
-   val source=db.rawQuery("""SELECT c.organization_id,m.team_id FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' JOIN team_roster_memberships m ON m.player_id=c.player_id AND m.left_at IS NULL WHERE c.player_id=? AND c.ends_at>=? ORDER BY c.starts_at DESC LIMIT 1""",arrayOf(player,now.toString())).use{c->require(c.moveToFirst()){"Pemain tidak memiliki kontrak aktif."};c.getString(0) to c.getString(1)}
+   val source=db.rawQuery("""SELECT c.organization_id,m.team_id,m.membership_type FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' JOIN team_roster_memberships m ON m.player_id=c.player_id AND m.left_at IS NULL WHERE c.player_id=? AND c.ends_at>=? ORDER BY c.starts_at DESC LIMIT 1""",arrayOf(player,now.toString())).use{c->require(c.moveToFirst()){"Pemain tidak memiliki kontrak aktif."};Triple(c.getString(0),c.getString(1),c.getString(2))}
    require(source.first!=orgId){"Pemain sudah menjadi bagian organisasi ini."}
+   require(source.third=="PERMANENT"&&!db.rawQuery("SELECT 1 FROM loans WHERE player_id=? AND ends_at>=?",arrayOf(player,now.toString())).use{it.moveToFirst()}){"Pemain masih berstatus loan; kembalikan ke parent club sebelum transfer."}
    db.execSQL("UPDATE player_contract_terms SET status='TERMINATED' WHERE contract_id IN (SELECT id FROM contracts WHERE player_id=? AND organization_id=?)",arrayOf(player,source.first))
    db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE team_id=? AND player_id=? AND left_at IS NULL",arrayOf(now,source.second,player));db.delete("team_lineup_members","team_id=? AND player_id=?",arrayOf(source.second,player))
    db.insertOrThrow("transfers",null,ContentValues().apply{put("id","transfer:"+UUID.randomUUID());put("player_id",player);put("from_organization_id",source.first);put("to_organization_id",orgId);put("fee_usd",fee);put("completed_at",now)})

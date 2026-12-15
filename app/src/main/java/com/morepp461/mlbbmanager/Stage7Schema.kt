@@ -1,0 +1,194 @@
+package com.morepp461.mlbbmanager
+
+import android.database.sqlite.SQLiteDatabase
+
+/**
+ * Stage 7 additive world, finance, history, save metadata and editor schema.
+ * Immutable competition rules and official slot tables are intentionally untouched.
+ */
+internal object Stage7Schema {
+    fun ensure(db: SQLiteDatabase) {
+        val statements = listOf(
+            """CREATE TABLE IF NOT EXISTS organization_ai_profiles(
+                organization_id TEXT PRIMARY KEY,
+                transfer_aggressiveness INTEGER NOT NULL DEFAULT 50 CHECK(transfer_aggressiveness BETWEEN 0 AND 100),
+                youth_preference INTEGER NOT NULL DEFAULT 50 CHECK(youth_preference BETWEEN 0 AND 100),
+                superstar_preference INTEGER NOT NULL DEFAULT 50 CHECK(superstar_preference BETWEEN 0 AND 100),
+                financial_conservatism INTEGER NOT NULL DEFAULT 50 CHECK(financial_conservatism BETWEEN 0 AND 100),
+                coach_stability INTEGER NOT NULL DEFAULT 50 CHECK(coach_stability BETWEEN 0 AND 100),
+                academy_investment INTEGER NOT NULL DEFAULT 50 CHECK(academy_investment BETWEEN 0 AND 100),
+                risk_tolerance INTEGER NOT NULL DEFAULT 50 CHECK(risk_tolerance BETWEEN 0 AND 100),
+                domestic_preference INTEGER NOT NULL DEFAULT 50 CHECK(domestic_preference BETWEEN 0 AND 100),
+                board_patience INTEGER NOT NULL DEFAULT 50 CHECK(board_patience BETWEEN 0 AND 100),
+                rng_state INTEGER NOT NULL DEFAULT 1,
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY(organization_id) REFERENCES organizations(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS world_ticks(
+                id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, tick_date TEXT NOT NULL,
+                seed INTEGER NOT NULL, engine_version TEXT NOT NULL, status TEXT NOT NULL
+                    CHECK(status IN ('STARTED','COMPLETED','FAILED')),
+                event_count INTEGER NOT NULL DEFAULT 0 CHECK(event_count>=0),
+                created_at INTEGER NOT NULL, completed_at INTEGER,
+                UNIQUE(career_id,tick_date,seed),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS finance_ledger(
+                id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, organization_id TEXT NOT NULL,
+                transaction_type TEXT NOT NULL, category TEXT NOT NULL,
+                amount_usd INTEGER NOT NULL CHECK(amount_usd>0),
+                direction TEXT NOT NULL CHECK(direction IN ('INCOME','EXPENSE')),
+                occurred_at INTEGER NOT NULL, description TEXT NOT NULL,
+                reference_type TEXT, reference_id TEXT, event_seed INTEGER,
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(organization_id) REFERENCES organizations(id)
+            )""",
+            """CREATE TABLE IF NOT EXISTS organization_debts(
+                id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, lender_name TEXT NOT NULL,
+                principal_usd INTEGER NOT NULL CHECK(principal_usd>0),
+                outstanding_usd INTEGER NOT NULL CHECK(outstanding_usd>=0 AND outstanding_usd<=principal_usd),
+                annual_interest_bps INTEGER NOT NULL CHECK(annual_interest_bps BETWEEN 0 AND 100000),
+                payment_usd INTEGER NOT NULL CHECK(payment_usd>=0),
+                starts_at INTEGER NOT NULL, maturity_at INTEGER NOT NULL,
+                status TEXT NOT NULL CHECK(status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','PAID','DEFAULTED')),
+                last_interest_at INTEGER NOT NULL, created_at INTEGER NOT NULL,
+                FOREIGN KEY(organization_id) REFERENCES organizations(id),
+                CHECK(maturity_at>=starts_at)
+            )""",
+            """CREATE TABLE IF NOT EXISTS debt_payments(
+                id TEXT PRIMARY KEY, debt_id TEXT NOT NULL, amount_usd INTEGER NOT NULL CHECK(amount_usd>0),
+                principal_usd INTEGER NOT NULL CHECK(principal_usd>=0),
+                interest_usd INTEGER NOT NULL CHECK(interest_usd>=0),
+                paid_at INTEGER NOT NULL,
+                FOREIGN KEY(debt_id) REFERENCES organization_debts(id) ON DELETE CASCADE,
+                CHECK(amount_usd=principal_usd+interest_usd)
+            )""",
+            """CREATE TABLE IF NOT EXISTS sponsor_deals(
+                id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, sponsor_name TEXT NOT NULL,
+                annual_value_usd INTEGER NOT NULL CHECK(annual_value_usd>=0),
+                signing_bonus_usd INTEGER NOT NULL DEFAULT 0 CHECK(signing_bonus_usd>=0),
+                target_type TEXT NOT NULL, target_value INTEGER NOT NULL DEFAULT 0,
+                penalty_usd INTEGER NOT NULL DEFAULT 0 CHECK(penalty_usd>=0),
+                starts_at INTEGER NOT NULL, ends_at INTEGER NOT NULL,
+                status TEXT NOT NULL CHECK(status IN ('ACTIVE','COMPLETED','TERMINATED','BREACHED')),
+                source_note TEXT, created_at INTEGER NOT NULL,
+                FOREIGN KEY(organization_id) REFERENCES organizations(id),
+                CHECK(ends_at>=starts_at)
+            )""",
+            """CREATE TABLE IF NOT EXISTS organization_financial_status(
+                organization_id TEXT PRIMARY KEY, cash_balance_usd INTEGER NOT NULL DEFAULT 0,
+                insolvency_days INTEGER NOT NULL DEFAULT 0 CHECK(insolvency_days>=0),
+                status TEXT NOT NULL DEFAULT 'ACTIVE'
+                    CHECK(status IN ('ACTIVE','WARNING','RESTRUCTURING','BANKRUPT','DISSOLVED')),
+                last_review_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+                FOREIGN KEY(organization_id) REFERENCES organizations(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS world_news(
+                id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, organization_id TEXT,
+                category TEXT NOT NULL, headline TEXT NOT NULL, body TEXT NOT NULL,
+                occurred_at INTEGER NOT NULL, confidence INTEGER NOT NULL DEFAULT 100 CHECK(confidence BETWEEN 0 AND 100),
+                is_rumor INTEGER NOT NULL DEFAULT 0 CHECK(is_rumor IN (0,1)),
+                source_event_id TEXT, is_read INTEGER NOT NULL DEFAULT 0 CHECK(is_read IN (0,1)),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(organization_id) REFERENCES organizations(id)
+            )""",
+            """CREATE TABLE IF NOT EXISTS world_rivalries(
+                id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, team_a_id TEXT NOT NULL, team_b_id TEXT NOT NULL,
+                rivalry_type TEXT NOT NULL CHECK(rivalry_type IN ('DYNAMIC','CURATED_PERMANENT')),
+                intensity INTEGER NOT NULL DEFAULT 0 CHECK(intensity BETWEEN 0 AND 100),
+                meetings INTEGER NOT NULL DEFAULT 0 CHECK(meetings>=0),
+                finals INTEGER NOT NULL DEFAULT 0 CHECK(finals>=0),
+                team_a_wins INTEGER NOT NULL DEFAULT 0 CHECK(team_a_wins>=0),
+                team_b_wins INTEGER NOT NULL DEFAULT 0 CHECK(team_b_wins>=0),
+                last_met_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+                UNIQUE(career_id,team_a_id,team_b_id),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(team_a_id) REFERENCES teams(id), FOREIGN KEY(team_b_id) REFERENCES teams(id),
+                CHECK(team_a_id<team_b_id)
+            )""",
+            """CREATE TABLE IF NOT EXISTS world_history_events(
+                id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, event_type TEXT NOT NULL,
+                entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, occurred_at INTEGER NOT NULL,
+                season_number INTEGER, title TEXT NOT NULL, payload_json TEXT NOT NULL,
+                seed INTEGER, engine_version TEXT NOT NULL, created_at INTEGER NOT NULL,
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS world_awards(
+                id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, season_number INTEGER NOT NULL,
+                award_key TEXT NOT NULL, recipient_type TEXT NOT NULL, recipient_id TEXT NOT NULL,
+                score REAL NOT NULL, rationale TEXT NOT NULL, created_at INTEGER NOT NULL,
+                UNIQUE(career_id,season_number,award_key,recipient_type,recipient_id),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS world_hall_of_fame(
+                id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, entity_type TEXT NOT NULL,
+                entity_id TEXT NOT NULL, inducted_at INTEGER NOT NULL, score REAL NOT NULL,
+                criteria_json TEXT NOT NULL, rationale TEXT NOT NULL,
+                UNIQUE(career_id,entity_type,entity_id),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS world_records(
+                id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, record_key TEXT NOT NULL,
+                entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, value REAL NOT NULL,
+                achieved_at INTEGER NOT NULL, season_number INTEGER, evidence_event_id TEXT,
+                UNIQUE(career_id,record_key,entity_type,entity_id,achieved_at),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS player_retirements(
+                player_id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, retired_at INTEGER NOT NULL,
+                age_at_retirement INTEGER NOT NULL CHECK(age_at_retirement>=0),
+                reason TEXT NOT NULL, post_retirement_path TEXT NOT NULL DEFAULT 'RETIRED'
+                    CHECK(post_retirement_path IN ('RETIRED','STAFF','MEDIA')),
+                FOREIGN KEY(player_id) REFERENCES players(id),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS regen_generation_log(
+                id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, generated_at INTEGER NOT NULL,
+                seed INTEGER NOT NULL, local_count INTEGER NOT NULL DEFAULT 0 CHECK(local_count>=0),
+                pro_country_count INTEGER NOT NULL DEFAULT 0 CHECK(pro_country_count>=0),
+                no_pro_country_count INTEGER NOT NULL DEFAULT 0 CHECK(no_pro_country_count>=0),
+                engine_version TEXT NOT NULL,
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS save_slots(
+                save_id TEXT PRIMARY KEY, career_id INTEGER NOT NULL UNIQUE, display_name TEXT NOT NULL,
+                database_package_version TEXT NOT NULL, engine_version TEXT NOT NULL,
+                ruleset_snapshot_version TEXT NOT NULL, current_date TEXT, season_number INTEGER NOT NULL DEFAULT 1,
+                playtime_seconds INTEGER NOT NULL DEFAULT 0 CHECK(playtime_seconds>=0),
+                checksum_sha256 TEXT, last_saved_at INTEGER NOT NULL,
+                autosave_frequency TEXT NOT NULL DEFAULT 'DAILY'
+                    CHECK(autosave_frequency IN ('DAILY','WEEKLY','FORTNIGHTLY','OFF')),
+                archive_status TEXT NOT NULL DEFAULT 'ACTIVE'
+                    CHECK(archive_status IN ('ACTIVE','ARCHIVED','RECOVERY_REQUIRED')),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS save_snapshots(
+                id TEXT PRIMARY KEY, save_id TEXT NOT NULL, snapshot_path TEXT NOT NULL,
+                checksum_sha256 TEXT NOT NULL CHECK(length(checksum_sha256)=64),
+                schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL,
+                is_known_good INTEGER NOT NULL DEFAULT 0 CHECK(is_known_good IN (0,1)),
+                FOREIGN KEY(save_id) REFERENCES save_slots(save_id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS save_event_log(
+                id TEXT PRIMARY KEY, save_id TEXT NOT NULL, event_type TEXT NOT NULL,
+                occurred_at INTEGER NOT NULL, payload_json TEXT NOT NULL,
+                FOREIGN KEY(save_id) REFERENCES save_slots(save_id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS editor_package_revisions(
+                id TEXT PRIMARY KEY, package_id TEXT NOT NULL, revision_number INTEGER NOT NULL,
+                parent_revision_id TEXT, checksum_sha256 TEXT NOT NULL CHECK(length(checksum_sha256)=64),
+                manifest_json TEXT NOT NULL, validation_json TEXT NOT NULL,
+                created_at INTEGER NOT NULL, author TEXT NOT NULL,
+                UNIQUE(package_id,revision_number),
+                FOREIGN KEY(package_id) REFERENCES database_packages(package_id),
+                FOREIGN KEY(parent_revision_id) REFERENCES editor_package_revisions(id)
+            )""",
+            "CREATE INDEX IF NOT EXISTS idx_world_ticks_career_date ON world_ticks(career_id,tick_date)",
+            "CREATE INDEX IF NOT EXISTS idx_finance_ledger_org_time ON finance_ledger(organization_id,occurred_at)",
+            "CREATE INDEX IF NOT EXISTS idx_world_news_career_time ON world_news(career_id,occurred_at)",
+            "CREATE INDEX IF NOT EXISTS idx_world_history_entity ON world_history_events(career_id,entity_type,entity_id,occurred_at)",
+            "CREATE INDEX IF NOT EXISTS idx_save_snapshots_recent ON save_snapshots(save_id,created_at DESC)"
+        )
+        statements.forEach(db::execSQL)
+    }
+}

@@ -107,12 +107,18 @@ class CareerManagementStoreTest {
         val db=store.writableDatabase
         db.execSQL("INSERT INTO organizations(id,name,country_id,is_fictional) VALUES('org:test','Test Org','ID',1)")
         db.execSQL("INSERT INTO teams(id,organization_id,name,team_type,country_id,is_active) VALUES('team:test','org:test','Test Org','FIRST','ID',1)")
+        db.execSQL("INSERT INTO organizations(id,name,country_id,is_fictional) VALUES('org:second','Second Org','ID',1)")
+        db.execSQL("INSERT INTO teams(id,organization_id,name,team_type,country_id,is_active) VALUES('team:second','org:second','Second Org','FIRST','ID',1)")
         val home=store.startCareer(CareerStartOptions("GM Test",null,"ID","BEGINNER","Medium","UNEMPLOYED"))
         store.applyForJob(home.careerId,"org:test")
-        val application=db.rawQuery("SELECT id FROM job_applications LIMIT 1",null).use { it.moveToFirst(); it.getString(0) }
+        store.applyForJob(home.careerId,"org:second")
+        val application=db.rawQuery("SELECT id FROM job_applications WHERE organization_id='org:test'",null).use { it.moveToFirst(); it.getString(0) }
+        val competingApplication=db.rawQuery("SELECT id FROM job_applications WHERE organization_id='org:second'",null).use { it.moveToFirst(); it.getString(0) }
         val offer=store.issueJobOffer(home.careerId,application,120000,System.currentTimeMillis()+86_400_000,2,10000,20000,50000)
-        assertEquals(1,store.pendingJobOffers(home.careerId).size)
+        val competingOffer=store.issueJobOffer(home.careerId,competingApplication,90000,System.currentTimeMillis()+86_400_000,1,0,5000,10000)
+        assertEquals(2,store.pendingJobOffers(home.careerId).size)
         store.acceptJobOffer(home.careerId,offer)
+        assertEquals("DECLINED",db.rawQuery("SELECT status FROM job_offers WHERE id=?",arrayOf(competingOffer)).use { it.moveToFirst(); it.getString(0) })
         val updated=store.home()
         assertEquals("EMPLOYED",updated?.employmentStatus)
         assertEquals("Test Org",updated?.organizationName)

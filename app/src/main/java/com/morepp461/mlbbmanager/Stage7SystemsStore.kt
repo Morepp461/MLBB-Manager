@@ -373,21 +373,27 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         }
         var paidInstallments = 0
         debtIds.forEach { debtId ->
-            accrueDebtInterest(careerId, debtId, through)
-            val debt = db.rawQuery("SELECT starts_at,maturity_at,payment_usd,outstanding_usd,accrued_interest_usd,(SELECT COALESCE(MAX(paid_at),0) FROM debt_payments WHERE debt_id=organization_debts.id) FROM organization_debts WHERE id=?", arrayOf(debtId)).use {
+            val terms = db.rawQuery("SELECT starts_at,maturity_at,payment_usd,last_interest_at FROM organization_debts WHERE id=?", arrayOf(debtId)).use {
                 require(it.moveToFirst())
-                longArrayOf(it.getLong(0),it.getLong(1),it.getLong(2),it.getLong(3),it.getLong(4),it.getLong(5))
+                longArrayOf(it.getLong(0),it.getLong(1),it.getLong(2),it.getLong(3))
             }
-            val startDate = java.time.Instant.ofEpochMilli(debt[0]).atZone(java.time.ZoneOffset.UTC).toLocalDate()
+            require(through >= terms[0]) { "Repayment date precedes loan start" }
+            val startDate = java.time.Instant.ofEpochMilli(terms[0]).atZone(java.time.ZoneOffset.UTC).toLocalDate()
             var month = 1L
-            while (true) {
+            while (terms[2] > 0) {
                 val dueAt = startDate.plusMonths(month).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
-                if (dueAt > through || dueAt > debt[1]) break
-                if (dueAt > debt[5] && debt[2] > 0 && debt[3] + debt[4] > 0) {
+                if (dueAt > through || dueAt > terms[1]) break
+                val live = db.rawQuery("SELECT outstanding_usd,accrued_interest_usd,(SELECT COALESCE(MAX(paid_at),0) FROM debt_payments WHERE debt_id=organization_debts.id) FROM organization_debts WHERE id=?", arrayOf(debtId)).use {
+                    if (!it.moveToFirst()) longArrayOf(0,0,0) else longArrayOf(it.getLong(0),it.getLong(1),it.getLong(2))
+                }
+                if (live[0] + live[1] <= 0) break
+                if (dueAt > live[2]) {
+                    accrueDebtInterest(careerId, debtId, dueAt)
+                    val balance = db.rawQuery("SELECT outstanding_usd+accrued_interest_usd FROM organization_debts WHERE id=?", arrayOf(debtId)).use { it.moveToFirst(); it.getLong(0) }
+                    val amountDue = minOf(terms[2], balance)
                     val cash = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE organization_id=?", arrayOf(organizationId)).use { if (it.moveToFirst()) it.getLong(0) else 0L }
-                    if (cash >= debt[2]) {
-                        val amount = minOf(debt[2], debt[3] + debt[4])
-                        payDebt(careerId, debtId, amount, dueAt)
+                    if (cash >= amountDue && amountDue > 0) {
+                        payDebt(careerId, debtId, amountDue, dueAt)
                         paidInstallments++
                     } else {
                         db.update("organization_debts", ContentValues().apply { put("status", "DELINQUENT") }, "id=?", arrayOf(debtId))
@@ -396,8 +402,10 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 }
                 month++
             }
+            val lastInterestAt = db.rawQuery("SELECT last_interest_at FROM organization_debts WHERE id=?", arrayOf(debtId)).use { if (it.moveToFirst()) it.getLong(0) else through }
+            if (through >= lastInterestAt) accrueDebtInterest(careerId, debtId, through)
             val remaining = db.rawQuery("SELECT outstanding_usd+accrued_interest_usd FROM organization_debts WHERE id=?", arrayOf(debtId)).use { if (it.moveToFirst()) it.getLong(0) else 0L }
-            if (through > debt[1] && remaining > 0) {
+            if (through > terms[1] && remaining > 0) {
                 db.update("organization_debts", ContentValues().apply { put("status", "DEFAULTED") }, "id=?", arrayOf(debtId))
                 insertNews(db, careerId, organizationId, "FINANCE", "Loan entered default", "A loan passed its maturity date with an outstanding balance.", 100, false, debtId)
             }

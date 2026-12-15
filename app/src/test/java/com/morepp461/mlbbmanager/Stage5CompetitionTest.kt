@@ -17,7 +17,7 @@ class Stage5CompetitionTest {
         context.deleteDatabase(GameDatabase.DATABASE_NAME)
         val store=CompetitionManagementStore(context)
         val db=store.writableDatabase
-        assertEquals(12,db.version)
+        assertEquals(13,db.version)
         assertTrue(store.seasons().any{it.seasonId=="mpl-id-s18-2026" && it.verified})
         val careerId=db.insertOrThrow("careers",null,ContentValues().apply {
             put("manager_name","Slot QA");put("organization_name","Slot QA Career")

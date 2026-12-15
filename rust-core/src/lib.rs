@@ -1,4 +1,6 @@
-use jni::objects::{JClass};
+pub mod domain;
+
+use jni::objects::JClass;
 use jni::sys::{jint, jlong};
 use jni::JNIEnv;
 

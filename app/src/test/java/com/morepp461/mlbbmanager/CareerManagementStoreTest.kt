@@ -51,7 +51,7 @@ class CareerManagementStoreTest {
         db.execSQL("INSERT INTO competition_seasons(id,competition_id,season_label,rule_snapshot_id) VALUES('season:test','comp:test','2026','rule:test')")
         (1..12).forEach { number ->
             val playerId=if(number<=6) "player:first:$number" else "player:academy:$number"
-            db.execSQL("INSERT INTO players(id,display_name,primary_role_id,is_active,is_fictional) VALUES(?,?,'mid',1,1)",arrayOf(playerId,"Player $number"))
+            db.execSQL("INSERT INTO players(id,display_name,birth_date,primary_role_id,is_active,is_fictional) VALUES(?,?,'2010-01-01','mid',1,1)",arrayOf(playerId,"Player $number"))
         }
         db.execSQL("INSERT INTO staff(id,display_name,specialization,is_fictional) VALUES('staff:first','First Coach','Coach',1)")
         db.execSQL("INSERT INTO staff(id,display_name,specialization,is_fictional) VALUES('staff:academy','Academy Coach','Coach',1)")
@@ -94,7 +94,7 @@ class CareerManagementStoreTest {
         val firstPlayers=(1..6).map { "player:first:$it" }
         val academyPlayers=(7..12).map { "player:academy:$it" }
         (firstPlayers+academyPlayers).forEachIndexed { index,playerId ->
-            db.execSQL("INSERT INTO players(id,display_name,primary_role_id,is_active,is_fictional) VALUES(?,?,'mid',1,1)",arrayOf(playerId,"Player $index"))
+            db.execSQL("INSERT INTO players(id,display_name,birth_date,primary_role_id,is_active,is_fictional) VALUES(?,?,'2010-01-01','mid',1,1)",arrayOf(playerId,"Player $index"))
         }
         db.execSQL("INSERT INTO staff(id,display_name,specialization,is_fictional) VALUES('staff:first','First Coach','Coach',1)")
         db.execSQL("INSERT INTO staff(id,display_name,specialization,is_fictional) VALUES('staff:academy','Academy Coach','Coach',1)")

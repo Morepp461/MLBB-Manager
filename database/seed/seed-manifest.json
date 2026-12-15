@@ -15,7 +15,7 @@
     "organizations": 90,
     "teams": 107,
     "players": 627,
-    "staff": 142,
+    "staff": 149,
     "competitions": 15,
     "competition_seasons": 23,
     "roster_registrations": 627,
@@ -97,12 +97,12 @@
       "license_id": "FACTUAL_REFERENCE",
       "source": "https://liquipedia.net/mobilelegends/Main_Page",
       "record_counts": {
-        "staff": 87,
-        "team_staff": 87,
-        "teams_covered": 41
+        "staff": 94,
+        "team_staff": 94,
+        "teams_covered": 43
       },
       "snapshot_date": "2026-12-15",
-      "note": "Named staff and team-role facts for 41 of 44 supplemental MPL teams. Three teams have no verifiable named staff in the consulted sources. This factual-reference package does not claim an open redistribution license; legal review is required before third-party redistribution."
+      "note": "Named staff and team-role facts for 43 of 44 supplemental MPL teams. EverGarden has no named staff in the consulted season roster source. This factual-reference package does not claim an open redistribution license; legal review is required before third-party redistribution."
     }
   ],
   "restrictions": {

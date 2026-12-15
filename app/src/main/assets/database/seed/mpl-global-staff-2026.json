@@ -7,7 +7,7 @@
     "license_id": "FACTUAL_REFERENCE",
     "source_name": "MPL 2026 staff identity and role facts across six regions",
     "source_url": "https://liquipedia.net/mobilelegends/Main_Page",
-    "attribution": "Factual staff names and team roles cross-referenced from the 2026 season roster sources: MPL PH S18 (Dot Esports, Skoar and Wikipedia roster table), MPL MY S18 (Liquipedia), MPL KH S11 (Liquipedia and MPL Cambodia official site), MPL SG S12 (Liquipedia), and MPL MENA S10 (Liquipedia and Esportsverse). Only names and role facts are included; no source prose, images, logos, portraits or artwork are copied. FACTUAL_REFERENCE is a provenance declaration, not a claim that every source grants an open redistribution license; legal review is required before third-party redistribution.",
+    "attribution": "Factual staff names and team roles cross-referenced from the 2026 season roster sources: MPL PH S18 (Dot Esports, Skoar and Wikipedia roster table), MPL MY S18 (Liquipedia), MPL KH S11 (Liquipedia and MPL Cambodia official site), MPL SG S12 (Liquipedia), and MPL MENA S10 (Liquipedia and Esportsverse). Only names and role facts are included; no source prose, images, logos, portraits or artwork are copied. FACTUAL_REFERENCE is a provenance declaration, not a claim that every source grants an open redistribution license; legal review is required before third-party redistribution. Singapore Season 12 team staff were corrected against the season's participant roster table; MENA XProjekt staff were cross-checked against the XProjekt organization timeline.",
     "author": "MLBB Manager data pack maintainers",
     "record_snapshot_date": "2026-12-15",
     "roster_validation_mode": "REFERENCE_SNAPSHOT"
@@ -490,20 +490,6 @@
       "is_fictional": false
     },
     {
-      "id": "mpl26-staff-evil-niszenav",
-      "display_name": "Niszenav",
-      "specialization": "Coach",
-      "country_id": null,
-      "is_fictional": false
-    },
-    {
-      "id": "mpl26-staff-evil-shazzy",
-      "display_name": "Shazzy",
-      "specialization": "Assistant Coach",
-      "country_id": null,
-      "is_fictional": false
-    },
-    {
       "id": "mpl26-staff-sindicate-esports-senshi",
       "display_name": "SenShi",
       "specialization": "Coach",
@@ -619,6 +605,48 @@
       "id": "mpl26-staff-axe-okami-dart",
       "display_name": "Dart",
       "specialization": "Coach",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-staff-evil-behave",
+      "display_name": "Behave",
+      "specialization": "Coach",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-staff-evil-fmm",
+      "display_name": "FMM",
+      "specialization": "Analyst",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-staff-lefaucheux-esports-niszenav",
+      "display_name": "Niszenav",
+      "specialization": "Coach",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-staff-lefaucheux-esports-shazzy",
+      "display_name": "Shazzy",
+      "specialization": "Assistant Coach",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-staff-xprojekt-kage",
+      "display_name": "KAGE",
+      "specialization": "Coach",
+      "country_id": null,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-staff-xprojekt-goodnight",
+      "display_name": "Goodnight",
+      "specialization": "Assistant Coach",
       "country_id": null,
       "is_fictional": false
     }
@@ -1033,18 +1061,6 @@
       "starts_at": 1792195200000
     },
     {
-      "team_id": "mpl26-sg-team-evil",
-      "staff_id": "mpl26-staff-evil-niszenav",
-      "role": "Coach",
-      "starts_at": 1792195200000
-    },
-    {
-      "team_id": "mpl26-sg-team-evil",
-      "staff_id": "mpl26-staff-evil-shazzy",
-      "role": "Assistant Coach",
-      "starts_at": 1792195200000
-    },
-    {
       "team_id": "mpl26-sg-team-sindicate-esports",
       "staff_id": "mpl26-staff-sindicate-esports-senshi",
       "role": "Coach",
@@ -1144,6 +1160,42 @@
       "team_id": "mpl26-mena-team-axe-okami",
       "staff_id": "mpl26-staff-axe-okami-dart",
       "role": "Coach",
+      "starts_at": 1789084800000
+    },
+    {
+      "team_id": "mpl26-sg-team-evil",
+      "staff_id": "mpl26-staff-evil-behave",
+      "role": "Coach",
+      "starts_at": 1792195200000
+    },
+    {
+      "team_id": "mpl26-sg-team-evil",
+      "staff_id": "mpl26-staff-evil-fmm",
+      "role": "Analyst",
+      "starts_at": 1792195200000
+    },
+    {
+      "team_id": "mpl26-sg-team-lefaucheux-esports",
+      "staff_id": "mpl26-staff-lefaucheux-esports-niszenav",
+      "role": "Coach",
+      "starts_at": 1792195200000
+    },
+    {
+      "team_id": "mpl26-sg-team-lefaucheux-esports",
+      "staff_id": "mpl26-staff-lefaucheux-esports-shazzy",
+      "role": "Assistant Coach",
+      "starts_at": 1792195200000
+    },
+    {
+      "team_id": "mpl26-mena-team-xprojekt",
+      "staff_id": "mpl26-staff-xprojekt-kage",
+      "role": "Coach",
+      "starts_at": 1789084800000
+    },
+    {
+      "team_id": "mpl26-mena-team-xprojekt",
+      "staff_id": "mpl26-staff-xprojekt-goodnight",
+      "role": "Assistant Coach",
       "starts_at": 1789084800000
     }
   ]

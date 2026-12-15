@@ -60,6 +60,18 @@ class Stage5CompetitionTest {
         store.registerNationalTeam(event,"ID",1)
         store.registerNationalTeam(event,"PH",2)
         assertEquals(1,store.generateNationalEventSchedule(event))
+        val knockout=store.createNationalEvent("National Knockout","REGIONAL","SINGLE_ELIMINATION",3,3000,5000)
+        listOf("ID","PH","MY","SG").forEachIndexed { index,id -> store.registerNationalTeam(knockout,id,index+1) }
+        assertEquals(3,store.generateNationalEventSchedule(knockout))
+        val semis=store.nationalEventBracket(knockout).filter{it.status=="READY"}
+        assertEquals(2,semis.size)
+        semis.forEach { store.recordNationalBracketResult(it.id,2,0) }
+        val final=store.nationalEventBracket(knockout).single{it.round=="Grand Final"}
+        assertEquals("READY",final.status)
+        store.recordNationalBracketResult(final.id,2,1)
+        val offer=store.offerNationalTeamJob(careerId,"ID",120000,2,System.currentTimeMillis()+86400000)
+        store.acceptNationalTeamJob(careerId,offer)
+        assertEquals(1,db.rawQuery("SELECT COUNT(*) FROM national_team_appointments WHERE career_id=? AND status='ACTIVE'",arrayOf(careerId.toString())).use{it.count})
         store.close()
     }
 

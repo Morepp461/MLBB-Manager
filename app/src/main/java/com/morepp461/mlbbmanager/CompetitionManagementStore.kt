@@ -226,6 +226,15 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             },SQLiteDatabase.CONFLICT_REPLACE)
             db.execSQL("UPDATE fixtures SET status='COMPLETED' WHERE id=?",arrayOf(fixtureId))
             db.execSQL("UPDATE calendar_events SET status='COMPLETED' WHERE fixture_id=?",arrayOf(fixtureId))
+            val format=q(db,"SELECT p.format_key FROM competition_format_profiles p JOIN competition_seasons s ON s.competition_id=p.competition_id WHERE s.id=?",arrayOf(data[4]))
+            if(format?.startsWith("SWISS")==true) {
+                listOf(data[0],data[1]).forEach { teamId ->
+                    val wins=q(db,"SELECT COUNT(*) FROM fixtures f JOIN stages st ON st.id=f.stage_id JOIN fixture_results r ON r.fixture_id=f.id WHERE st.season_id=? AND r.winner_team_id=?",arrayOf(data[4],teamId))?.toIntOrNull() ?: 0
+                    val losses=q(db,"SELECT COUNT(*) FROM fixtures f JOIN stages st ON st.id=f.stage_id JOIN fixture_results r ON r.fixture_id=f.id WHERE st.season_id=? AND r.winner_team_id IS NOT NULL AND ((f.home_team_id=? AND r.winner_team_id<>?) OR (f.away_team_id=? AND r.winner_team_id<>?))",arrayOf(data[4],teamId,teamId,teamId,teamId))?.toIntOrNull() ?: 0
+                    if(wins>=3) db.execSQL("UPDATE competition_entries SET entry_status='QUALIFIED' WHERE season_id=? AND team_id=?",arrayOf(data[4],teamId))
+                    else if(losses>=3) db.execSQL("UPDATE competition_entries SET entry_status='ELIMINATED' WHERE season_id=? AND team_id=?",arrayOf(data[4],teamId))
+                }
+            }
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
     }
@@ -269,12 +278,15 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         }
         require(profile[2]=="1" && profile[0].toInt()>=4) { "Format playoff belum diverifikasi atau tidak memiliki slot playoff." }
         val stageId=q(db,"SELECT id FROM stages WHERE season_id=? ORDER BY stage_order DESC LIMIT 1",arrayOf(seasonId)) ?: error("Stage playoff tidak ditemukan.")
-        val qualifiers=standings(seasonId).take(profile[0].toInt())
-        require(qualifiers.size==profile[0].toInt() && qualifiers.all{it.played>0}) { "Regular season harus selesai sebelum bracket dibuat." }
+        val standings=standings(seasonId)
+        val swiss=q(db,"SELECT p.format_key FROM competition_format_profiles p JOIN competition_seasons s ON s.competition_id=p.competition_id WHERE s.id=?",arrayOf(seasonId))?.startsWith("SWISS")==true
+        val qualifiers=if(swiss) {
+            val qualified=mutableSetOf<String>()
+            db.rawQuery("SELECT team_id FROM competition_entries WHERE season_id=? AND entry_status='QUALIFIED'",arrayOf(seasonId)).use { c -> while(c.moveToNext())qualified+=c.getString(0) }
+            standings.filter{it.teamId in qualified}.take(profile[0].toInt())
+        } else standings.take(profile[0].toInt())
+        require(qualifiers.size==profile[0].toInt() && qualifiers.all{it.played>0}) { "Regular season harus selesai dan seluruh slot playoff harus terisi." }
         require(q(db,"SELECT COUNT(*) FROM competition_bracket_nodes WHERE season_id=?",arrayOf(seasonId))?.toIntOrNull()==0) { "Bracket season ini sudah dibuat." }
-        require(qualifiers.size==6 && profile[1] in setOf("HYBRID_DOUBLE_ELIMINATION","DOUBLE_ELIMINATION")) {
-            "Format bracket yang tersedia untuk snapshot ini memerlukan enam peserta."
-        }
         fun addNode(key:String,round:Int,order:Int,label:String,home:String?=null,away:String?=null,
                     homeSource:String?=null,homeOutcome:String?=null,awaySource:String?=null,awayOutcome:String?=null,bo:Int=5) {
             val id="br:$seasonId:$key:$order"
@@ -291,6 +303,19 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         }
         db.beginTransaction()
         try {
+            if(profile[1]=="SINGLE_ELIMINATION" && qualifiers.size==8) {
+                val qf=listOf(qualifiers[0].teamId to qualifiers[7].teamId,qualifiers[3].teamId to qualifiers[4].teamId,
+                    qualifiers[2].teamId to qualifiers[5].teamId,qualifiers[1].teamId to qualifiers[6].teamId)
+                qf.forEachIndexed { i,p -> addNode("QF",1,i+1,"Quarterfinal",p.first,p.second,bo=5) }
+                addNode("SF",2,1,"Semifinal",homeSource="br:$seasonId:QF:1",homeOutcome="WINNER",awaySource="br:$seasonId:QF:2",awayOutcome="WINNER",bo=5)
+                addNode("SF",2,2,"Semifinal",homeSource="br:$seasonId:QF:3",homeOutcome="WINNER",awaySource="br:$seasonId:QF:4",awayOutcome="WINNER",bo=5)
+                addNode("GF",3,1,"Grand Final",homeSource="br:$seasonId:SF:1",homeOutcome="WINNER",awaySource="br:$seasonId:SF:2",awayOutcome="WINNER",bo=7)
+                db.setTransactionSuccessful()
+                return 7
+            }
+            require(qualifiers.size==6 && profile[1] in setOf("HYBRID_DOUBLE_ELIMINATION","DOUBLE_ELIMINATION")) {
+                "Format bracket belum didukung untuk jumlah peserta atau tipe bracket ini."
+            }
             addNode("R1",1,1,"Play-in Round",qualifiers[2].teamId,qualifiers[5].teamId,bo=5)
             addNode("R1",1,2,"Play-in Round",qualifiers[3].teamId,qualifiers[4].teamId,bo=5)
             addNode("U2",2,1,"Upper Semifinal",home=qualifiers[0].teamId,awaySource="br:$seasonId:R1:2",awayOutcome="WINNER",bo=5)

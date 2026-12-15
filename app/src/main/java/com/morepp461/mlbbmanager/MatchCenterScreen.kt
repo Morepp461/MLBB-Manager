@@ -1,0 +1,272 @@
+package com.morepp461.mlbbmanager
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private val MatchBg=Color(0xFF171922)
+private val MatchPanel=Color(0xFF222631)
+private val MatchMuted=Color(0xFF9CA3B1)
+private val MatchRed=Color(0xFFE34B4B)
+private val MatchGold=Color(0xFFE2B45B)
+
+@Composable
+fun MatchCenterScreen(
+    careerId:Long,
+    store:MatchEngineStore,
+    onMessage:(String)->Unit,
+    onError:(String)->Unit
+) {
+    val scope= rememberCoroutineScope()
+    var fixtures by remember { mutableStateOf(emptyList<MatchFixtureOption>()) }
+    var userTeam by remember { mutableStateOf<String?>(null) }
+    var philosophy by remember { mutableStateOf("OBJECTIVE_CONTROL") }
+    var speedMode by remember { mutableIntStateOf(0) }
+    var loading by remember { mutableStateOf(false) }
+    var summary by remember { mutableStateOf<MatchSimulationSummary?>(null) }
+    var visibleEvents by remember { mutableStateOf(emptyList<MatchTimelineItem>()) }
+
+    fun refresh() {
+        scope.launch {
+            runCatching { withContext(Dispatchers.IO) {
+                Pair(store.fixtures(),store.userTeam(careerId))
+            } }.onSuccess {
+                fixtures=it.first
+                userTeam=it.second
+                if(userTeam!=null) philosophy=withContext(Dispatchers.IO){store.teamPhilosophy(userTeam!!)}
+            }.onFailure { onError(it.message ?: "Gagal memuat jadwal pertandingan.") }
+        }
+    }
+    LaunchedEffect(careerId) { refresh() }
+
+    LaunchedEffect(summary,speedMode) {
+        val events=summary?.events ?: emptyList()
+        visibleEvents=emptyList()
+        val pause=when(speedMode) { 1->500L;2->200L;3->100L;else->0L }
+        for(event in events) {
+            visibleEvents=visibleEvents+event
+            if(pause>0) delay(pause)
+        }
+    }
+
+    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Card(colors=CardDefaults.cardColors(containerColor=MatchPanel),shape=RoundedCornerShape(12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text("MATCH CENTER",color=MatchGold,fontSize=19.sp,fontWeight=FontWeight.Black)
+                Text("AI vs AI match simulation, coach draft, match timeline and player statistics.",
+                    color=MatchMuted,fontSize=11.sp)
+                if(!NativeBridge.isAvailable) {
+                    Text("Native Rust engine is unavailable for this device ABI.",color=MatchRed,fontSize=11.sp)
+                }
+                if(userTeam!=null) {
+                    Text("TEAM PHILOSOPHY",color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.fillMaxWidth()) {
+                        listOf(
+                            "EARLY_AGGRESSION" to "Early",
+                            "LATE_SCALING" to "Late",
+                            "PICK_OFF" to "Pick-off",
+                            "TEAMFIGHT" to "Teamfight",
+                            "SPLIT_PUSH" to "Split",
+                            "OBJECTIVE_CONTROL" to "Objective"
+                        ).forEach { (key,label)->
+                            FilterChip(
+                                selected=philosophy==key,
+                                onClick={
+                                    philosophy=key
+                                    scope.launch {
+                                        runCatching { withContext(Dispatchers.IO){store.setTeamPhilosophy(userTeam!!,key)} }
+                                            .onSuccess { onMessage("Team philosophy updated: "+label) }
+                                            .onFailure { onError(it.message ?: "Gagal menyimpan filosofi tim.") }
+                                    }
+                                },
+                                label={Text(label,fontSize=10.sp)},
+                                colors=FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor=MatchRed,selectedLabelColor=Color.White
+                                )
+                            )
+                        }
+                    }
+                }
+                Text("SIMULATION PLAYBACK",color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    listOf("1×","2×","5×","10×","Instant").forEachIndexed { index,label->
+                        FilterChip(
+                            selected=speedMode==index,
+                            onClick={speedMode=index},
+                            label={Text(label,fontSize=10.sp)},
+                            colors=FilterChipDefaults.filterChipColors(
+                                selectedContainerColor=MatchGold,selectedLabelColor=Color.Black
+                            )
+                        )
+                    }
+                }
+                Text("Speed only changes timeline playback. Match outcomes remain deterministic for the same seed.",
+                    color=MatchMuted,fontSize=10.sp)
+            }
+        }
+
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Text("FIXTURES",color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp,modifier=Modifier.weight(1f))
+            TextButton(onClick={refresh()}) { Text("REFRESH",color=MatchGold,fontSize=10.sp) }
+        }
+        if(fixtures.isEmpty()) {
+            MatchInfoCard("No fixtures available","Initialize a competition season and register teams in Competition Hub first.")
+        } else {
+            fixtures.forEach { fixture->
+                Card(colors=CardDefaults.cardColors(containerColor=MatchPanel),shape=RoundedCornerShape(10.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text(fixture.competitionName,color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                            Text(fixture.status,color=if(fixture.status=="SCHEDULED") MatchGold else MatchMuted,fontSize=9.sp)
+                        }
+                        Text(fixture.roundLabel+" • BO"+fixture.bestOf,color=MatchMuted,fontSize=10.sp)
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text(fixture.homeTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp,modifier=Modifier.weight(1f))
+                            Text(
+                                if(fixture.homeWins!=null) fixture.homeWins.toString()+" : "+fixture.awayWins else "VS",
+                                color=MatchGold,fontWeight=FontWeight.Black,fontSize=14.sp
+                            )
+                            Text(fixture.awayTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp,
+                                modifier=Modifier.weight(1f),textAlign=androidx.compose.ui.text.style.TextAlign.End)
+                        }
+                        if(fixture.status=="SCHEDULED") {
+                            Button(
+                                enabled=!loading && NativeBridge.isAvailable,
+                                onClick={
+                                    loading=true
+                                    scope.launch {
+                                        runCatching { withContext(Dispatchers.IO) {
+                                            store.simulateFixture(fixture.id,careerId,System.currentTimeMillis(),speedMode)
+                                        } }.onSuccess {
+                                            summary=it
+                                            onMessage("Match simulation completed and saved to the local career database.")
+                                            refresh()
+                                        }.onFailure { onError(it.message ?: "Match simulation failed.") }
+                                        loading=false
+                                    }
+                                },
+                                colors=ButtonDefaults.buttonColors(containerColor=MatchRed),
+                                modifier=Modifier.fillMaxWidth()
+                            ) {
+                                if(loading) CircularProgressIndicator(modifier=Modifier.size(16.dp),strokeWidth=2.dp,color=Color.White)
+                                else Text("SIMULATE MATCH",fontWeight=FontWeight.Bold,fontSize=11.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        summary?.let { result->
+            Card(colors=CardDefaults.cardColors(containerColor=MatchPanel),shape=RoundedCornerShape(12.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Text("LATEST RESULT",color=MatchGold,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                    Text(result.winnerName.uppercase(),color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black)
+                    Text(result.homeName+"  "+result.homeWins+" : "+result.awayWins+"  "+result.awayName,
+                        color=MatchMuted,fontSize=12.sp)
+                    Text(result.engineVersion+" • "+if(result.isDraw) "League draw" else "Series completed",
+                        color=MatchMuted,fontSize=9.sp)
+                    MatchMapMvp(result)
+                    Text("FINAL GAME TEAM STATS",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp)
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        MatchTeamStatsCard(result.homeName,result.homeStats,MatchRed,Modifier.weight(1f))
+                        MatchTeamStatsCard(result.awayName,result.awayStats,MatchGold,Modifier.weight(1f))
+                    }
+                    Text("PLAYER PERFORMANCE",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp)
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        MatchPlayerList(result.homeName,result.homePlayers,Modifier.weight(1f))
+                        MatchPlayerList(result.awayName,result.awayPlayers,Modifier.weight(1f))
+                    }
+                    Text("LIVE TIMELINE • "+visibleEvents.size+"/"+result.events.size,color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp)
+                    visibleEvents.forEach { event->
+                        Row(verticalAlignment=Alignment.Top,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Text("G"+event.game+"  "+event.minute+"′",color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                            Column(Modifier.weight(1f)) {
+                                Text(event.kind+" • "+event.lane,color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                                Text(event.description,color=MatchMuted,fontSize=10.sp)
+                            }
+                        }
+                        HorizontalDivider(color=MatchBg)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MatchMapMvp(result:MatchSimulationSummary) {
+    val lanes=listOf("EXP","MID","GOLD")
+    Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
+        Text("MAP MVP • LANE EVENT PRESSURE",color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        lanes.forEach { lane->
+            val laneEvents=result.events.filter{it.lane==lane}
+            val homeCount=laneEvents.count{it.description.contains(result.homeName)}
+            val awayCount=laneEvents.count{it.description.contains(result.awayName)}
+            val total=(homeCount+awayCount).coerceAtLeast(1)
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text(lane,color=MatchMuted,fontSize=9.sp,modifier=Modifier.width(38.dp))
+                Column(Modifier.weight(1f)) {
+                    LinearProgressIndicator(
+                        progress={homeCount.toFloat()/total.toFloat()},
+                        modifier=Modifier.fillMaxWidth().height(7.dp),
+                        color=MatchRed,trackColor=MatchGold
+                    )
+                }
+                Text((homeCount+awayCount).toString(),color=Color.White,fontSize=9.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MatchTeamStatsCard(name:String,stats:MatchTeamSummary,accent:Color,modifier:Modifier=Modifier) {
+    Card(modifier=modifier,colors=CardDefaults.cardColors(containerColor=MatchBg),shape=RoundedCornerShape(8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(9.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+            Text(name,color=accent,fontWeight=FontWeight.Bold,fontSize=11.sp)
+            Text("K/D/A  "+stats.kills+"/"+stats.deaths+"/"+stats.assists,color=Color.White,fontSize=10.sp)
+            Text("Gold  "+stats.gold+"  •  Damage  "+stats.damage,color=MatchMuted,fontSize=9.sp)
+            Text("Turrets "+stats.turrets+"  •  Turtle "+stats.turtles+"  •  Lord "+stats.lords,color=MatchMuted,fontSize=9.sp)
+            Text("Base HP "+stats.baseHealth+"%",color=MatchMuted,fontSize=9.sp)
+        }
+    }
+}
+
+@Composable
+private fun MatchPlayerList(name:String,players:List<MatchPlayerSummary>,modifier:Modifier=Modifier) {
+    Column(modifier,verticalArrangement=Arrangement.spacedBy(5.dp)) {
+        Text(name,color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        players.forEach { p->
+            Column(Modifier.fillMaxWidth().background(MatchBg,RoundedCornerShape(6.dp)).padding(7.dp)) {
+                Text(p.playerName,color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                Text(p.heroName+" • "+p.kills+"/"+p.deaths+"/"+p.assists+" • "+p.rating,
+                    color=MatchMuted,fontSize=9.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MatchInfoCard(title:String,description:String) {
+    Card(colors=CardDefaults.cardColors(containerColor=MatchPanel),shape=RoundedCornerShape(10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            Text(title,color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)
+            Text(description,color=MatchMuted,fontSize=11.sp)
+        }
+    }
+}

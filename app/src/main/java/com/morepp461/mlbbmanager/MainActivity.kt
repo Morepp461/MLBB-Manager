@@ -114,15 +114,7 @@ private fun ManagerApp(store: CareerManagementStore) {
                         }
                     })
                     "ORGANIZATION" -> OrganizationOverview(home!!,onRefresh={refresh()})
-                    "BOARD" -> BoardScreen(home!!,onSave={type,value,reason ->
-                        busy=true
-                        scope.launch {
-                            runCatching { withContext(Dispatchers.IO){store.updateBoardTarget(home!!.careerId,type,value,reason)} }
-                                .onSuccess { notice="Target board diperbarui dan target sebelumnya diarsipkan."; refresh() }
-                                .onFailure { error=it.message }
-                            busy=false
-                        }
-                    })
+                    "BOARD" -> BoardScreen(home!!)
                     "JOBS" -> JobsScreen(home!!,organizations,offers,onApply={org ->
                         busy=true
                         scope.launch {
@@ -292,20 +284,16 @@ private fun OrganizationOverview(home: CareerHome,onRefresh:()->Unit) {
 }
 
 @Composable
-private fun BoardScreen(home: CareerHome,onSave:(String,String,String)->Unit) {
-    var target by remember(home.target){mutableStateOf(home.target ?: "Top half")}
-    var reason by remember{mutableStateOf("Board review and season objectives.")}
-    var type by remember{mutableStateOf("TOP_HALF")}
+private fun BoardScreen(home: CareerHome) {
     PanelCard {
         Text("OWNER / BOARD",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
         Text("Board confidence",color=Muted,fontSize=11.sp)
         Text("${home.boardConfidence}/100",color=White,fontSize=28.sp,fontWeight=FontWeight.Bold)
-        Text("Current target: ${home.target ?: "No active target"}",color=White,fontSize=15.sp)
-        Text("Target changes are recorded as a new active board instruction; previous targets are archived.",color=Muted,fontSize=12.sp)
-        Text("New target",color=Muted,fontSize=11.sp)
-        ChoiceRow(listOf("Survive" to "SURVIVE","Top half" to "TOP_HALF","Playoffs" to "PLAYOFFS","Championship" to "CHAMPIONSHIP","Player development" to "DEVELOPMENT"),type){type=it;target=it.replace('_',' ').lowercase().replaceFirstChar{c->c.uppercase()}}
-        OutlinedTextField(reason,{reason=it},label={Text("Board rationale")},modifier=Modifier.fillMaxWidth())
-        Button(onClick={onSave(type,target,reason)},enabled=home.employmentStatus=="EMPLOYED" && reason.isNotBlank(),colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("UPDATE BOARD TARGET")}
+        Text("Current board target",color=Muted,fontSize=11.sp)
+        Text(home.target ?: "No active target",color=White,fontSize=20.sp,fontWeight=FontWeight.Bold)
+        Text("The owner and board set organizational targets. The GM is accountable for delivery and cannot directly rewrite board instructions.",color=Muted,fontSize=12.sp)
+        Text("Any mid-season target change is recorded as a new board directive and the previous target remains in career history.",color=Muted,fontSize=12.sp)
+        Text("Owner: ${home.ownerName ?: "Not recorded"}",color=Muted,fontSize=11.sp)
     }
 }
 

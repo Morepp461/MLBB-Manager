@@ -148,8 +148,11 @@ The package uses CC BY-SA 3.0 with source URLs and attribution in its manifest. 
 
 ## Stage 4 data migration — schema v9
 
-Schema v9 is an additive, idempotent migration that imports the supplemental global MPL staff package without rebuilding or replacing existing roster, career or contract data. It adds 87 named staff records and 87 team-staff assignments across 41 of the 44 supplemental MPL teams. Together with the existing MPL Indonesia and development-league staff data, the bundled world database contains 142 staff records and 142 team-staff assignments.
+Schema v9 is an additive, idempotent migration that imports the supplemental global MPL staff package without rebuilding or replacing existing roster, career or contract data. It adds 94 named staff records and 94 team-staff assignments across 43 of the 44 supplemental MPL teams. Together with the existing MPL Indonesia and development-league staff data, the bundled world database contains 149 staff records and 149 team-staff assignments.
 
-Three supplemental MPL teams have no verifiable named staff in the consulted season sources and therefore have no staff assignment. The staff package is marked `FACTUAL_REFERENCE`; this is a factual-data provenance marker, not an open redistribution license. Third-party redistribution remains subject to legal review. The database migration itself is independent of that external redistribution review.
+EverGarden has no verifiable named staff in the consulted season source and therefore has no staff assignment. The staff package is marked `FACTUAL_REFERENCE`; this is a factual-data provenance marker, not an open redistribution license. Third-party redistribution remains subject to legal review. The database migration itself is independent of that external redistribution review.
 
 Schema v9 preserves the one-active-package invariant. The MPL staff and development-league packages are imported as data content; the active package remains the original base package unless the user explicitly activates another package.
+
+
+The development data also includes MLBB Academy League Malaysia Season 6. Its roster snapshot contains the 12 published main-stage participants, not the full open-qualifier field. The competition catalog uses a separate `mal-my-s6-2026` season ID.

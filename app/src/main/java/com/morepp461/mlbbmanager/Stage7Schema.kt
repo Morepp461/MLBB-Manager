@@ -152,12 +152,20 @@ internal object Stage7Schema {
                 FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE
             )""",
             """CREATE TABLE IF NOT EXISTS player_retirements(
-                player_id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, retired_at INTEGER NOT NULL,
+                player_id TEXT NOT NULL, career_id INTEGER NOT NULL, retired_at INTEGER NOT NULL,
                 age_at_retirement INTEGER NOT NULL CHECK(age_at_retirement>=0),
                 reason TEXT NOT NULL, post_retirement_path TEXT NOT NULL DEFAULT 'RETIRED'
                     CHECK(post_retirement_path IN ('RETIRED','STAFF','MEDIA')),
+                PRIMARY KEY(career_id,player_id),
                 FOREIGN KEY(player_id) REFERENCES players(id),
                 FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS retired_media_profiles(
+                career_id INTEGER NOT NULL, player_id TEXT NOT NULL, display_name TEXT NOT NULL,
+                country_id TEXT, popularity INTEGER NOT NULL DEFAULT 50 CHECK(popularity BETWEEN 1 AND 100),
+                created_at INTEGER NOT NULL, PRIMARY KEY(career_id,player_id),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(player_id) REFERENCES players(id)
             )""",
             """CREATE TABLE IF NOT EXISTS regen_generation_log(
                 id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, generated_at INTEGER NOT NULL,

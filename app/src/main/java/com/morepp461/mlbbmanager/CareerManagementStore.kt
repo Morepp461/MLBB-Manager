@@ -288,6 +288,15 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 })
 
             }
+            val activePackageVersion=queryString(db,"SELECT version FROM database_packages WHERE is_active=1 ORDER BY created_at DESC LIMIT 1",null) ?: "bundled"
+            val rulesetSnapshot=selectedSlotId?.let { "slot:$it" } ?: "baseline"
+            db.insertOrThrow("save_slots",null,ContentValues().apply {
+                put("save_id","career-$careerId"); put("career_id",careerId)
+                put("display_name",options.managerName.trim() + " - " + careerOrgLabel)
+                put("database_package_version",activePackageVersion); put("engine_version","stage7-world-v1")
+                put("ruleset_snapshot_version",rulesetSnapshot); put("current_date",java.time.LocalDate.now().toString())
+                put("season_number",1); put("last_saved_at",now); put("archive_status","ACTIVE")
+            })
             db.insertOrThrow("career_context",null,ContentValues().apply {
                 put("career_id",careerId); put("manager_id",managerId); put("career_mode",options.mode)
                 put("current_organization_id",organizationId); put("employment_status",if(organizationId==null) "UNEMPLOYED" else "EMPLOYED")

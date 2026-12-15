@@ -16,6 +16,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,17 +76,25 @@ fun Stage7ManagementScreen(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("WORLD SIMULATION", color = Color.White, fontWeight = FontWeight.Bold)
                 Text("A seeded calendar tick processes active organizations and records financial activity, news and history.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
-                Text("Tick date: $tickDate", color = Color.White, fontSize = 12.sp)
+                OutlinedTextField(value = tickDate, onValueChange = { tickDate = it }, label = { Text("World date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = !busy, onClick = {
-                        busy = true
-                        scope.launch {
-                            runCatching { withContext(Dispatchers.IO) { store.advanceWorldTick(careerId, tickDate, tickDate.hashCode().toLong() xor careerId) } }
-                                .onSuccess { onMessage("World tick completed: ${it.processedOrganizations} organizations processed."); refresh() }
-                                .onFailure { onError(it.message ?: "World tick failed.") }
-                            busy = false
+                        val validDate = runCatching { LocalDate.parse(tickDate) }.getOrNull()
+                        if (validDate == null) onError("Enter a valid date in YYYY-MM-DD format.")
+                        else {
+                            busy = true
+                            scope.launch {
+                                runCatching { withContext(Dispatchers.IO) { store.advanceWorldTick(careerId, validDate.toString(), validDate.toString().hashCode().toLong() xor careerId) } }
+                                    .onSuccess {
+                                        tickDate = validDate.plusDays(1).toString()
+                                        onMessage("World day advanced: ${it.processedOrganizations} organizations processed.")
+                                        refresh()
+                                    }
+                                    .onFailure { onError(it.message ?: "World day failed.") }
+                                busy = false
+                            }
                         }
-                    }) { Text("RUN WORLD TICK") }
+                    }) { Text("ADVANCE WORLD DAY") }
                     OutlinedButton(enabled = !busy, onClick = { refresh() }) { Text("REFRESH") }
                 }
                 if (busy) CircularProgressIndicator(color = Color(0xFFE34B4B))

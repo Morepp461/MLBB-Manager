@@ -292,13 +292,57 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val exists = db.rawQuery("SELECT 1 FROM players WHERE id=?", arrayOf(playerId)).use { it.moveToFirst() }
-            require(exists) { "Player not found" }
+            val player = db.rawQuery("SELECT display_name,nationality_country_id,is_fictional FROM players WHERE id=? AND is_active=1", arrayOf(playerId)).use {
+                require(it.moveToFirst()) { "Active player not found" }
+                arrayOf(it.getString(0), if (it.isNull(1)) "" else it.getString(1), it.getInt(2).toString())
+            }
+            val now = System.currentTimeMillis()
             db.insertOrThrow("player_retirements", null, ContentValues().apply {
-                put("player_id", playerId); put("career_id", careerId); put("retired_at", System.currentTimeMillis())
-                put("age_at_retirement", age); put("reason", reason); put("post_retirement_path", postRetirementPath)
+                put("player_id", playerId); put("career_id", careerId); put("retired_at", now)
+                put("age_at_retirement", age); put("reason", reason.trim()); put("post_retirement_path", postRetirementPath)
             })
+            db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE player_id=? AND left_at IS NULL", arrayOf(now, playerId))
+            db.execSQL("DELETE FROM team_lineup_members WHERE player_id=?", arrayOf(playerId))
+            db.execSQL("UPDATE player_training_plans SET is_active=0,updated_at=? WHERE player_id=? AND is_active=1", arrayOf(now, playerId))
+            db.execSQL("UPDATE player_contract_terms SET status='TERMINATED' WHERE contract_id IN (SELECT id FROM contracts WHERE player_id=?) AND status='ACTIVE'", arrayOf(playerId))
+            if (postRetirementPath == "STAFF") {
+                val staffId = "retired-staff:$careerId:$playerId"
+                db.insertOrThrow("staff", null, ContentValues().apply {
+                    put("id", staffId); put("display_name", player[0]); put("specialization", "Former Professional Player")
+                    if (player[1].isBlank()) putNull("country_id") else put("country_id", player[1])
+                    put("is_fictional", player[2].toInt())
+                })
+                val playerAttributes = mutableMapOf<String, Int>()
+                db.rawQuery("SELECT attribute_key,value FROM player_attributes WHERE player_id=?", arrayOf(playerId)).use { c ->
+                    while (c.moveToNext()) playerAttributes[c.getString(0)] = c.getInt(1)
+                }
+                val staffAttributes = mapOf(
+                    "game_knowledge" to (playerAttributes["map_awareness"] ?: 50),
+                    "communication" to (playerAttributes["communication"] ?: 50),
+                    "leadership" to (playerAttributes["composure"] ?: 50),
+                    "development" to (playerAttributes["adaptability"] ?: 50),
+                    "analysis" to (playerAttributes["decision_making"] ?: 50)
+                )
+                staffAttributes.forEach { (key, value) ->
+                    db.insertOrThrow("staff_attributes", null, ContentValues().apply {
+                        put("staff_id", staffId); put("attribute_key", key); put("value", value.coerceIn(1, 100))
+                    })
+                }
+            } else if (postRetirementPath == "MEDIA") {
+                db.insertOrThrow("retired_media_profiles", null, ContentValues().apply {
+                    put("career_id", careerId); put("player_id", playerId); put("display_name", player[0])
+                    if (player[1].isBlank()) putNull("country_id") else put("country_id", player[1])
+                    put("popularity", 50); put("created_at", now)
+                })
+            }
             db.update("players", ContentValues().apply { put("is_active", 0) }, "id=?", arrayOf(playerId))
+            db.insertOrThrow("world_history_events", null, ContentValues().apply {
+                put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("event_type", "PLAYER_RETIRED")
+                put("entity_type", "PLAYER"); put("entity_id", playerId); put("occurred_at", now)
+                put("title", player[0] + " retired")
+                put("payload_json", org.json.JSONObject().put("age", age).put("path", postRetirementPath).put("reason", reason.trim()).toString())
+                put("seed", 0); put("engine_version", engineVersion); put("created_at", now)
+            })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
     }

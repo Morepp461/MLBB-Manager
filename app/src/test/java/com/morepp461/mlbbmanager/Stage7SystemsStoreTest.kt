@@ -45,6 +45,41 @@ class Stage7SystemsStoreTest {
     }
 
     @Test
+    fun financialLedgerDebtAndStatusAreIsolatedPerCareer() {
+        val context = context()
+        val (careerA, organizationId) = createCareer(context)
+        val (careerB, sameOrganizationId) = createCareer(context)
+        assertEquals(organizationId, sameOrganizationId)
+        val store = Stage7SystemsStore(context)
+        store.postFinanceTransaction(careerA, organizationId, "SPONSOR", "SPONSORSHIP", 25_000, "INCOME", "Career A sponsor")
+        val start = 1_800_000_000_000L
+        store.createDebt(careerA, organizationId, "Career A lender", 10_000, 0, 500, start, start + 365L * 86_400_000L)
+        val a = store.financeSummary(careerA, organizationId)
+        val b = store.financeSummary(careerB, organizationId)
+        assertTrue(a.incomeUsd > b.incomeUsd)
+        assertEquals(10_000L, a.debtUsd)
+        assertEquals(0L, b.debtUsd)
+        store.close()
+    }
+
+    @Test
+    fun retirementCreatesStaffPathAndReleasesPlayer() {
+        val context = context()
+        val (careerId, _) = createCareer(context)
+        val db = GameDatabase(context).writableDatabase
+        val playerId = db.rawQuery("SELECT id FROM players WHERE is_active=1 ORDER BY id LIMIT 1", null).use {
+            assertTrue(it.moveToFirst()); it.getString(0)
+        }
+        val store = Stage7SystemsStore(context)
+        store.retirePlayer(careerId, playerId, 28, "Retired after final season", "STAFF")
+        assertEquals(0, db.rawQuery("SELECT is_active FROM players WHERE id=?", arrayOf(playerId)).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM staff WHERE id=?", arrayOf("retired-staff:$careerId:$playerId")).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM player_retirements WHERE career_id=? AND player_id=?", arrayOf(careerId.toString(), playerId)).use { it.moveToFirst(); it.getInt(0) })
+        assertTrue(db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='PLAYER_RETIRED'", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) } > 0)
+        store.close()
+    }
+
+    @Test
     fun seededWorldTickPersistsLedgerNewsAndHistory() {
         val context = context()
         val (careerId, _) = createCareer(context)

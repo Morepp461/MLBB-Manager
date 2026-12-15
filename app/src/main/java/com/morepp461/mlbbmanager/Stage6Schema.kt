@@ -143,6 +143,16 @@ internal object Stage6Schema {
                 UNIQUE(game_id,event_order),
                 FOREIGN KEY(game_id) REFERENCES match_games(id) ON DELETE CASCADE
             )""",
+            """CREATE TABLE IF NOT EXISTS player_hero_proficiency(
+                player_id TEXT NOT NULL,
+                hero_id TEXT NOT NULL,
+                proficiency INTEGER NOT NULL CHECK(proficiency BETWEEN 1 AND 100),
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(player_id,hero_id),
+                FOREIGN KEY(player_id) REFERENCES players(id) ON DELETE CASCADE,
+                FOREIGN KEY(hero_id) REFERENCES heroes(id) ON DELETE CASCADE
+            )""",
+            "CREATE INDEX IF NOT EXISTS idx_player_hero_proficiency_hero ON player_hero_proficiency(hero_id,proficiency)",
             """CREATE TABLE IF NOT EXISTS team_tactics_profiles(
                 team_id TEXT PRIMARY KEY,
                 philosophy_key TEXT NOT NULL DEFAULT 'OBJECTIVE_CONTROL'

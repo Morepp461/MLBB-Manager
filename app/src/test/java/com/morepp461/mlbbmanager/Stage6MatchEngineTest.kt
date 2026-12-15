@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config
 class Stage6MatchEngineTest {
     @Test fun stageSixSchemaSeedsPlayableHeroRolesAndTacticsProfilesIdempotently() {
         val context=ApplicationProvider.getApplicationContext<Context>()
-        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        context.deleteDatabase("mlbb_manager.db")
         val store=MatchEngineStore(context)
         val db=store.writableDatabase
         assertEquals(12,db.version)

@@ -346,9 +346,15 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 ?: error("Only an unemployed GM can apply for a job.")
             require(exists(db,"SELECT 1 FROM organizations o WHERE o.id=? AND EXISTS(SELECT 1 FROM teams t WHERE t.organization_id=o.id AND t.team_type='FIRST' AND t.is_active=1)",arrayOf(organizationId))) { "Organization is not hiring or unavailable." }
             require(!exists(db,"SELECT 1 FROM job_applications WHERE manager_id=? AND organization_id=? AND status IN ('PENDING','OFFERED')",arrayOf(manager,organizationId))) { "An active application already exists for this organization." }
+            val applicationId=id("application")
+            val appliedAt=System.currentTimeMillis()
             db.insertOrThrow("job_applications",null,ContentValues().apply {
-                put("id",id("application")); put("manager_id",manager); put("organization_id",organizationId)
-                put("applied_at",System.currentTimeMillis()); put("status","PENDING")
+                put("id",applicationId); put("manager_id",manager); put("organization_id",organizationId)
+                put("applied_at",appliedAt); put("status","PENDING")
+            })
+            db.insertOrThrow("career_events",null,ContentValues().apply {
+                put("id",id("event")); put("career_id",careerId); put("event_type","JOB_APPLICATION_SUBMITTED")
+                put("occurred_at",appliedAt); put("payload_json",JSONObject().put("application_id",applicationId).put("organization_id",organizationId).toString())
             })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
@@ -376,6 +382,10 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 put("dismissal_compensation_usd",dismissalCompensationUsd)
             })
             db.execSQL("UPDATE job_applications SET status='OFFERED' WHERE id=?",arrayOf(applicationId))
+            db.insertOrThrow("career_events",null,ContentValues().apply {
+                put("id",id("event")); put("career_id",careerId); put("event_type","JOB_OFFER_RECEIVED")
+                put("occurred_at",System.currentTimeMillis()); put("payload_json",JSONObject().put("offer_id",offerId).put("application_id",applicationId).toString())
+            })
             db.setTransactionSuccessful()
             return offerId
         } finally { db.endTransaction() }

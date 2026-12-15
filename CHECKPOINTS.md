@@ -413,3 +413,19 @@ Format dan eligibility yang didukung versioned dan fail-closed; jadwal, standing
 Semua pertandingan terjadwal yang didukung dapat disimulasikan termasuk AI vs AI; hasil ditentukan engine Rust seeded dengan uncertainty terkontrol; draft pick/ban dan strategi coach mengikuti filosofi tim; GM tidak memberi live instruction; speed modes tersedia; hasil, statistik, draft, dan timeline tersimpan; peta MVP menampilkan tiga lane, jungle, turret, base, Turtle dan Lord; integrasi fixture/playoff/national events berjalan; migrasi database, regression tests, Android/Rust CI, JNI dan APK packaging lulus.
 
 **Keputusan:** Seluruh kriteria penerimaan Tahap 6 terpenuhi. Tahap 6 **SELESAI** dan Tahap 7 **SIAP DIMULAI** sesuai point.md.
+
+
+---
+
+## Catatan progres — Tahap 7 (belum final)
+
+- **Status:** DALAM PENGERJAAN, bukan checkpoint selesai.
+- **Branch:** `feat/stage7-world-finance-history-save-editor`
+- **PR:** [#19](https://github.com/Morepp461/MLBB-Manager/pull/19) (draft).
+- **Baseline:** main schema v12; branch Stage 7 schema v13.
+- **Implementasi awal:** schema world/finance/history/save/editor; transactional finance ledger, debt interest/payment, sponsor settlement, seeded world tick, financial warning news, rivalry, retirement, awards/records/Hall of Fame persistence, editor validation dasar dan dashboard Android.
+- **Test baru:** Stage7SchemaTest dan Stage7SystemsStoreTest; ekspektasi schema test lama diperbarui ke v13.
+- **CI awal:** workflow run [49669775639](https://github.com/Morepp461/MLBB-Manager/actions/runs/49669775639) sedang berjalan ketika catatan ini dibuat.
+- **Pekerjaan yang masih berada di Tahap 7:** AI transfer/roster/staff lifecycle; bankruptcy/restructuring; real regeneration; Hall of Fame/record evaluation; career-isolated save snapshots dan ZIP/recovery; Android + desktop Database Editor lengkap; integrasi UI dan end-to-end tests.
+
+Catatan ini hanya melaporkan progres yang sudah ada pada branch dan tidak menggantikan checkpoint final.

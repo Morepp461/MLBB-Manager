@@ -654,6 +654,17 @@ pub fn simulate_game(
         seed,
     })
 }
+fn counter_philosophy(opponent: Philosophy) -> Philosophy {
+    match opponent {
+        Philosophy::EarlyAggression => Philosophy::Teamfight,
+        Philosophy::LateScaling => Philosophy::EarlyAggression,
+        Philosophy::PickOff => Philosophy::Teamfight,
+        Philosophy::Teamfight => Philosophy::PickOff,
+        Philosophy::SplitPush => Philosophy::Teamfight,
+        Philosophy::ObjectiveControl => Philosophy::EarlyAggression,
+    }
+}
+
 pub fn simulate_series(
     home: &TeamInput,
     away: &TeamInput,
@@ -674,16 +685,34 @@ pub fn simulate_series(
     };
     let mut hw = 0u8;
     let mut aw = 0u8;
-    let mut games = Vec::new();
+    let mut games: Vec<GameResult> = Vec::new();
     for game in 1..=best_of {
         let mut h = home.clone();
         let mut a = away.clone();
-        if game > 1 {
-            let adaptation = i32::from(h.coach.adaptation.min(100)) / 10;
-            let a_adaptation = i32::from(a.coach.adaptation.min(100)) / 10;
-            // Series adaptation is bounded and applied to preparation, never to roster attributes.
-            h.coach.preparation = (i32::from(h.coach.preparation) + adaptation).min(100) as u8;
-            a.coach.preparation = (i32::from(a.coach.preparation) + a_adaptation).min(100) as u8;
+        if let Some(previous) = games.last() {
+            // The losing side receives a bounded tactical response from its head coach.
+            if previous.winner_id == away.id {
+                let adaptation = h.coach.adaptation.min(100);
+                h.coach.preparation =
+                    (u16::from(h.coach.preparation) + u16::from(adaptation) / 6).min(100) as u8;
+                if adaptation >= 65 {
+                    h.philosophy = counter_philosophy(away.philosophy);
+                }
+            } else {
+                h.coach.preparation =
+                    (u16::from(h.coach.preparation) + u16::from(h.coach.adaptation) / 12).min(100) as u8;
+            }
+            if previous.winner_id == home.id {
+                let adaptation = a.coach.adaptation.min(100);
+                a.coach.preparation =
+                    (u16::from(a.coach.preparation) + u16::from(adaptation) / 6).min(100) as u8;
+                if adaptation >= 65 {
+                    a.philosophy = counter_philosophy(home.philosophy);
+                }
+            } else {
+                a.coach.preparation =
+                    (u16::from(a.coach.preparation) + u16::from(a.coach.adaptation) / 12).min(100) as u8;
+            }
         }
         let result = simulate_game(
             &h,
@@ -786,6 +815,12 @@ mod tests {
             })
             .collect()
     }
+    #[test]
+    fn coach_adaptation_counters_opponent_philosophy() {
+        assert_eq!(counter_philosophy(Philosophy::Teamfight), Philosophy::PickOff);
+        assert_eq!(counter_philosophy(Philosophy::LateScaling), Philosophy::EarlyAggression);
+    }
+
     #[test]
     fn same_seed_replays_identically() {
         let a = simulate_game(

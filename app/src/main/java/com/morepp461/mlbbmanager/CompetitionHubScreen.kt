@@ -37,6 +37,15 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
     var countryId by remember { mutableStateOf("ID") }
     var eligiblePlayers by remember { mutableStateOf(emptyList<Stage5NationalPlayer>()) }
     var callups by remember { mutableStateOf(emptyList<Stage5Callup>()) }
+    var nationalEvents by remember { mutableStateOf(emptyList<Stage5NationalEvent>()) }
+    var selectedEvent by remember { mutableStateOf<Stage5NationalEvent?>(null) }
+    var eventMatches by remember { mutableStateOf(emptyList<Stage5NationalEventMatch>()) }
+    var eventBracket by remember { mutableStateOf(emptyList<Stage5BracketNode>()) }
+    var eventStandings by remember { mutableStateOf(emptyList<Stage5NationalStanding>()) }
+    var nationalJobOffers by remember { mutableStateOf(emptyList<Stage5NationalJobOffer>()) }
+    var eventName by remember { mutableStateOf("") }
+    var eventStart by remember { mutableStateOf("2027-01-01") }
+    var eventEnd by remember { mutableStateOf("2027-01-07") }
     var busy by remember { mutableStateOf(false) }
     var section by remember { mutableStateOf("COMPETITIONS") }
 
@@ -66,7 +75,7 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
     LaunchedEffect(store) { refreshAll() }
     LaunchedEffect(countryId) {
         runCatching { withContext(Dispatchers.IO) {
-            store.eligibleNationalPlayers(countryId) to store.nationalCallups(careerId,countryId)
+            Triple(store.eligibleNationalPlayers(countryId),store.nationalCallups(careerId,countryId),store.nationalTeamJobOffers(careerId))
         } }.onSuccess { eligiblePlayers=it.first;callups=it.second;nationalJobOffers=it.third }
             .onFailure { onError(it.message ?: "Gagal memuat eligibility tim nasional.") }
     }

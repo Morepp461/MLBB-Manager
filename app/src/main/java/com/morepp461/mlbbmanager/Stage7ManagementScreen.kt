@@ -80,7 +80,7 @@ fun Stage7ManagementScreen(
                     Button(enabled = !busy, onClick = {
                         busy = true
                         scope.launch {
-                            runCatching { withContext(Dispatchers.IO) { store.advanceWorldTick(careerId, tickDate, System.currentTimeMillis()) } }
+                            runCatching { withContext(Dispatchers.IO) { store.advanceWorldTick(careerId, tickDate, tickDate.hashCode().toLong() xor careerId) } }
                                 .onSuccess { onMessage("World tick completed: ${it.processedOrganizations} organizations processed."); refresh() }
                                 .onFailure { onError(it.message ?: "World tick failed.") }
                             busy = false

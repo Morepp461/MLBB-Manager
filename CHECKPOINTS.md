@@ -16,7 +16,7 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 | 1 | Fondasi aplikasi dan toolchain | **SELESAI** | Checkpoint 2026-12-15 |
 | 2 | Database game dan data dunia | **SELESAI** | Checkpoint 2026-12-15 |
 | 3 | Karier GM dan manajemen organisasi | **SELESAI** | Checkpoint 2026-12-15, PR #4 merged |
-| 4 | Pemain, roster, staf, kontrak dan pengembangan | **IN PROGRESS** | PR #8/#10 merged, tetapi cakupan development league dan kelengkapan data staf global masih perlu dituntaskan; schema v9 ditambahkan di branch koreksi; menunggu CI dan audit akhir |
+| 4 | Pemain, roster, staf, kontrak dan pengembangan | **IN PROGRESS** | PR #8/#10 merged; paket development league, staf MPL global, pool 40 free agent fiksi + 24 staf fiksi, serta migrasi schema v10 berada di PR #12; menunggu CI dan audit akhir |
 | 5 | Kompetisi, kalender dan tim nasional | **TERBLOKIR** | Menunggu Tahap 4 selesai dan lolos QA final |
 | 6 | Match engine, taktik dan pengalaman pertandingan | MENUNGGU | Belum dimulai |
 | 7 | Simulasi dunia, keuangan, sejarah, save dan Database Editor | MENUNGGU | Belum dimulai |
@@ -247,8 +247,8 @@ QA runtime pada perangkat Android fisik belum diklaim selesai; tetap menjadi rel
 - **Status:** IN PROGRESS. Tahap 4 belum boleh dinyatakan selesai sebelum CI, validasi migrasi, dan semua batas cakupan data diselesaikan.
 - **Branch:** `feat/stage4-mdl-and-global-roster-completion`.
 - **PR:** [PR #12 — ready for review](https://github.com/Morepp461/MLBB-Manager/pull/12).
-- **Schema:** v9; migrasi aditif/idempotent dari v7/v8, mempertahankan save dan data karier yang sudah ada.
-- **Total seed yang diharapkan setelah semua paket terimpor:** 90 organisasi, 107 tim, 655 pemain/registrasi, 164 staf/penugasan staf, 15 kompetisi, dan 23 competition seasons.
+- **Schema:** v10; migrasi aditif/idempotent dari v7/v8/v9, mempertahankan save dan data karier yang sudah ada.
+- **Total seed yang diharapkan setelah semua paket terimpor:** 90 organisasi, 107 tim, 695 pemain (655 registrasi kompetitif + 40 free agent fiksi), 188 staf (164 staf factual + 24 kandidat fiksi), 164 penugasan staf factual, 15 kompetisi, dan 23 competition seasons.
 
 ### Cakupan kompetisi
 
@@ -263,14 +263,14 @@ QA runtime pada perangkat Android fisik belum diklaim selesai; tetap menjadi rel
 
 ### Validasi dan batas yang masih terbuka
 
-- Development staff: 49 assignments across 36/40 teams. Missing named staff in sources: Kagendra, Cosmic Frogs, Pabz Esports and On Point Esports. All 17 academy teams have separate staff.
+- Development staff: 49 named assignments across 36/40 teams. Four teams (Kagendra, Cosmic Frogs, Pabz Esports, On Point Esports) have vacant staff positions because no verified names are available; these are accepted vacancies and can be filled during a career. All 17 academy teams have separate staff.
 
-1. CI pada PR #12 belum dinyatakan PASS. Build, JVM/Robolectric tests, migration tests, dan import tests wajib lolos.
-2. EverGarden belum memiliki staf bernama yang dapat diverifikasi. Tidak dibuatkan staf placeholder.
-3. Paket staf MPL menggunakan marker `FACTUAL_REFERENCE`; legal review diperlukan sebelum redistribusi pihak ketiga. Ini bukan open-license grant.
+1. CI PR #12 harus PASS pada commit terakhir, termasuk Android build/JVM-Robolectric, migration tests v7/v9, instrumentation compilation, dan native/JNI packaging.
+2. EverGarden serta empat tim development tanpa staf terverifikasi diperlakukan sebagai posisi kosong, bukan error data; perekrutan career dapat mengisinya.
+3. Paket staf MPL factual menggunakan marker `FACTUAL_REFERENCE`; legal review tetap diperlukan sebelum redistribusi pihak ketiga. Ini bukan open-license grant.
 4. Data MAL MY mencakup 12 peserta main-stage dengan roster yang dipublikasikan, bukan seluruh 16 peserta pada qualifier/tournament field.
 5. Nama pemain Joshua muncul pada dua roster MPL ID S18 dengan role berbeda. Keduanya dipertahankan sebagai identitas terpisah karena sumber belum membuktikan bahwa keduanya orang yang sama.
 6. Rule snapshots MDL/MAL tetap metadata-only dan tidak simulation-ready. Validasi format resmi tetap menjadi Tahap 5.
 7. QA runtime pada perangkat Android fisik tetap menjadi release gate Tahap 8.
 
-**Keputusan:** Tahap 4 tetap terbuka. Tahap 5 tetap TERBLOKIR sampai CI dan seluruh kriteria penerimaan Tahap 4 lolos.
+**Keputusan sementara:** Tahap 4 tetap terbuka sampai CI terbaru dan seluruh pemeriksaan penerimaan lolos. Tahap 5 tetap TERBLOKIR.

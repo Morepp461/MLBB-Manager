@@ -173,8 +173,8 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
 
     fun standings(seasonId:String):List<Stage5Standing> {
         val entries=mutableListOf<Stage5Standing>()
-        val profile=readableDatabase.rawQuery("SELECT win_points,draw_points,loss_points FROM competition_format_profiles p JOIN competition_seasons s ON s.competition_id=p.competition_id WHERE s.id=?",arrayOf(seasonId)).use { c ->
-            if(c.moveToFirst()) intArrayOf(c.getInt(0),c.getInt(1),c.getInt(2),c.getInt(3)) else intArrayOf(1,0,0)
+        val profile=readableDatabase.rawQuery("SELECT win_points,draw_points,loss_points,close_loss_points FROM competition_format_profiles p JOIN competition_seasons s ON s.competition_id=p.competition_id WHERE s.id=?",arrayOf(seasonId)).use { c ->
+            if(c.moveToFirst()) intArrayOf(c.getInt(0),c.getInt(1),c.getInt(2),c.getInt(3)) else intArrayOf(1,0,0,0)
         }
         val teams=mutableListOf<Pair<String,String>>()
         readableDatabase.rawQuery("""SELECT e.team_id,t.name FROM competition_entries e JOIN teams t ON t.id=e.team_id

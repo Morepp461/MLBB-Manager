@@ -228,9 +228,9 @@ private fun CreateCareerScreen(
                 } else {
                     Text("Tahap 2 dari 2 • Rencana roster dan staf",color=White,fontWeight=FontWeight.SemiBold)
                     Text("Tetapkan kapasitas roster awal untuk first team dan academy. Registrasi pemain aktual, kontrak pemain, perekrutan staf, dan atribut dikerjakan pada Tahap 4.",color=Muted,fontSize=11.sp)
-                    Text("First team roster target: \${firstRoster} pemain",color=White,fontWeight=FontWeight.SemiBold)
+                    Text("First team roster target: ${firstRoster} pemain",color=White,fontWeight=FontWeight.SemiBold)
                     ChoiceRow((6..10).map { "$it pemain" to it.toString() },firstRoster.toString()){firstRoster=it.toInt()}
-                    Text("Academy roster target: \${academyRoster} pemain",color=White,fontWeight=FontWeight.SemiBold)
+                    Text("Academy roster target: ${academyRoster} pemain",color=White,fontWeight=FontWeight.SemiBold)
                     ChoiceRow((6..10).map { "$it pemain" to it.toString() },academyRoster.toString()){academyRoster=it.toInt()}
                     HorizontalDivider(color=Raised)
                     Text("Staf tim utama dan akademi wajib terpisah",color=White,fontWeight=FontWeight.SemiBold)

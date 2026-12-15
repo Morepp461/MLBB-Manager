@@ -106,6 +106,12 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 put("birth_date",options.birthDate); put("country_id",options.countryId)
                 put("background_key",options.background); put("difficulty",options.difficulty)
             })
+            val reputation=backgroundStats(options.background)
+            db.insertOrThrow("manager_reputation",null,ContentValues().apply {
+                put("manager_id",managerId); put("global_score",reputation[0]); put("regional_score",reputation[1])
+                put("tier_score",reputation[2]); put("roster_building",reputation[3]); put("finance",reputation[4])
+                put("youth_development",reputation[5]); put("performance",reputation[6])
+            })
             var organizationId: String?=null
             var organizationName: String?=null
             var creationStep=2
@@ -194,6 +200,17 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 put("background_key",options.background); put("background_effects_json",effects)
                 put("board_confidence",difficultyBoardConfidence(options.difficulty)); put("creation_step",creationStep); put("created_at",now)
             })
+            if(organizationId!=null) {
+                val currentOwnerId=createdOwnerId ?: queryString(db,
+                    "SELECT owner_id FROM ownership_history WHERE organization_id=? AND ends_at IS NULL ORDER BY starts_at DESC LIMIT 1",
+                    arrayOf(organizationId))
+                db.insertOrThrow("career_organization_boards",null,ContentValues().apply {
+                    put("id",id("board")); put("career_id",careerId); put("organization_id",organizationId)
+                    put("owner_id",currentOwnerId); put("confidence",difficultyBoardConfidence(options.difficulty))
+                    put("patience",when(options.difficulty) { "Noob" -> 80; "Medium" -> 60; "Proplayer" -> 40; else -> 25 })
+                    put("created_at",now); put("updated_at",now)
+                })
+            }
             if(organizationId!=null) {
                 db.insertOrThrow("organization_board_targets",null,ContentValues().apply {
                     put("id",id("target")); put("career_id",careerId); put("organization_id",organizationId)
@@ -351,6 +368,14 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         "FORMER_COACH" -> """{"starting_reputation":16,"knowledge":"TACTICS","network":"PRO"}"""
         "ANALYST" -> """{"starting_reputation":14,"knowledge":"ANALYSIS","network":"REGIONAL"}"""
         else -> """{"starting_reputation":20,"knowledge":"MANAGEMENT","network":"REGIONAL"}"""
+    }
+
+    private fun backgroundStats(background: String): IntArray = when(background) {
+        "BEGINNER" -> intArrayOf(5,5,5,15,15,15,15)
+        "FORMER_PRO" -> intArrayOf(18,20,20,25,10,15,45)
+        "FORMER_COACH" -> intArrayOf(16,18,18,30,15,25,40)
+        "ANALYST" -> intArrayOf(14,16,14,30,30,20,25)
+        else -> intArrayOf(20,22,22,40,40,40,35)
     }
 
     private fun difficultyBoardConfidence(difficulty: String): Int = when(difficulty) {

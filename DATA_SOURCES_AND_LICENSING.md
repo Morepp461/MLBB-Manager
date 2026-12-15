@@ -70,3 +70,9 @@ The package uses the `FACTUAL_REFERENCE` provenance marker. This is not an open-
 
 
 Development staff coverage is 49 named assignments across 36 of 40 teams. Unverified named-staff gaps: MDL ID S13 (Kagendra, Cosmic Frogs, Pabz Esports); MAL MY S6 (On Point Esports). All 17 MPL-affiliated academy teams have separate named staff assignments. No placeholder identities are created.
+
+
+## 11. Original fictional talent pools
+
+The bundled `community.fictional-free-agents-2026` package contains 40 original fictional unattached players and 24 original fictional unassigned staff. It is declared CC0-1.0 and contains no real esports identities, copied biographies, logos, photographs, portraits or third-party artwork. Every record is marked fictional. Players have explicit nationality and primary citizenship country codes; staff have explicit country codes. The dataset spans Indonesia, Philippines, Malaysia, Singapore, Cambodia, Thailand, Egypt and Saudi Arabia, with names selected to be plausible for the assigned nationality. These are creative fictional identities, not claims about real people or actual citizenship. Free agents have no team registration; staff have no team appointment. Vacant real-world staff slots remain vacant and can be filled by career-time hiring.
+

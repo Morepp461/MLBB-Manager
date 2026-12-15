@@ -35,6 +35,12 @@ class Stage6MatchEngineTest {
         assertEquals("OBJECTIVE_CONTROL",store.teamPhilosophy(teamId))
         store.setTeamPhilosophy(teamId,"EARLY_AGGRESSION")
         assertEquals("EARLY_AGGRESSION",store.teamPhilosophy(teamId))
+        val playerId=db.rawQuery("SELECT player_id FROM team_roster_memberships WHERE left_at IS NULL LIMIT 1",null).use {
+            assertTrue(it.moveToFirst());it.getString(0)
+        }
+        val hero=store.heroOptions().first()
+        store.setHeroProficiency(playerId,hero.id,88)
+        assertEquals(88,store.heroProficiency(playerId,hero.id))
         val nullableWinner=db.rawQuery("PRAGMA table_info(match_series)",null).use{c->
             var nullable=false
             while(c.moveToNext())if(c.getString(1)=="winner_team_id")nullable=c.getInt(3)==0

@@ -702,6 +702,9 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         return rows
     }
 
+    fun isDualRegistrationAllowed(seasonId:String,otherSeasonId:String):Boolean =
+        allowsDualRegistration(readableDatabase,seasonId,otherSeasonId)
+
     private fun allowsDualRegistration(db:SQLiteDatabase,seasonId:String,otherSeasonId:String):Boolean {
         fun allowed(id:String):Boolean {
             val json=q(db,"SELECT eligibility_json FROM competition_registration_windows WHERE season_id=? ORDER BY opens_at DESC LIMIT 1",arrayOf(id)) ?: return false

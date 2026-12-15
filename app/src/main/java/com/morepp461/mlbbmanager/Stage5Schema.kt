@@ -57,6 +57,7 @@ internal object Stage5Schema {
             """CREATE TABLE IF NOT EXISTS fixture_metadata(
                 fixture_id TEXT PRIMARY KEY,
                 round_label TEXT NOT NULL DEFAULT '',
+                round_number INTEGER NOT NULL DEFAULT 1 CHECK(round_number>=1),
                 timezone_id TEXT NOT NULL DEFAULT 'Asia/Jakarta',
                 venue TEXT,
                 best_of INTEGER NOT NULL DEFAULT 3 CHECK(best_of BETWEEN 1 AND 9 AND best_of%2=1 OR best_of=2),
@@ -215,10 +216,10 @@ internal object Stage5Schema {
             Profile("mpl-my","MPL_DOUBLE_RR_HYBRID",2,3,1,0,0,0,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/Malaysia/Season_18","Double round robin BO3; top six advance; hybrid playoffs."),
             Profile("mpl-mena","MPL_SINGLE_RR_HYBRID",1,3,3,0,0,1,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/MENA/Season_10","Single round robin BO3; match points 3/2/1/0 for 2-0 win, 2-1 win, 1-2 loss, 0-2 loss; top six advance."),
             Profile("mpl-sg","MPL_GROUP_RR",2,2,3,1,0,0,6,"DOUBLE_ELIMINATION",2,true,"https://liquipedia.net/mobilelegends/MPL/Singapore/Season_12","Two groups of five; double round robin BO2; top three per group advance to six-team double-elimination playoffs."),
-            Profile("mpl-kh","MPL_FORMAT_PENDING",1,3,1,0,0,0,0,"NONE",0,false,"https://liquipedia.net/mobilelegends/MPL/Cambodia/Season_11","Format requires additional source verification; schedule generation remains fail-closed."),
-            Profile("mdl-id","DEVELOPMENT_ROUND_ROBIN",1,3,1,0,0,0,0,"NONE",0,true,"https://liquipedia.net/mobilelegends/MDL/Indonesia/Season_13","Development competition uses a single round robin; no regional qualification."),
-            Profile("mdl-ph","DEVELOPMENT_ROUND_ROBIN",1,3,1,0,0,0,0,"NONE",0,true,"https://liquipedia.net/mobilelegends/MDL/Philippines/Season_8","Development competition uses a single round robin; no regional qualification."),
-            Profile("mal-my","DEVELOPMENT_ROUND_ROBIN",1,3,1,0,0,0,0,"NONE",0,true,"https://liquipedia.net/mobilelegends/MLBB_Academy_League/Season_6","Development competition uses a single round robin; no regional qualification.")
+            Profile("mpl-kh","MPL_SINGLE_RR_HYBRID",1,3,1,0,0,0,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/Cambodia/Season_11","Single round robin BO3; one point per match win; top six advance to hybrid playoffs. Playoff matches BO5 except grand final BO7."),
+            Profile("mdl-id","SWISS_5_ROUNDS",1,5,1,0,0,0,8,"SINGLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MDL/Indonesia/Season_13","16 teams; five Swiss rounds, BO5; teams reaching three wins qualify, three losses are eliminated; eight-team single-elimination playoffs, BO5 with BO7 grand final."),
+            Profile("mdl-ph","GROUP_SINGLE_RR",1,3,3,0,0,1,0,"NONE",2,true,"https://liquipedia.net/mobilelegends/MDL/Philippines/Season_8","12 teams in two groups of six; single round robin BO3; points 3/2/1/0 for 2-0 win, 2-1 win, 1-2 loss, 0-2 loss. Top three per group advance to play-ins; bottom three per group enter Last Chance."),
+            Profile("mal-my","MAL_MY_PHASED",1,3,3,0,0,1,6,"HYBRID_DOUBLE_ELIMINATION",2,false,"https://liquipedia.net/mobilelegends/MLBB_Academy_League/Season_6","Multi-phase format: two groups of six, group round robin, cross-group matches, top four per group to championship phase, double round robin groups, then six-team playoffs. Multi-phase scheduler must be enabled before simulation.")
         )
         profiles.forEach { p ->
             db.insertWithOnConflict("competition_format_profiles",null,ContentValues().apply {

@@ -20,7 +20,11 @@ data class CareerStartOptions(
     val ownerName: String? = null,
     val boardTargetType: String = "TOP_HALF",
     val boardTargetValue: String = "Top half",
-    val boardRationale: String = "Build a stable and competitive organization."
+    val boardRationale: String = "Build a stable and competitive organization.",
+    val firstTeamRosterTarget: Int = 6,
+    val academyRosterTarget: Int = 6,
+    val firstTeamStaffPlan: String = "Pending Stage 4",
+    val academyStaffPlan: String = "Pending Stage 4"
 )
 
 data class CareerOrganizationOption(val id: String, val name: String, val countryName: String, val ownerName: String?)
@@ -37,7 +41,11 @@ data class CareerHome(
     val ownerName: String?,
     val boardConfidence: Int,
     val target: String?,
-    val creationStep: Int
+    val creationStep: Int,
+    val firstTeamRosterTarget: Int?,
+    val academyRosterTarget: Int?,
+    val firstTeamStaffPlan: String?,
+    val academyStaffPlan: String?
 )
 
 class CareerManagementStore(context: Context) : GameDatabase(context) {
@@ -115,6 +123,8 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     val name=options.organizationName?.trim().orEmpty()
                     require(name.length in 2..100) { "Organization name must contain 2–100 characters." }
                     require(!options.ownerName.isNullOrBlank()) { "Owner name is required." }
+                    require(options.firstTeamRosterTarget in 6..10 && options.academyRosterTarget in 6..10) { "Initial roster plans must be between 6 and 10 players." }
+                    require(options.firstTeamStaffPlan.isNotBlank() && options.academyStaffPlan.isNotBlank()) { "Separate staff plans are required for first team and academy." }
                     val country=requireNotNull(options.countryId) { "Select the organization's country." }
                     require(exists(db,"SELECT 1 FROM countries WHERE id=?",arrayOf(country))) { "Unknown country." }
                     val competition=requireNotNull(options.competitionId) { "Select a competition." }
@@ -169,7 +179,9 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 db.insertOrThrow("organization_creation_steps",null,ContentValues().apply {
                     put("career_id",careerId); put("organization_id",organizationId); put("identity_step_status","COMPLETE")
                     put("roster_staff_step_status","PENDING_STAGE_4"); put("first_team_id",teams.first)
-                    put("academy_team_id",teams.second); put("owner_id",owner); put("created_at",now)
+                    put("academy_team_id",teams.second); put("owner_id",owner)
+                    put("first_team_roster_target",options.firstTeamRosterTarget); put("academy_roster_target",options.academyRosterTarget)
+                    put("first_team_staff_plan",options.firstTeamStaffPlan.trim()); put("academy_staff_plan",options.academyStaffPlan.trim()); put("created_at",now)
                 })
             }
             db.insertOrThrow("career_context",null,ContentValues().apply {
@@ -202,7 +214,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
     fun applyForJob(careerId: Long, organizationId: String) {
         val db=writableDatabase; db.beginTransaction()
         try {
-            val manager=queryString(db,"SELECT manager_id FROM career_context WHERE career_id=? AND employment_status='UNEMPLOYED'",arrayOf(careerId.toString()))
+            val manager=queryString(db,"SELECT manager_id FROM career_context WHERE career_id=? AND employment_status IN ('UNEMPLOYED','RESIGNED','DISMISSED')",arrayOf(careerId.toString()))
                 ?: error("Only an unemployed GM can apply for a job.")
             require(exists(db,"SELECT 1 FROM organizations o WHERE o.id=? AND EXISTS(SELECT 1 FROM teams t WHERE t.organization_id=o.id AND t.is_active=1)",arrayOf(organizationId))) { "Organization is not hiring or unavailable." }
             db.insertOrThrow("job_applications",null,ContentValues().apply {
@@ -219,7 +231,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             val context=db.rawQuery("SELECT manager_id,employment_status FROM career_context WHERE career_id=?",arrayOf(careerId.toString())).use {
                 if(it.moveToFirst()) it.getString(0) to it.getString(1) else null
             } ?: error("Career not found.")
-            require(context.second=="UNEMPLOYED") { "GM must be unemployed to accept a new offer." }
+            require(context.second in setOf("UNEMPLOYED","RESIGNED","DISMISSED")) { "GM must be unemployed to accept a new offer." }
             val offer=db.rawQuery("SELECT organization_id,salary_usd,expires_at,status FROM job_offers WHERE id=? AND manager_id=?",arrayOf(offerId,context.first)).use {
                 if(it.moveToFirst()) arrayOf(it.getString(0),it.getLong(1).toString(),it.getLong(2).toString(),it.getString(3)) else null
             } ?: error("Job offer not found.")
@@ -278,16 +290,20 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             """SELECT c.id,c.manager_name,c.difficulty,cc.background_key,cc.career_mode,cc.employment_status,
                o.name,cc.board_confidence,bt.target_value,cc.creation_step,
                (SELECT ow.display_name FROM ownership_history oh JOIN owners ow ON ow.id=oh.owner_id
-                WHERE oh.organization_id=o.id AND oh.ends_at IS NULL ORDER BY oh.starts_at DESC LIMIT 1)
+                WHERE oh.organization_id=o.id AND oh.ends_at IS NULL ORDER BY oh.starts_at DESC LIMIT 1),
+               cs.first_team_roster_target,cs.academy_roster_target,cs.first_team_staff_plan,cs.academy_staff_plan
                FROM careers c JOIN career_context cc ON cc.career_id=c.id
                LEFT JOIN organizations o ON o.id=cc.current_organization_id
                LEFT JOIN organization_board_targets bt ON bt.career_id=c.id AND bt.status='ACTIVE'
+               LEFT JOIN organization_creation_steps cs ON cs.career_id=c.id
                WHERE c.id=? ORDER BY bt.created_at DESC LIMIT 1""",arrayOf(careerId.toString())
         ).use { c ->
             check(c.moveToFirst()) { "Career context is missing." }
             CareerHome(c.getLong(0),c.getString(1),c.getString(3),c.getString(2),c.getString(4),c.getString(5),
                 if(c.isNull(6)) null else c.getString(6),if(c.isNull(10)) null else c.getString(10),
-                c.getInt(7),if(c.isNull(8)) null else c.getString(8),c.getInt(9))
+                c.getInt(7),if(c.isNull(8)) null else c.getString(8),c.getInt(9),
+                if(c.isNull(11)) null else c.getInt(11),if(c.isNull(12)) null else c.getInt(12),
+                if(c.isNull(13)) null else c.getString(13),if(c.isNull(14)) null else c.getString(14))
         }
     }
 

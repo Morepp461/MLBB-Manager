@@ -30,7 +30,7 @@ internal object Stage7Schema {
                     CHECK(status IN ('STARTED','COMPLETED','FAILED')),
                 event_count INTEGER NOT NULL DEFAULT 0 CHECK(event_count>=0),
                 created_at INTEGER NOT NULL, completed_at INTEGER,
-                UNIQUE(career_id,tick_date,seed),
+                UNIQUE(career_id,tick_date),
                 FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE
             )""",
             """CREATE TABLE IF NOT EXISTS finance_ledger(

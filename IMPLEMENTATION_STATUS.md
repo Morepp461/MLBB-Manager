@@ -202,3 +202,27 @@ Do not represent placeholder screens or sample values as live game simulation. I
 Hosted CI compiles instrumentation tests but does not claim runtime execution on a physical device/emulator. Device runtime QA, full presentation polish and release hardening remain Stage 8. Unsupported/unverified competition formats from Stage 5 remain fail-closed and cannot be simulated.
 
 **Stage 6 acceptance:** complete. **Stage 7 is ready to begin.**
+
+
+## Stage 7 — Simulasi dunia, keuangan, sejarah, save dan Database Editor
+
+**Status: DALAM PENGERJAAN.** Branch `feat/stage7-world-finance-history-save-editor`, PR #19. Baseline main schema v12; branch ini menambahkan migrasi aditif schema v13.
+
+### Sudah diimplementasikan pada branch
+- Schema v13 untuk profil AI organisasi, world tick, finance ledger, debt dan pembayaran, sponsor deal/settlement, status finansial, berita, rivalitas, sejarah append-only, awards, Hall of Fame, records, retirement, regen audit, save-slot/snapshot metadata, dan revisi Database Editor.
+- Finance ledger posting dan ringkasan, pembuatan utang, accrual bunga, pembayaran yang mengalokasikan bunga sebelum pokok, sponsor signing dan period settlement dengan penalti target.
+- Seeded world tick yang mencatat biaya operasional AI, status peringatan keuangan, berita, dan history event.
+- Rivalitas dinamis, pencatatan award/record/Hall of Fame, serta retirement pemain.
+- Validasi dasar record editor untuk ID duplikat dan penolakan field aturan kompetisi/slot resmi.
+- Android Living World & Finance dashboard terhubung ke navigasi.
+- Regression tests schema, integritas, ledger, world tick, debt, sponsor dan editor validation.
+
+### Masih wajib diselesaikan dalam Stage 7 yang sama
+- AI roster/transfer/staff lifecycle dan keputusan organisasi yang menerapkan seluruh aturan Stage 4/5.
+- Sponsor lifecycle lengkap, interest/payment schedule lengkap, insolvency, restrukturisasi, kebangkrutan dan slot replacement yang eligibility-safe.
+- Regeneration 90/7/3 yang menghasilkan pemain aktual, jalur staf/media setelah pensiun, kriteria Hall of Fame/record yang dievaluasi dari histori nyata.
+- Multi-save terisolasi per career, autosave triggers, atomic snapshots, ZIP export/restore per save, checksum verification dan recovery.
+- Database Editor Android dan desktop yang berfungsi penuh: CRUD, draft, validate, compare, package ZIP import/export, provenance/assets dan perlindungan data rules/slots.
+- UI dan integrasi menyeluruh dengan kalender, transfer, keuangan, berita dan history.
+
+Tidak ada klaim bahwa Stage 7 selesai sampai seluruh cakupan di atas, tes regresi, CI dan checkpoint final terpenuhi.

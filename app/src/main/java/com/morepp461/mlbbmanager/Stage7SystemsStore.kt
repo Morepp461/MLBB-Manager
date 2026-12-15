@@ -146,7 +146,8 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
                 put("outstanding_usd", remainingPrincipal); put("accrued_interest_usd", remainingInterest)
                 put("status", if (remainingPrincipal == 0L && remainingInterest == 0L) "PAID" else "ACTIVE")
             }, "id=?", arrayOf(debtId))
-            if (principalPaid > 0) insertLedger(db, careerId, debt.third, debtId, "DEBT_PRINCIPAL_PAYMENT", "DEBT", principalPaid, "EXPENSE", "Loan principal repayment", paidAt)
+            if (principalPaid > 0) insertLedger(db, careerId, debt.third, debtId, "DEBT_PRINCIPAL_PAYMENT", "DEBT", principalPaid, "EXPENSE", "Loan principal repayment", paidAt, affectsCash = false)
+            updateCashBalance(db, debt.third, amountUsd, "EXPENSE", paidAt)
             db.setTransactionSuccessful()
             return remainingPrincipal + remainingInterest
         } finally { db.endTransaction() }
@@ -317,7 +318,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
             db.update("organization_debts", ContentValues().apply {
                 put("accrued_interest_usd", accrued); put("last_interest_at", through); put("status", status)
             }, "id=?", arrayOf(debtId))
-            if (interest > 0) insertLedger(db, careerId, debt[0], debtId, "DEBT_INTEREST", "INTEREST", interest, "EXPENSE", "Accrued loan interest", through)
+            if (interest > 0) insertLedger(db, careerId, debt[0], debtId, "DEBT_INTEREST", "INTEREST", interest, "EXPENSE", "Accrued loan interest", through, affectsCash = false)
             db.setTransactionSuccessful()
             return accrued
         } finally { db.endTransaction() }
@@ -415,7 +416,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
     private fun requireOrganization(db: SQLiteDatabase, organizationId: String) {
         require(db.rawQuery("SELECT 1 FROM organizations WHERE id=?", arrayOf(organizationId)).use { it.moveToFirst() }) { "Organization not found" }
     }
-    private fun insertLedger(db: SQLiteDatabase, careerId: Long, orgId: String, ref: String, type: String, category: String, amount: Long, direction: String, description: String, at: Long, seed: Long? = null) {
+    private fun insertLedger(db: SQLiteDatabase, careerId: Long, orgId: String, ref: String, type: String, category: String, amount: Long, direction: String, description: String, at: Long, seed: Long? = null, affectsCash: Boolean = true) {
         require(amount > 0)
         db.insertOrThrow("finance_ledger", null, ContentValues().apply {
             put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("organization_id", orgId)
@@ -423,6 +424,9 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
             put("direction", direction); put("occurred_at", at); put("description", description)
             put("reference_type", "WORLD_EVENT"); put("reference_id", ref); if (seed != null) put("event_seed", seed)
         })
+        if (affectsCash) updateCashBalance(db, orgId, amount, direction, at)
+    }
+    private fun updateCashBalance(db: SQLiteDatabase, orgId: String, amount: Long, direction: String, at: Long) {
         val current = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE organization_id=?", arrayOf(orgId)).use {
             if (it.moveToFirst()) it.getLong(0) else db.rawQuery("SELECT COALESCE(SUM(balance_usd),0) FROM finance_accounts WHERE organization_id=?", arrayOf(orgId)).use { accounts -> accounts.moveToFirst(); accounts.getLong(0) }
         }
@@ -440,6 +444,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
             put("status", nextStatus); put("last_review_at", at); put("updated_at", at)
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
+
     private fun insertNews(db: SQLiteDatabase, careerId: Long, orgId: String, category: String, headline: String, body: String, confidence: Int, rumor: Boolean, eventId: String) {
         db.insertOrThrow("world_news", null, ContentValues().apply {
             put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("organization_id", orgId)

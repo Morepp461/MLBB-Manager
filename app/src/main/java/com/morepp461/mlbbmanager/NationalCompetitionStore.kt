@@ -96,7 +96,7 @@ fun CompetitionManagementStore.generateNationalEventSchedule(eventId:String):Int
             "DOUBLE_ELIMINATION" -> createNationalDoubleElimination(db,eventId,teams,bestOf)
             else -> error("Format event tidak didukung.")
         }
-        if(format in setOf("SINGLE_ELIMINATION","DOUBLE_ELIMINATION")) {
+        if(event[0] in setOf("SINGLE_ELIMINATION","DOUBLE_ELIMINATION")) {
             db.rawQuery("SELECT id,round_label,round_order FROM national_event_bracket_nodes WHERE event_id=? ORDER BY round_order,match_order",arrayOf(eventId)).use { c ->
                 while(c.moveToNext()) {
                     val nodeId=c.getString(0)

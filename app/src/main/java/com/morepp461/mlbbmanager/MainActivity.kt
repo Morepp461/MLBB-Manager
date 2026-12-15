@@ -45,6 +45,7 @@ private fun ManagerApp(store: CareerManagementStore) {
     var competitions by remember { mutableStateOf(emptyList<CareerCompetitionOption>()) }
     var countries by remember { mutableStateOf(emptyList<Pair<String,String>>()) }
     var slots by remember { mutableStateOf(emptyList<CareerSlotOption>()) }
+    var offers by remember { mutableStateOf(emptyList<CareerJobOffer>()) }
     var page by remember { mutableStateOf("CAREER") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -56,6 +57,7 @@ private fun ManagerApp(store: CareerManagementStore) {
                 Triple(store.home(),store.organizations(),store.competitions()) to store.countries()
             } }.onSuccess { data ->
                 home=data.first.first; organizations=data.first.second; competitions=data.first.third; countries=data.second
+                offers=home?.let { selected -> withContext(Dispatchers.IO){store.pendingJobOffers(selected.careerId)} } ?: emptyList()
             }.onFailure { error=it.message ?: "Local career data could not be loaded." }
         }
     }
@@ -120,11 +122,19 @@ private fun ManagerApp(store: CareerManagementStore) {
                             busy=false
                         }
                     })
-                    "JOBS" -> JobsScreen(home!!,organizations,onApply={org ->
+                    "JOBS" -> JobsScreen(home!!,organizations,offers,onApply={org ->
                         busy=true
                         scope.launch {
                             runCatching { withContext(Dispatchers.IO){store.applyForJob(home!!.careerId,org.id)} }
-                                .onSuccess { notice="Lamaran ke ${org.name} berhasil dicatat."; }
+                                .onSuccess { notice="Lamaran ke ${org.name} berhasil dicatat."; refresh() }
+                                .onFailure { error=it.message }
+                            busy=false
+                        }
+                    },onAccept={offer ->
+                        busy=true
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO){store.acceptJobOffer(home!!.careerId,offer.id)} }
+                                .onSuccess { notice="Job offer dari ${offer.organizationName} diterima."; refresh() }
                                 .onFailure { error=it.message }
                             busy=false
                         }
@@ -296,17 +306,27 @@ private fun BoardScreen(home: CareerHome,onSave:(String,String,String)->Unit) {
 }
 
 @Composable
-private fun JobsScreen(home: CareerHome,organizations:List<CareerOrganizationOption>,onApply:(CareerOrganizationOption)->Unit) {
+private fun JobsScreen(
+    home: CareerHome,
+    organizations: List<CareerOrganizationOption>,
+    offers: List<CareerJobOffer>,
+    onApply: (CareerOrganizationOption)->Unit,
+    onAccept: (CareerJobOffer)->Unit
+) {
     PanelCard {
         Text("JOB MARKET",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
         Text("Employment status: ${home.employmentStatus}",color=White,fontSize=17.sp,fontWeight=FontWeight.Bold)
         if(home.employmentStatus=="EMPLOYED") Text("GM must resign or be dismissed before applying for another organization.",color=Muted,fontSize=12.sp)
         else {
+            Text("Job offers",color=Muted,fontSize=11.sp)
+            if(offers.isEmpty()) Text("No active offer yet. Submit applications to active organizations.",color=Muted,fontSize=12.sp)
+            offers.forEach { offer ->
+                SelectableCard("${offer.organizationName} • USD ${offer.salaryUsd}","Expires: ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(offer.expiresAt))}",false){onAccept(offer)}
+            }
             Text("Available active organizations",color=Muted,fontSize=11.sp)
             if(organizations.isEmpty()) Text("No active organization is available in the installed database.",color=Muted,fontSize=12.sp)
-            organizations.forEach { org ->
-                SelectableCard(org.name,org.countryName,false){onApply(org)}
-            }
+            organizations.forEach { org -> SelectableCard(org.name,org.countryName,false){onApply(org)} }
+            Text("Tap an organization to submit an application. Accepting an offer closes competing pending offers.",color=Muted,fontSize=11.sp)
         }
     }
 }

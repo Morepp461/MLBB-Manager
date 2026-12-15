@@ -331,11 +331,9 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             if(organizationId!=null) {
                 val contractId=id("gm-contract")
                 val contractStart=now
-                val contractEnd=java.time.Instant.ofEpochMilli(contractStart).atZone(java.time.ZoneOffset.UTC)
-                    .plusYears(options.initialContractSeasons.toLong()).toInstant().toEpochMilli()
                 db.insertOrThrow("manager_contracts",null,ContentValues().apply {
                     put("id",contractId); put("manager_id",managerId); put("organization_id",organizationId)
-                    put("starts_at",contractStart); put("ends_at",contractEnd); put("salary_usd",options.initialSalaryUsd)
+                    put("starts_at",contractStart); putNull("ends_at"); put("salary_usd",options.initialSalaryUsd)
                 })
                 db.insertOrThrow("manager_contract_terms",null,ContentValues().apply {
                     put("contract_id",contractId); put("contract_seasons",options.initialContractSeasons)
@@ -455,11 +453,9 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             db.execSQL("UPDATE careers SET organization_name=(SELECT name FROM organizations WHERE id=?) WHERE id=?",arrayOf(offer[0],careerId))
             val contractId=id("gm-contract")
             val contractStart=System.currentTimeMillis()
-            val contractEnd=java.time.Instant.ofEpochMilli(contractStart).atZone(java.time.ZoneOffset.UTC)
-                .plusYears(offer[4]!!.toLong()).toInstant().toEpochMilli()
             db.insertOrThrow("manager_contracts",null,ContentValues().apply {
                 put("id",contractId); put("manager_id",context.first); put("organization_id",offer[0])
-                put("starts_at",contractStart); put("ends_at",contractEnd); put("salary_usd",offer[1]!!.toLong())
+                put("starts_at",contractStart); putNull("ends_at"); put("salary_usd",offer[1]!!.toLong())
             })
             db.insertOrThrow("manager_contract_terms",null,ContentValues().apply {
                 put("contract_id",contractId); put("contract_seasons",offer[4]!!.toInt())

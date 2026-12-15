@@ -99,6 +99,8 @@ class Stage4ManagementTest {
         val loanTarget=foreignPlayer(db,"loan")
         store.loanPlayer(home.careerId,loanTarget,first,20_000,60,1)
         assertEquals(1,store.activeLoans(home.careerId).size)
+        assertThrows(IllegalArgumentException::class.java){store.release(home.careerId,first,loanTarget)}
+        assertThrows(IllegalArgumentException::class.java){store.transferPlayer(home.careerId,loanTarget,first,1_000,1_000,1)}
         store.returnLoan(home.careerId,db.rawQuery("SELECT id FROM loans WHERE player_id=?",arrayOf(loanTarget)).use{it.moveToFirst();it.getString(0)})
         assertTrue(store.activeLoans(home.careerId).isEmpty())
         assertTrue(db.rawQuery("SELECT 1 FROM team_roster_memberships WHERE player_id=? AND membership_type='PERMANENT' AND left_at IS NULL",arrayOf(loanTarget)).use{it.moveToFirst()})

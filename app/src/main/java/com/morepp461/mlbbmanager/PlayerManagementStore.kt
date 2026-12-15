@@ -32,6 +32,21 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
  }
 
 
+
+ fun setSecondaryRole(career:Long,team:String,player:String,role:String,penalty:Int=15) {
+  val orgId=org(career);val db=writableDatabase
+  require(teamOrg(db,team,orgId)&&db.rawQuery("SELECT 1 FROM team_roster_memberships WHERE team_id=? AND player_id=? AND left_at IS NULL",arrayOf(team,player)).use{it.moveToFirst()}){"Pemain bukan anggota roster tim aktif."}
+  require(role in listOf("exp","jungle","mid","gold","roam")&&penalty in 1..40){"Role sekunder atau penalti tidak valid."}
+  val primary=db.rawQuery("SELECT primary_role_id FROM players WHERE id=?",arrayOf(player)).use{c->require(c.moveToFirst());if(c.isNull(0))null else c.getString(0)}
+  require(primary!=role){"Role sekunder tidak boleh sama dengan role utama."}
+  db.insertWithOnConflict("player_secondary_roles",null,ContentValues().apply{put("player_id",player);put("role_id",role);put("effectiveness_penalty",penalty)},SQLiteDatabase.CONFLICT_REPLACE)
+ }
+ fun secondaryRoles(player:String):List<String> {
+  val result=mutableListOf<String>()
+  readableDatabase.rawQuery("SELECT r.name FROM player_secondary_roles s JOIN game_roles r ON r.id=s.role_id WHERE s.player_id=? ORDER BY r.sort_order",arrayOf(player)).use{c->while(c.moveToNext())result+=c.getString(0)}
+  return result
+ }
+
  fun lineup(team:String):List<SquadLineupMember> {
   val result=mutableListOf<SquadLineupMember>()
   readableDatabase.rawQuery("""SELECT m.player_id,p.display_name,m.role_key,m.member_type,m.sort_order FROM team_lineup_members m JOIN players p ON p.id=m.player_id WHERE m.team_id=? ORDER BY CASE m.member_type WHEN 'STARTER' THEN 0 ELSE 1 END,m.sort_order""",arrayOf(team)).use{c->while(c.moveToNext())result+=SquadLineupMember(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getInt(4))}

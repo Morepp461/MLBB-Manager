@@ -29,7 +29,12 @@ data class CareerStartOptions(
     val firstTeamPlayerIds: List<String> = emptyList(),
     val academyPlayerIds: List<String> = emptyList(),
     val firstTeamStaffIds: List<String> = emptyList(),
-    val academyStaffIds: List<String> = emptyList()
+    val academyStaffIds: List<String> = emptyList(),
+    val initialSalaryUsd: Long = 0,
+    val initialContractSeasons: Int = 1,
+    val initialSigningBonusUsd: Long = 0,
+    val initialPerformanceBonusUsd: Long = 0,
+    val initialDismissalCompensationUsd: Long = 0
 )
 
 data class CareerOrganizationOption(val id: String, val name: String, val countryName: String, val ownerName: String?)
@@ -142,6 +147,10 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         require(options.difficulty in DIFFICULTIES) { "Unsupported difficulty." }
         require(options.background in BACKGROUNDS) { "Unsupported GM background." }
         require(options.mode in MODES) { "Unsupported career start mode." }
+        if(options.mode!="UNEMPLOYED") {
+            require(options.initialSalaryUsd>0 && options.initialContractSeasons in 1..6) { "An employed career requires a salary and a 1–6 season GM contract." }
+            require(options.initialSigningBonusUsd>=0 && options.initialPerformanceBonusUsd>=0 && options.initialDismissalCompensationUsd>=0) { "Contract bonuses and compensation cannot be negative." }
+        }
         require(options.birthDate == null || runCatching { java.time.LocalDate.parse(options.birthDate) }.isSuccess) { "Birth date must use YYYY-MM-DD." }
         require(options.countryId == null || exists(readableDatabase,"SELECT 1 FROM countries WHERE id=?",arrayOf(options.countryId))) { "Unknown GM country." }
         val db=writableDatabase
@@ -313,6 +322,22 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 put("background_key",options.background); put("background_effects_json",effects)
                 put("board_confidence",difficultyBoardConfidence(options.difficulty)); put("creation_step",creationStep); put("created_at",now)
             })
+            if(organizationId!=null) {
+                val contractId=id("gm-contract")
+                val contractStart=now
+                val contractEnd=java.time.Instant.ofEpochMilli(contractStart).atZone(java.time.ZoneOffset.UTC)
+                    .plusYears(options.initialContractSeasons.toLong()).toInstant().toEpochMilli()
+                db.insertOrThrow("manager_contracts",null,ContentValues().apply {
+                    put("id",contractId); put("manager_id",managerId); put("organization_id",organizationId)
+                    put("starts_at",contractStart); put("ends_at",contractEnd); put("salary_usd",options.initialSalaryUsd)
+                })
+                db.insertOrThrow("manager_contract_terms",null,ContentValues().apply {
+                    put("contract_id",contractId); put("contract_seasons",options.initialContractSeasons)
+                    put("signing_bonus_usd",options.initialSigningBonusUsd)
+                    put("performance_bonus_usd",options.initialPerformanceBonusUsd)
+                    put("dismissal_compensation_usd",options.initialDismissalCompensationUsd)
+                })
+            }
             if(organizationId!=null) {
                 val currentOwnerId=createdOwnerId ?: queryString(db,
                     "SELECT owner_id FROM ownership_history WHERE organization_id=? AND ends_at IS NULL ORDER BY starts_at DESC LIMIT 1",

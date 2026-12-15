@@ -101,4 +101,4 @@ Android maps them to inbox items and UI refresh signals.
 - organization.update_board_target — supersede the previous target and append a new active target.
 
 All creation and employment transitions are transactional. Slot replacement records are career-scoped and do not mutate the bundled competition rules.
-
+- career.dismiss — record a board dismissal, close the active GM contract, and return the GM to the job market.

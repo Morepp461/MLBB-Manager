@@ -149,8 +149,8 @@ internal object Stage3Schema {
         )
         statements.forEach(db::execSQL)
         db.execSQL(
-            "INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(3,?,?,?)",
-            arrayOf("GM career and organization management", System.currentTimeMillis(), "stage3-career-org-v1")
+            "INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(4,?,?,?)",
+            arrayOf("GM career and organization management", System.currentTimeMillis(), "stage3-career-org-v2")
         )
     }
 }

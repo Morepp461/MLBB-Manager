@@ -1,13 +1,13 @@
 # Implementation Status
 
 Baseline: documentation v1.0  
-Active implementation branch: `feat/android-rust-foundation`
+Active implementation branch: `feat/game-database-world-data`
 
 ## Overall stage status
 
 - **Stage 1 — Fondasi aplikasi dan toolchain: SELESAI**
-- **Next eligible stage: Stage 2 — Database game dan data dunia**
-- Stage 2 has not been started.
+- **Stage 2 — Database game dan data dunia: DALAM PENGERJAAN**
+- Stage 3 remains blocked until the Stage 2 final checkpoint is verified.
 
 ## Delivered foundation components
 

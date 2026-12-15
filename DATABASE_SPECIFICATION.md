@@ -81,3 +81,10 @@ Gunakan pagination dan materialized summaries untuk dashboard. Jalankan simulasi
 ## 9. Migration
 
 Migration berurutan, transaksional, dan memiliki rollback strategy bila aman. Untuk migrasi yang tidak dapat di-rollback, buat backup sebelum perubahan. Save lama tidak boleh diubah diam-diam oleh update database dunia.
+
+
+## Stage 2 implementation baseline (schema v2)
+
+The implemented Android SQLite schema is defined by `GameDatabase` and is version 2. It preserves Stage 1 career rows when upgrading v1 to v2. Foreign keys and WAL are enabled; DDL is idempotent and upgrades are transactional through SQLiteOpenHelper. The schema includes provenance/package metadata; region/country/language/role references; organizations, owners, ownership history, teams, players, citizenships, attributes, hero proficiency/catalogue, staff and staff assignments; competitions and immutable rule snapshots; seasons, stages, fixtures; roster registrations, contracts, transfers and player loans; sponsor contracts, finance accounts/transactions/loan agreements, facilities, training plans/sessions, scrims, GM profiles/contracts/job offers/applications, news, rivalries, awards, Hall of Fame, records, save metadata, event log, migration history and import history.
+
+Community package content schema 1 is JSON with a required provenance manifest and stable record IDs. The importer is size-limited, validates identifiers/versions/license metadata, writes in one transaction, records SHA-256, and rejects competition-rule or team-slot payloads. Supported arrays are organizations, teams, players, heroes, staff and competitions. No community package can alter competition rule snapshots or slot counts.

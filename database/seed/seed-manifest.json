@@ -1,0 +1,25 @@
+{
+  "package_id": "mlbb-manager.reference-seed",
+  "version": "1.0.0",
+  "content_schema_version": 1,
+  "min_game_version": "0.1.0",
+  "license_id": "CC0-1.0",
+  "source_name": "MLBB Manager original reference taxonomy",
+  "source_url": "https://github.com/Morepp461/MLBB-Manager",
+  "attribution": "Original generic region, language, and role taxonomy. Country reference labels/codes checked against United Nations Statistics Division M49. No third-party esports identity or artwork is bundled.",
+  "record_counts": {
+    "regions": 6,
+    "countries": 22,
+    "languages": 7,
+    "game_roles": 5,
+    "organizations": 0,
+    "players": 0,
+    "staff": 0,
+    "heroes": 0,
+    "competitions": 0
+  },
+  "restrictions": {
+    "community_can_change_competition_rules": false,
+    "community_can_change_team_slots": false
+  }
+}

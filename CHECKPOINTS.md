@@ -5,6 +5,7 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 ## Status keseluruhan
 
 - Tahap selesai: **1/8**
+- Tahap aktif: **Tahap 2 — Database game dan data dunia (DALAM PENGERJAAN)**
 - Tahap aktif berikutnya: **Tahap 2 — Database game dan data dunia**
 - Status proyek: **TAHAP 1 SELESAI**
 - Aturan batch: satu tahap tepat satu batch; tidak ada sub-batch atau pemecahan tahap.
@@ -14,7 +15,7 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 | Tahap | Nama | Status | Checkpoint |
 |---|---|---|---|
 | 1 | Fondasi aplikasi dan toolchain | **SELESAI** | Checkpoint 2026-12-15 |
-| 2 | Database game dan data dunia | MENUNGGU | Belum dimulai |
+| 2 | Database game dan data dunia | **DALAM PENGERJAAN** | Branch `feat/game-database-world-data`; belum ada checkpoint final |
 | 3 | Karier GM dan manajemen organisasi | MENUNGGU | Belum dimulai |
 | 4 | Pemain, roster, staf, kontrak dan pengembangan | MENUNGGU | Belum dimulai |
 | 5 | Kompetisi, kalender dan tim nasional | MENUNGGU | Belum dimulai |

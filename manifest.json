@@ -24,7 +24,9 @@
     "TESTING_AND_QA.md",
     "UI_UX_SPECIFICATION.md",
     "WORLD_SIMULATION.md",
-    "point.md"
+    "point.md",
+    "database/SCHEMA_AND_IMPORT.md",
+    "database/seed/seed-manifest.json"
   ],
-  "note": "Questions 1-155 reconstructed from available conversation context; decisions not verifiable are not fabricated."
+  "note": "Questions 1-155 reconstructed from available conversation context; decisions not verifiable are not fabricated. Stage 2 database implementation and seed manifest are maintained alongside the baseline documents."
 }

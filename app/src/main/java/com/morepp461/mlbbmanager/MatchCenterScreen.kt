@@ -57,7 +57,7 @@ fun MatchCenterScreen(
     LaunchedEffect(summary,speedMode) {
         val events=summary?.events ?: emptyList()
         visibleEvents=emptyList()
-        val pause=when(speedMode) { 1->500L;2->200L;3->100L;else->0L }
+        val pause=when(speedMode) { 0->1000L;1->500L;2->200L;3->100L;else->0L }
         for(event in events) {
             visibleEvents=visibleEvents+event
             if(pause>0) delay(pause)
@@ -223,7 +223,7 @@ private fun MatchMapMvp(result:MatchSimulationSummary) {
                 Text(lane,color=MatchMuted,fontSize=9.sp,modifier=Modifier.width(38.dp))
                 Column(Modifier.weight(1f)) {
                     LinearProgressIndicator(
-                        progress={homeCount.toFloat()/total.toFloat()},
+                        progress=homeCount.toFloat()/total.toFloat(),
                         modifier=Modifier.fillMaxWidth().height(7.dp),
                         color=MatchRed,trackColor=MatchGold
                     )

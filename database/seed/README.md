@@ -48,7 +48,7 @@ File: `app/src/main/assets/database/seed/development-leagues-2026.json`
 - No third-party logos, player portraits, photos or game artwork are included.
 - Competition rule snapshots remain metadata-only until Stage 5 validates official formats.
 
-- Named staff coverage gaps in development data: MDL ID S13 — Kagendra, Cosmic Frogs and Pabz Esports; MAL MY S6 — On Point Esports. The MDL PH S8 staff names are populated from the season participant roster table. No placeholder identities are created.
+- Four development teams have no verifiable named staff in the consulted sources: Kagendra, Cosmic Frogs, Pabz Esports and On Point Esports. These are intentional vacancies and can be filled by hiring during a career; no false real-world appointments are created.
 - All 17 MPL-affiliated academy teams have their own staff assignment.
 
 ### Global MPL staff snapshot
@@ -56,7 +56,7 @@ File: `app/src/main/assets/database/seed/development-leagues-2026.json`
 File: `app/src/main/assets/database/seed/mpl-global-staff-2026.json`
 
 - Coverage: 94 named staff and 94 team-staff assignments across 43 of the 44 supplemental MPL teams.
-- EverGarden has no named staff identity in the consulted season source; no placeholder staff identity is fabricated.
+- EverGarden has no named staff identity in the consulted season source. Its staff positions remain vacant and can be filled through career-time hiring.
 - Sources include the 2026 MPL PH, MY, KH, SG and MENA season roster pages and cross-checks listed in the package manifest.
 - License marker: `FACTUAL_REFERENCE`. This identifies the package as factual names/roles only and does not claim that every source grants an open redistribution license. Legal review is required before third-party redistribution.
 - No source prose, logos, portraits, photos or artwork are copied.

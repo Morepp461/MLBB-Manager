@@ -64,7 +64,7 @@ fun PlayerManagementScreen(home:CareerHome,store:PlayerManagementStore) {
      OutlinedTextField(loanDuration,{loanDuration=it},label={Text("Loan seasons")},modifier=Modifier.weight(1f))
     }
     market.forEach{p->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-     Column(Modifier.weight(1f)){Text(p.name,color=Color.White);Text(p.role+" • OVR "+p.overall+" • POT "+p.potential+" • Salary USD "+(p.contractSalary?:0),color=Color.LightGray,fontSize=10.sp)}
+     Column(Modifier.weight(1f)){Text(p.name,color=Color.White);Text(p.role+" • OVR "+p.overall+" • POT "+p.potential+" • Salary USD "+(p.salary?:0),color=Color.LightGray,fontSize=10.sp)}
      TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.transferPlayer(home.careerId,p.id,team!!.id,transferFee.toLongOrNull()?:0,salary.toLongOrNull()?:0,duration.toIntOrNull()?:1)}}.onSuccess{note="Permanent transfer completed.";refresh()}.onFailure{error=it.message}}}){Text("TRANSFER")}
      TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.loanPlayer(home.careerId,p.id,team!!.id,loanFee.toLongOrNull()?:0,wageShare.toIntOrNull()?:50,loanDuration.toIntOrNull()?:1)}}.onSuccess{note="Loan completed.";refresh()}.onFailure{error=it.message}}}){Text("LOAN")}
     }}

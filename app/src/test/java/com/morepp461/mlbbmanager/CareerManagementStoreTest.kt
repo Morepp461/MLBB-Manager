@@ -20,6 +20,8 @@ class CareerManagementStoreTest {
         assertEquals("UNEMPLOYED",home.employmentStatus)
         assertEquals(1,store.writableDatabase.rawQuery("SELECT version FROM migration_history WHERE version=4",null).count)
         assertEquals("ANALYST",home.background)
+        assertEquals("Indonesian",home.primaryLanguageName)
+        assertEquals(1,store.writableDatabase.rawQuery("SELECT manager_id FROM manager_language_profiles WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?) AND is_primary=1",arrayOf(home.careerId.toString())).count)
         assertEquals("Medium",home.difficulty)
         assertEquals(14,home.globalReputation)
         assertEquals(16,home.regionalReputation)

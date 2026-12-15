@@ -68,3 +68,15 @@ No release until:
 - localization reviewed,
 - performance target met on representative devices,
 - legal/data provenance review completed.
+
+## Stage 3 acceptance coverage
+
+- Career start supports Take a Job, Create Organization, and Unemployed without treating legacy Stage 1 metadata as a playable career.
+- GM name, birth date, country, background, and difficulty are validated and persisted.
+- Background modifiers create bounded global/regional/tier reputation and specialist strengths.
+- Career-specific owner/board state and board target history persist; a changed directive supersedes rather than overwrites the prior target.
+- Organization creation is atomic across identity, owner, ownership history, first-team/academy shells, target, and career-scoped slot replacement.
+- Slot replacement requires an active slot tied to an official rule snapshot for the selected competition; mismatched and non-official slots are rejected.
+- First-team and academy roster plans both enforce 6–10; their staff plans remain separate and are explicitly handed to Stage 4 for actual player/staff assignments.
+- Job applications, expiring offers, explicit offer acceptance, competing-offer closure, GM contract creation, resignation, and dismissal preserve employment history.
+- Version 2 → 3 migration preserves existing career metadata and all Stage 2 world data.

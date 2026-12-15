@@ -3,6 +3,7 @@ package com.morepp461.mlbbmanager
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import org.json.JSONObject
 import java.util.UUID
 
 data class CareerStartOptions(
@@ -343,7 +344,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             db.execSQL("UPDATE careers SET organization_name='Unemployed' WHERE id=?",arrayOf(careerId))
             db.insertOrThrow("career_events",null,ContentValues().apply {
                 put("id",id("event")); put("career_id",careerId); put("event_type","GM_DISMISSED")
-                put("occurred_at",now); put("payload_json",org.json.JSONObject().put("reason",reason).toString())
+                put("occurred_at",now); put("payload_json",JSONObject().put("reason",reason).toString())
             })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
@@ -365,14 +366,14 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             db.insertOrThrow("career_events",null,ContentValues().apply {
                 put("id",id("event")); put("career_id",careerId); put("event_type","BOARD_TARGET_CHANGED")
                 put("occurred_at",System.currentTimeMillis())
-                put("payload_json",org.json.JSONObject().put("target_type",targetType).put("target_value",targetValue).put("rationale",rationale).toString())
+                put("payload_json",JSONObject().put("target_type",targetType).put("target_value",targetValue).put("rationale",rationale).toString())
             })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
     }
 
     private fun home(db: SQLiteDatabase, careerId: Long): CareerHome {
-        db.rawQuery(
+        return db.rawQuery(
             """SELECT c.id,c.manager_name,c.difficulty,cc.background_key,cc.career_mode,cc.employment_status,
                o.name,cc.board_confidence,bt.target_value,cc.creation_step,
                (SELECT ow.display_name FROM ownership_history oh JOIN owners ow ON ow.id=oh.owner_id

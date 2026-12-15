@@ -232,6 +232,48 @@ internal object Stage5Schema {
                 put("updated_at",System.currentTimeMillis())
             },SQLiteDatabase.CONFLICT_IGNORE)
         }
+
+        profiles.filter { it.verified }.forEach { p ->
+            val rulesId="${p.id}-stage5-2026-v1"
+            val rulesJson="""{"format_key":"${p.key}","regular_legs":${p.legs},"best_of":${p.bo},"points":{"win":${p.win},"draw":${p.draw},"loss":${p.loss},"close_loss":${p.closeLoss}},"playoff_teams":${p.playoffTeams},"playoff_format":"${p.playoff}","group_count":${p.groups},"source_url":"${p.url}","source_note":"${p.note.replace("\"","'")}"}"""
+            val hash=MessageDigest.getInstance("SHA-256").digest(rulesJson.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+            db.insertWithOnConflict("competition_rules",null,ContentValues().apply {
+                put("id",rulesId);put("competition_id",p.id);put("rules_version","stage5-2026-v1")
+                put("rules_json",rulesJson);put("content_hash",hash);put("is_official",0)
+            },SQLiteDatabase.CONFLICT_IGNORE)
+            db.execSQL("UPDATE competition_seasons SET rule_snapshot_id=? WHERE competition_id=? AND season_label LIKE '%2026%'",
+                arrayOf(rulesId,p.id))
+            val firstStage=when {
+                p.key.startsWith("SWISS") -> "SWISS_5_ROUNDS"
+                p.key=="MPL_DOUBLE_RR_HYBRID" -> "DOUBLE_ROUND_ROBIN"
+                p.key=="MPL_SINGLE_RR_HYBRID" -> "SINGLE_ROUND_ROBIN"
+                p.key=="MPL_GROUP_RR" -> "GROUP_DOUBLE_ROUND_ROBIN"
+                p.key=="GROUP_SINGLE_RR" -> "GROUP_SINGLE_ROUND_ROBIN"
+                else -> p.key
+            }
+            db.execSQL("UPDATE stages SET format_key=? WHERE season_id IN (SELECT id FROM competition_seasons WHERE competition_id=? AND season_label LIKE '%2026%') AND stage_order=1",
+                arrayOf(firstStage,p.id))
+            if(p.playoff!="NONE") db.execSQL("UPDATE stages SET format_key=? WHERE season_id IN (SELECT id FROM competition_seasons WHERE competition_id=? AND season_label LIKE '%2026%') AND stage_order=2",
+                arrayOf(p.playoff,p.id))
+        }
+        val seasons=db.rawQuery("SELECT s.id,c.name,s.season_label,s.starts_at,s.ends_at FROM competition_seasons s JOIN competitions c ON c.id=s.competition_id",null)
+        seasons.use { c ->
+            while(c.moveToNext()) {
+                val seasonId=c.getString(0)
+                val start=runCatching { java.time.LocalDate.parse(c.getString(3)) }.getOrNull() ?: continue
+                val end=if(c.isNull(4)) start else runCatching { java.time.LocalDate.parse(c.getString(4)) }.getOrNull() ?: start
+                val zone=java.time.ZoneId.of("Asia/Jakarta")
+                val startAt=start.atStartOfDay(zone).toInstant().toEpochMilli()
+                val endAt=end.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+                db.insertWithOnConflict("calendar_events",null,ContentValues().apply {
+                    put("id","cal:season:$seasonId");put("event_type","COMPETITION")
+                    put("title",c.getString(1)+" • "+c.getString(2));put("starts_at",startAt);put("ends_at",endAt)
+                    put("timezone_id","Asia/Jakarta");put("competition_season_id",seasonId)
+                    put("status","SCHEDULED");put("created_at",System.currentTimeMillis())
+                },SQLiteDatabase.CONFLICT_IGNORE)
+            }
+        }
     }
 
     private data class Profile(

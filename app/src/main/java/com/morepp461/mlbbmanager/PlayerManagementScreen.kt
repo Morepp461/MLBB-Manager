@@ -56,7 +56,7 @@ fun PlayerManagementScreen(home:CareerHome,store:PlayerManagementStore) {
    "FREE AGENTS"->{
     Button(onClick={create=true}){Text("CREATE PLAYER")}
     free.forEach{p->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Column(Modifier.weight(1f)){Text(p.name,color=Color.White);Text(p.role+" • "+(p.age?.toString()?: "Age unknown")+" • OVR "+p.overall,fontSize=10.sp,color=Color.LightGray)}
-      TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){run { val offer=store.offerPlayerContract(home.careerId,p.id,salary.toLongOrNull()?:0,duration.toIntOrNull()?:1,buyout.toLongOrNull());store.acceptPlayerContractOffer(offer,team!!.id) }}}.onSuccess{note="Contract negotiated and player signed.";refresh()}.onFailure{error=it.message}}}){Text("SIGN")}
+      TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){run { val offer=store.offerPlayerContract(home.careerId,p.id,salary.toLongOrNull()?:0,duration.toIntOrNull()?:1,buyout.toLongOrNull());store.acceptPlayerContractOffer(home.careerId,offer,team!!.id) }}}.onSuccess{note="Contract negotiated and player signed.";refresh()}.onFailure{error=it.message}}}){Text("SIGN")}
       TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.scout(home.careerId,p.id)}}.onSuccess{note="Scouting report created.";refresh()}.onFailure{error=it.message}}}){Text("SCOUT")}
     }}
    }

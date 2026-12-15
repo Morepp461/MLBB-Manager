@@ -632,7 +632,7 @@ pub fn simulate_game(
     }
     record_event(
         &mut events,
-        minute,
+        duration_minutes,
         "BASE",
         "RESULT",
         format!(

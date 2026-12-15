@@ -20,7 +20,8 @@ internal object Stage4Schema {
    """CREATE TABLE IF NOT EXISTS player_secondary_roles(player_id TEXT NOT NULL,role_id TEXT NOT NULL,effectiveness_penalty INTEGER NOT NULL DEFAULT 15 CHECK(effectiveness_penalty BETWEEN 1 AND 40),PRIMARY KEY(player_id,role_id),FOREIGN KEY(player_id) REFERENCES players(id) ON DELETE CASCADE,FOREIGN KEY(role_id) REFERENCES game_roles(id))""",
    "CREATE INDEX IF NOT EXISTS idx_scouting_career_player ON scouting_reports(career_id,player_id,created_at)",
    "CREATE INDEX IF NOT EXISTS idx_training_player_time ON player_training_sessions(player_id,occurred_at)",
-   "CREATE INDEX IF NOT EXISTS idx_scrim_career_time ON scrim_sessions(career_id,scheduled_at)"
+   "CREATE INDEX IF NOT EXISTS idx_scrim_career_time ON scrim_sessions(career_id,scheduled_at)","""CREATE TABLE IF NOT EXISTS team_lineup_members(team_id TEXT NOT NULL,player_id TEXT NOT NULL,role_key TEXT NOT NULL CHECK(role_key IN ('exp','jungle','mid','gold','roam')),member_type TEXT NOT NULL CHECK(member_type IN ('STARTER','SUBSTITUTE')),sort_order INTEGER NOT NULL CHECK(sort_order BETWEEN 1 AND 5),updated_at INTEGER NOT NULL,PRIMARY KEY(team_id,player_id),UNIQUE(team_id,member_type,role_key),FOREIGN KEY(team_id) REFERENCES teams(id) ON DELETE CASCADE,FOREIGN KEY(player_id) REFERENCES players(id) ON DELETE CASCADE)""",
+   "CREATE INDEX IF NOT EXISTS idx_lineup_team_type ON team_lineup_members(team_id,member_type,sort_order)"
   ).forEach { sql -> runCatching { db.execSQL(sql) }.getOrElse { throw IllegalStateException("Stage 4 schema statement failed: " + sql, it) } }
   db.execSQL("""INSERT OR IGNORE INTO team_roster_memberships(id,team_id,player_id,joined_at,left_at,membership_type,source)
    SELECT 'registration:'||rr.id,rr.team_id,rr.player_id,rr.registered_at,rr.released_at,'PERMANENT','DATABASE_REGISTRATION'

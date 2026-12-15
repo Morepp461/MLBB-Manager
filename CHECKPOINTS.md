@@ -184,7 +184,7 @@ Setiap checkpoint berikutnya harus menambahkan satu entri final dengan bukti com
 - **Penyelesaian cakupan roster global:** [PR #10](https://github.com/Morepp461/MLBB-Manager/pull/10), merge commit `0fa6d18d5be911eb2442187412fe06c245057e62`.
 - **CI PR #10:** [Run #49514717597](https://github.com/Morepp461/MLBB-Manager/actions/runs/49514717597) — SUCCESS.
 - **CI main setelah merge:** [Run #49515330162](https://github.com/Morepp461/MLBB-Manager/actions/runs/49515330162) — SUCCESS.
-- **Database baseline sebelum koreksi:** schema v7. Branch koreksi menambahkan schema v9 dengan migrasi aditif/idempotent untuk database MDL.
+- **Database baseline sebelum koreksi:** schema v7. Branch koreksi menambahkan schema v10 dengan migrasi aditif/idempotent untuk database MDL, staf global, dan pool kandidat fiksi.
 - **Debug APK artifact:** `mlbb-manager-debug-apk`, diunggah pada CI PR dan main.
 
 #### Hasil implementasi sistem

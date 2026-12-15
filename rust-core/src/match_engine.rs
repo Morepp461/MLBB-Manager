@@ -409,8 +409,10 @@ pub fn simulate_game(
     let mut away_towers = 3u8;
     let mut home_lord = 0u8;
     let mut away_lord = 0u8;
+    let mut duration_minutes = 0u16;
     for tick in 1..=40 {
         let minute = tick;
+        duration_minutes = minute;
         let phase_late = tick >= 25;
         let home_style = match home.philosophy {
             Philosophy::EarlyAggression => 7,
@@ -644,7 +646,7 @@ pub fn simulate_game(
         } else {
             away.id.clone()
         },
-        duration_minutes: minute,
+        duration_minutes,
         home: home_stats,
         away: away_stats,
         home_players: hp,

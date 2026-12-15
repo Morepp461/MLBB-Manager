@@ -174,8 +174,8 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.update("player_contract_negotiations",ContentValues().apply{put("status","ACCEPTED")},"id=?",arrayOf(offer));db.setTransactionSuccessful()
   }finally{db.endTransaction()}
  }
- fun transferPlayer(career:Long,player:String,team:String,fee:Long,salary:Long,seasons:Int) {
-  require(fee>=0&&salary>=0&&(if(NativeBridge.isAvailable) NativeBridge.validateContractSeasons(seasons) else seasons in 1..6)){"Term transfer tidak valid."}
+ fun transferPlayer(career:Long,player:String,team:String,fee:Long,salary:Long,seasons:Int,buyout:Long?=null) {
+  require(fee>=0&&salary>=0&&(if(NativeBridge.isAvailable) NativeBridge.validateContractSeasons(seasons) else seasons in 1..6)&&(buyout==null||buyout>=0)){"Term transfer tidak valid."}
   val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis();db.beginTransaction()
   try {
    require(teamOrg(db,team,orgId)&&teamType(db,team)=="FIRST"&&rosterCount(db,team)<10){"First team tidak valid atau roster penuh."}
@@ -185,7 +185,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE team_id=? AND player_id=? AND left_at IS NULL",arrayOf(now,source.second,player))
    db.insertOrThrow("transfers",null,ContentValues().apply{put("id","transfer:"+UUID.randomUUID());put("player_id",player);put("from_organization_id",source.first);put("to_organization_id",orgId);put("fee_usd",fee);put("completed_at",now)})
    val cid="contract:"+UUID.randomUUID()
-   db.insertOrThrow("contracts",null,ContentValues().apply{put("id",cid);put("player_id",player);put("organization_id",orgId);put("starts_at",now);put("ends_at",now+seasons*365L*86400000L);put("salary_usd",salary);putNull("buyout_usd")})
+   db.insertOrThrow("contracts",null,ContentValues().apply{put("id",cid);put("player_id",player);put("organization_id",orgId);put("starts_at",now);put("ends_at",now+seasons*365L*86400000L);put("salary_usd",salary);if(buyout==null)putNull("buyout_usd")else put("buyout_usd",buyout)})
    db.insertOrThrow("player_contract_terms",null,ContentValues().apply{put("contract_id",cid);put("contract_seasons",seasons);put("status","ACTIVE");put("signed_at",now)})
    membership(db,team,player,now,"PERMANENT","TRANSFER_IN");db.setTransactionSuccessful()
   }finally{db.endTransaction()}

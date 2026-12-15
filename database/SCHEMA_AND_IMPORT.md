@@ -81,7 +81,7 @@ Future high-volume match-stat tables belong to the match-engine stage, not this 
 ## Stage 3 migration details — version 4
 
 Version 4 is additive and idempotent. It preserves the Stage 2 world catalog and adds:
-- Career context, employment state, owner/board state, and board target history.
+- Career context, employment state, GM primary-language profiles, owner/board state, and board target history.
 - GM reputation keyed by region and competition tier, plus specialist attributes.
 - Official competition slot records and career-scoped replacement history. The community importer continues to reject these records.
 - Owner personality, custom organization logo URI, and initial-capital setup profiles.

@@ -23,6 +23,7 @@ internal object Stage5Schema {
                 close_loss_points INTEGER NOT NULL DEFAULT 0 CHECK(close_loss_points BETWEEN 0 AND 10),
                 playoff_teams INTEGER NOT NULL DEFAULT 0 CHECK(playoff_teams BETWEEN 0 AND 32),
                 playoff_format TEXT NOT NULL DEFAULT 'NONE',
+                playoff_early_best_of INTEGER NOT NULL DEFAULT 5 CHECK(playoff_early_best_of BETWEEN 1 AND 9 AND playoff_early_best_of%2=1 OR playoff_early_best_of=2),
                 group_count INTEGER NOT NULL DEFAULT 0 CHECK(group_count BETWEEN 0 AND 16),
                 verified INTEGER NOT NULL DEFAULT 0 CHECK(verified IN (0,1)),
                 source_url TEXT NOT NULL,
@@ -272,13 +273,17 @@ internal object Stage5Schema {
             Profile("mdl-id","SWISS_5_ROUNDS",1,5,1,0,0,0,8,"SINGLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MDL/Indonesia/Season_13","16 teams; five Swiss rounds, BO5; teams reaching three wins qualify, three losses are eliminated; eight-team single-elimination playoffs, BO5 with BO7 grand final."),
             Profile("mdl-ph","GROUP_SINGLE_RR",1,3,3,0,0,1,0,"NONE",2,true,"https://liquipedia.net/mobilelegends/MDL/Philippines/Season_8","12 teams in two groups of six; single round robin BO3; points 3/2/1/0 for 2-0 win, 2-1 win, 1-2 loss, 0-2 loss. Top three per group advance to play-ins; bottom three per group enter Last Chance."),
             Profile("mal-my","MAL_MY_PHASED",1,3,3,0,0,1,6,"HYBRID_DOUBLE_ELIMINATION",2,false,"https://liquipedia.net/mobilelegends/MLBB_Academy_League/Season_6","Multi-phase format: two groups of six, group round robin, cross-group matches, top four per group to championship phase, double round robin groups, then six-team playoffs. Multi-phase scheduler must be enabled before simulation.")
+            ,Profile("mtc-tr","MTC_DOUBLE_RR",2,3,3,0,0,1,6,"DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MTC_Turkiye_Championship/Season_8","Eight teams; double round robin BO3; match points 3/2/1/0; top six advance to double-elimination playoffs. Top two seeds receive a bye. Playoff early rounds BO3, later rounds BO5, grand final BO7.",3)
+            ,Profile("mct-amer","MCT_AMER_SWISS_GROUPS",1,3,1,0,0,0,12,"HYBRID_DOUBLE_ELIMINATION",2,false,"https://liquipedia.net/mobilelegends/MCT/2026/Americas/Split_2","Two eight-team Swiss groups; five rounds, three wins advance and three losses eliminate; top six per group advance to hybrid playoffs. Group-aware Swiss and 12-team playoff progression are not yet enabled.")
+            ,Profile("mct-sea","MCT_SEA_STAGED",1,1,1,0,0,0,8,"HYBRID_DOUBLE_ELIMINATION",4,false,"https://en.moonton.com/news/362.html","Four groups of three; Groups A-C BO1, Group D BO3; third place in A-C to a BO1 last-chance round robin; eight-team hybrid knockout with BO3 matches, lower final BO5 and grand final BO7. Multi-stage qualification is not yet enabled.")
+            ,Profile("m8-world","M8_WILDCARD_AND_MAIN",1,3,1,0,0,0,8,"DOUBLE_ELIMINATION",2,false,"https://mlbbesports.com/news/m8-world-championship-to-set-sail-from-bangkok-to-istanbul-tournament-format-venue-and-ticketing-unveiled-for-historic-european-debut","Wildcard: ten teams in two groups of five, BO1 single round robin; top one per group directly qualifies and second/third cross-group single-elimination BO5 for final spot. Main stage: 16-team five-round Swiss, then eight-team double elimination BO3/BO5/BO7. Multi-stage qualification is not yet enabled.")
         )
         profiles.forEach { p ->
             db.insertWithOnConflict("competition_format_profiles",null,ContentValues().apply {
                 put("competition_id",p.id); put("format_key",p.key); put("regular_legs",p.legs)
                 put("regular_best_of",p.bo); put("win_points",p.win); put("draw_points",p.draw)
                 put("loss_points",p.loss); put("close_loss_points",p.closeLoss); put("playoff_teams",p.playoffTeams)
-                put("playoff_format",p.playoff); put("group_count",p.groups)
+                put("playoff_format",p.playoff); put("playoff_early_best_of",p.earlyBo); put("group_count",p.groups)
                 put("verified",if(p.verified) 1 else 0); put("source_url",p.url)
                 put("source_note",p.note); put("rules_version","stage5-2026-v1")
                 put("updated_at",System.currentTimeMillis())
@@ -331,6 +336,6 @@ internal object Stage5Schema {
     private data class Profile(
         val id:String,val key:String,val legs:Int,val bo:Int,val win:Int,val draw:Int,
         val loss:Int,val closeLoss:Int,val playoffTeams:Int,val playoff:String,val groups:Int,val verified:Boolean,
-        val url:String,val note:String
+        val url:String,val note:String,val earlyBo:Int=5
     )
 }

@@ -132,11 +132,14 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     require(exists(db,"SELECT 1 FROM competitions WHERE id=? AND is_active=1",arrayOf(competition))) { "Competition is not active." }
                     val slot=requireNotNull(options.slotId) { "Select an official competition slot." }
                     val slotData=db.rawQuery(
-                        "SELECT competition_id,organization_id,slot_label FROM official_competition_slots WHERE id=? AND is_active=1",
+                        """SELECT s.competition_id,s.organization_id,s.slot_label FROM official_competition_slots s
+                           JOIN competition_rules r ON r.competition_id=s.competition_id
+                             AND r.rules_version=s.rules_version AND r.is_official=1
+                           WHERE s.id=? AND s.is_active=1""",
                         arrayOf(slot)
                     ).use { c -> if(c.moveToFirst()) Triple(c.getString(0),if(c.isNull(1)) null else c.getString(1),c.getString(2)) else null }
                         ?: error("The selected official slot is no longer available.")
-                    require(slotData.first==competition) { "The selected slot does not belong to this competition." }
+                    require(slotData.first==competition) { "The selected slot does not belong to this competition." }\n                    require(slotData.third.isNotBlank()) { "Official slot label is invalid." }
                     organizationId=id("org")
                     organizationName=name
                     db.insertOrThrow("organizations",null,ContentValues().apply {

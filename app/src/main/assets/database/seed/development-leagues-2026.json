@@ -105,20 +105,6 @@
       "is_fictional": false
     },
     {
-      "id": "mpl26-my-org-selangor-red-giants",
-      "name": "SRG Academy",
-      "short_name": "SRG Academy",
-      "country_id": "MY",
-      "is_fictional": false
-    },
-    {
-      "id": "mpl26-my-org-team-rey",
-      "name": "Team Rey x PDRM Esports",
-      "short_name": "Team Rey x PDRM Esports",
-      "country_id": "MY",
-      "is_fictional": false
-    },
-    {
       "id": "dev26-my-org-pixel-esports",
       "name": "Pixel Esports",
       "short_name": "Pixel Esports",

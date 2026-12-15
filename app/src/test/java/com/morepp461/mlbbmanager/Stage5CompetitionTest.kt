@@ -173,8 +173,12 @@ class Stage5CompetitionTest {
         store.recordNationalBracketResult(lowerFinal.id,2,0)
         val grandFinal=store.nationalEventBracket(event).first{it.round=="Grand Final"}
         assertEquals("READY",grandFinal.status)
-        store.recordNationalBracketResult(grandFinal.id,3,0)
-        assertEquals("COMPLETED",store.nationalEventBracket(event).first{it.round=="Grand Final"}.status)
+        store.recordNationalBracketResult(grandFinal.id,0,3)
+        val reset=store.nationalEventBracket(event).first{it.round=="Grand Final Reset"}
+        assertEquals("READY",reset.status)
+        assertTrue(store.calendar().any{it.title.contains("Grand Final Reset") && it.status=="SCHEDULED"})
+        store.recordNationalBracketResult(reset.id,3,2)
+        assertEquals("COMPLETED",store.nationalEventBracket(event).first{it.round=="Grand Final Reset"}.status)
         store.close()
     }
 

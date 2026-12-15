@@ -172,6 +172,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         sourceColumn:String,sourceId:String,eventId:String,homeId:String,homeName:String,
         awayId:String,awayName:String,bestOf:Int,careerId:Long,seed:Long,speedMode:Int,isBracket:Boolean
     ):MatchSimulationSummary {
+        require(NativeBridge.isAvailable) { "Rust match engine tidak tersedia pada perangkat ini." }
         require(sourceColumn in setOf("national_event_match_id","national_bracket_node_id"))
         require(bestOf in 1..9 && (bestOf%2==1 || bestOf==2)) { "National event BO format belum didukung." }
         val db=writableDatabase
@@ -687,7 +688,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
                 ?: selectedPool.filter{it.id !in used}.maxByOrNull{overall(it)}
             if(pick!=null){selected[role]=pick;used+=pick.id}
         }
-        require(roleOrder.all{selected[it]!=null}) { "National team "+info[1]+" belum dapat memenuhi lima role." }
+        require(roleOrder.all{selected[it]!=null}) { "National team "+info[1]!!+" belum dapat memenuhi lima role." }
         val ordered=roleOrder.map{selected[it]!!}
         val playerData=IntArray(35)
         val skills=IntArray(5*heroes.size)
@@ -727,7 +728,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         }
         val meta=intArrayOf(philosophyCode[philosophy] ?: 5,50,coachValue("game_knowledge"),
             coachValue("analysis"),coachValue("leadership"),coachValue("development"))
-        return MatchTeamInput(teamId,info[1],ordered,playerData,skills,meta)
+        return MatchTeamInput(teamId,info[1]!!,ordered,playerData,skills,meta)
     }
 
     private fun loadMatchPlayer(

@@ -49,14 +49,6 @@ class CareerManagementStoreTest {
         db.execSQL("INSERT INTO competition_rules(id,competition_id,rules_version,rules_json,content_hash,is_official) VALUES('rule:test','comp:test','1.0','{}','${"a".repeat(64)}',1)")
         db.execSQL("INSERT INTO official_competition_slots(id,competition_id,slot_key,slot_label,rules_version,source_hash) VALUES('slot:test','comp:test','slot-1','Test Slot','1.0','${"b".repeat(64)}')")
         db.execSQL("INSERT INTO competition_seasons(id,competition_id,season_label,rule_snapshot_id) VALUES('season:test','comp:test','2026','rule:test')")
-        (1..12).forEach { number ->
-            val playerId=if(number<=6) "player:first:$number" else "player:academy:$number"
-            db.execSQL("INSERT INTO players(id,display_name,birth_date,primary_role_id,is_active,is_fictional) VALUES(?,?,'2010-01-01','mid',1,1)",arrayOf(playerId,"Player $number"))
-        }
-        db.execSQL("INSERT INTO staff(id,display_name,specialization,is_fictional) VALUES('staff:first','First Coach','Coach',1)")
-        db.execSQL("INSERT INTO staff(id,display_name,specialization,is_fictional) VALUES('staff:academy','Academy Coach','Coach',1)")
-        val firstPlayers=(1..6).map { "player:first:$it" }
-        val academyPlayers=(7..12).map { "player:academy:$it" }
         val home=store.startCareer(CareerStartOptions(
             managerName="GM Test",birthDate=null,countryId="ID",background="EXPERIENCED_MANAGER",difficulty="Medium",
             mode="CREATE_ORGANIZATION",organizationName="Test Org",competitionId="comp:test",slotId="slot:test",
@@ -64,8 +56,6 @@ class CareerManagementStoreTest {
             initialSalaryUsd=100000,initialContractSeasons=2,initialSigningBonusUsd=5000,
             initialPerformanceBonusUsd=10000,initialDismissalCompensationUsd=25000,
             firstTeamRosterTarget=6,academyRosterTarget=6,firstTeamStaffPlan="First Coach",academyStaffPlan="Academy Coach",
-            firstTeamPlayerIds=firstPlayers,academyPlayerIds=academyPlayers,
-            firstTeamStaffIds=listOf("staff:first"),academyStaffIds=listOf("staff:academy")
         ))
         assertEquals("Test Org",home.organizationName)
         assertEquals("Test Owner",home.ownerName)
@@ -80,9 +70,9 @@ class CareerManagementStoreTest {
         assertEquals(2,db.rawQuery("SELECT id FROM teams WHERE organization_id=(SELECT current_organization_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).count)
         assertEquals(1,db.rawQuery("SELECT career_id FROM organization_creation_steps WHERE career_id=?",arrayOf(home.careerId.toString())).count)
         db.rawQuery("SELECT first_team_roster_target,academy_roster_target FROM organization_creation_steps WHERE career_id=?",arrayOf(home.careerId.toString())).use { cursor -> assertTrue(cursor.moveToFirst()); assertEquals(6,cursor.getInt(0)); assertEquals(6,cursor.getInt(1)) }
-        assertEquals(12,db.rawQuery("SELECT id FROM roster_registrations WHERE team_id IN (SELECT id FROM teams WHERE organization_id=(SELECT current_organization_id FROM career_context WHERE career_id=?))",arrayOf(home.careerId.toString())).count)
-        assertEquals(2,db.rawQuery("SELECT ts.staff_id FROM team_staff ts JOIN teams t ON t.id=ts.team_id WHERE t.organization_id=(SELECT current_organization_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).count)
-        assertEquals(1,db.rawQuery("SELECT career_id FROM organization_creation_steps WHERE career_id=? AND roster_staff_step_status='COMPLETE'",arrayOf(home.careerId.toString())).count)
+        assertEquals(0,db.rawQuery("SELECT id FROM roster_registrations WHERE team_id IN (SELECT id FROM teams WHERE organization_id=(SELECT current_organization_id FROM career_context WHERE career_id=?))",arrayOf(home.careerId.toString())).count)
+        assertEquals(0,db.rawQuery("SELECT ts.staff_id FROM team_staff ts JOIN teams t ON t.id=ts.team_id WHERE t.organization_id=(SELECT current_organization_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).count)
+        assertEquals(1,db.rawQuery("SELECT career_id FROM organization_creation_steps WHERE career_id=? AND roster_staff_step_status='PENDING_STAGE_4'",arrayOf(home.careerId.toString())).count)
         store.close()
     }
 
@@ -95,18 +85,11 @@ class CareerManagementStoreTest {
         db.execSQL("INSERT INTO competitions(id,name,tier,is_active) VALUES('comp:b','B','PRO',1)")
         db.execSQL("INSERT INTO competition_rules(id,competition_id,rules_version,rules_json,content_hash,is_official) VALUES('rule:b','comp:b','1.0','{}','${"a".repeat(64)}',1)")
         db.execSQL("INSERT INTO official_competition_slots(id,competition_id,slot_key,slot_label,rules_version,source_hash) VALUES('slot:b','comp:b','slot-1','B Slot','1.0','${"b".repeat(64)}')")
-        val firstPlayers=(1..6).map { "player:first:$it" }
-        val academyPlayers=(7..12).map { "player:academy:$it" }
-        (firstPlayers+academyPlayers).forEachIndexed { index,playerId ->
-            db.execSQL("INSERT INTO players(id,display_name,birth_date,primary_role_id,is_active,is_fictional) VALUES(?,?,'2010-01-01','mid',1,1)",arrayOf(playerId,"Player $index"))
-        }
-        db.execSQL("INSERT INTO staff(id,display_name,specialization,is_fictional) VALUES('staff:first','First Coach','Coach',1)")
-        db.execSQL("INSERT INTO staff(id,display_name,specialization,is_fictional) VALUES('staff:academy','Academy Coach','Coach',1)")
         assertThrows(IllegalArgumentException::class.java) {
             store.startCareer(CareerStartOptions("GM",null,"ID","BEGINNER","Medium","CREATE_ORGANIZATION",
                 organizationName="Org",competitionId="comp:a",slotId="slot:b",ownerName="Owner",
-                firstTeamPlayerIds=firstPlayers,academyPlayerIds=academyPlayers,
-                firstTeamStaffIds=listOf("staff:first"),academyStaffIds=listOf("staff:academy")))
+                firstTeamRosterTarget=6,academyRosterTarget=6,
+                firstTeamStaffPlan="First Coach",academyStaffPlan="Academy Coach"))
         }
         store.close()
     }

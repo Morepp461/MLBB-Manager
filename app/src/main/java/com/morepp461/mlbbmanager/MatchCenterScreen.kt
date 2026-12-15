@@ -135,6 +135,57 @@ fun MatchCenterScreen(
                         }
                     }
                 }
+                if(userTeam!=null) {
+                    Text("PLAYER HERO MASTERY",color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                    val selectedPlayer=rosterPlayers.firstOrNull{it.id==selectedPlayerId}
+                    val selectedHero=heroOptions.firstOrNull{it.id==selectedHeroId}
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
+                        Box(Modifier.weight(1f)) {
+                            OutlinedButton(onClick={playerMenu=true},modifier=Modifier.fillMaxWidth()) {
+                                Text(selectedPlayer?.name ?: "Select player",fontSize=9.sp,maxLines=1)
+                            }
+                            DropdownMenu(expanded=playerMenu,onDismissRequest={playerMenu=false}) {
+                                rosterPlayers.forEach { player->
+                                    DropdownMenuItem(text={Text(player.name)},onClick={
+                                        selectedPlayerId=player.id;playerMenu=false
+                                        scope.launch { heroMastery=withContext(Dispatchers.IO){store.heroProficiency(player.id,selectedHeroId)}.toFloat() }
+                                    })
+                                }
+                            }
+                        }
+                        Box(Modifier.weight(1f)) {
+                            OutlinedButton(onClick={heroMenu=true},modifier=Modifier.fillMaxWidth()) {
+                                Text(selectedHero?.name ?: "Select hero",fontSize=9.sp,maxLines=1)
+                            }
+                            DropdownMenu(expanded=heroMenu,onDismissRequest={heroMenu=false}) {
+                                heroOptions.forEach { hero->
+                                    DropdownMenuItem(text={Text(hero.name+" • "+hero.role)},onClick={
+                                        selectedHeroId=hero.id;heroMenu=false
+                                        scope.launch { heroMastery=withContext(Dispatchers.IO){store.heroProficiency(selectedPlayerId,hero.id)}.toFloat() }
+                                    })
+                                }
+                            }
+                        }
+                    }
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text("Proficiency",color=MatchMuted,fontSize=10.sp,modifier=Modifier.weight(1f))
+                        Text(heroMastery.roundToInt().toString()+"/100",color=MatchGold,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                    }
+                    Slider(value=heroMastery,onValueChange={heroMastery=it},valueRange=1f..100f,steps=98)
+                    Button(
+                        enabled=selectedPlayer!=null && selectedHero!=null,
+                        onClick={
+                            scope.launch {
+                                runCatching { withContext(Dispatchers.IO) {
+                                    store.setHeroProficiency(selectedPlayerId,selectedHeroId,heroMastery.roundToInt())
+                                } }.onSuccess { onMessage("Hero proficiency saved for "+(selectedPlayer?.name ?: "player")+".") }
+                                    .onFailure { onError(it.message ?: "Gagal menyimpan hero proficiency.") }
+                            }
+                        },
+                        colors=ButtonDefaults.buttonColors(containerColor=MatchGold,contentColor=Color.Black),
+                        modifier=Modifier.fillMaxWidth()
+                    ) { Text("SAVE HERO PROFICIENCY",fontSize=10.sp,fontWeight=FontWeight.Bold) }
+                }
                 Text("SIMULATION PLAYBACK",color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
                 Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                     listOf("1×","2×","5×","10×","Instant").forEachIndexed { index,label->

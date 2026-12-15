@@ -376,7 +376,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             addNode("GF",6,1,"Grand Final",homeSource="br:$seasonId:UF:1",homeOutcome="WINNER",awaySource="br:$seasonId:LF:1",awayOutcome="WINNER",bo=7)
             scheduleBracketCalendar(db,seasonId)
             db.setTransactionSuccessful()
-            return 9
+            return 10
         } finally { db.endTransaction() }
     }
 

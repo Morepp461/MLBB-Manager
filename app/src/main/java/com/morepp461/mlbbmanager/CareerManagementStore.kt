@@ -494,6 +494,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         writableDatabase.insertWithOnConflict("manager_regional_reputation",null,ContentValues().apply {
             put("manager_id",manager); put("region_id",regionId); put("score",score); put("updated_at",System.currentTimeMillis())
         },SQLiteDatabase.CONFLICT_REPLACE)
+        writableDatabase.execSQL("UPDATE manager_reputation SET regional_score=(SELECT CAST(AVG(score) AS INTEGER) FROM manager_regional_reputation WHERE manager_id=?) WHERE manager_id=?",arrayOf(manager,manager))
         writableDatabase.execSQL("""UPDATE manager_reputation SET regional_score=?
             WHERE manager_id=? AND EXISTS(
                 SELECT 1 FROM manager_profiles mp JOIN countries co ON co.id=mp.country_id
@@ -509,6 +510,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             put("manager_id",manager); put("competition_tier",competitionTier.trim().uppercase())
             put("score",score); put("updated_at",System.currentTimeMillis())
         },SQLiteDatabase.CONFLICT_REPLACE)
+        writableDatabase.execSQL("UPDATE manager_reputation SET tier_score=(SELECT CAST(AVG(score) AS INTEGER) FROM manager_tier_reputation WHERE manager_id=?) WHERE manager_id=?",arrayOf(manager,manager))
     }
 
     fun boardDirectives(careerId: Long): List<CareerBoardDirective> {

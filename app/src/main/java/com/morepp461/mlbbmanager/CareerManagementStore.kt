@@ -180,7 +180,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 "CREATE_ORGANIZATION" -> {
                     val name=options.organizationName?.trim().orEmpty()
                     require(name.length in 2..100) { "Organization name must contain 2–100 characters." }
-                    require(options.ownerName?.trim()?.length in 1..80) { "Owner name must contain 1–80 characters." }
+                    require(options.ownerName?.trim()?.length?.let { it in 1..80 } == true) { "Owner name must contain 1–80 characters." }
                     require(options.boardTargetType in BOARD_TARGETS && options.boardTargetValue.isNotBlank() && options.boardRationale.isNotBlank()) { "A valid owner/board target is required." }
                     require(options.ownerPersonality in OWNER_PERSONALITIES && options.initialCapitalUsd>0) { "Select a valid owner personality and positive starting capital." }
                     require(options.organizationLogoUri==null || android.net.Uri.parse(options.organizationLogoUri).scheme in setOf("content","file")) { "Organization logo must be a local image reference." }

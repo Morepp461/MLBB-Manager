@@ -35,12 +35,22 @@ class GameDatabaseTest {
         assertEquals(107, sql.rawQuery("SELECT COUNT(*) FROM teams", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(655, sql.rawQuery("SELECT COUNT(*) FROM players", null).use {
+        assertEquals(695, sql.rawQuery("SELECT COUNT(*) FROM players", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(164, sql.rawQuery("SELECT COUNT(*) FROM staff", null).use {
+        assertEquals(188, sql.rawQuery("SELECT COUNT(*) FROM staff", null).use {
             it.moveToFirst(); it.getInt(0)
         })
+
+        assertEquals(40, sql.rawQuery("SELECT COUNT(*) FROM players WHERE id LIKE 'fa26-%' AND is_active=1 AND is_fictional=1", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(24, sql.rawQuery("SELECT COUNT(*) FROM staff WHERE id LIKE 'fst26-%' AND is_fictional=1", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(40, sql.rawQuery("SELECT COUNT(*) FROM player_citizenships WHERE player_id LIKE 'fa26-%' AND is_primary=1", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(0, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE player_id LIKE 'fa26-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(0, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE staff_id LIKE 'fst26-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        listOf("ID","PH","MY","SG","KH","TH","EG","SA").forEach { country ->
+            assertEquals("free-agent nationality $country", 5, sql.rawQuery("SELECT COUNT(*) FROM players WHERE id LIKE 'fa26-' || lower(?) || '-%' AND nationality_country_id=?", arrayOf(country,country)).use { it.moveToFirst(); it.getInt(0) })
+            assertEquals("fictional staff nationality $country", 3, sql.rawQuery("SELECT COUNT(*) FROM staff WHERE id LIKE 'fst26-' || lower(?) || '-%' AND country_id=?", arrayOf(country,country)).use { it.moveToFirst(); it.getInt(0) })
+        }
         assertEquals(655, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations", null).use {
             it.moveToFirst(); it.getInt(0)
         })
@@ -79,6 +89,7 @@ class GameDatabaseTest {
         assertEquals(0, sql.rawQuery("SELECT COUNT(*) FROM teams t WHERE t.team_type='ACADEMY' AND NOT EXISTS (SELECT 1 FROM team_staff ts WHERE ts.team_id=t.id)", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(94, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id LIKE 'mpl26-%'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM database_packages WHERE package_id='community.mpl-global-staff-2026'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM database_packages WHERE package_id='community.fictional-free-agents-2026'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(43, sql.rawQuery("SELECT COUNT(DISTINCT team_id) FROM team_staff WHERE team_id LIKE 'mpl26-%'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(98, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE competition_season_id='mal-my-s6-2026'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(116, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE competition_season_id='mdl-id-s13-2026'", null).use { it.moveToFirst(); it.getInt(0) })

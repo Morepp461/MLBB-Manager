@@ -24,6 +24,12 @@ class CareerManagementStoreTest {
         assertEquals(16,home.regionalReputation)
         assertEquals(30,home.rosterBuilding)
         assertNull(home.organizationName)
+        assertEquals(1,store.writableDatabase.rawQuery("SELECT manager_id FROM manager_regional_reputation WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).count)
+        assertTrue(store.writableDatabase.rawQuery("SELECT manager_id FROM manager_tier_reputation WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).count>0)
+        store.setRegionalReputation(home.careerId,"sea",33)
+        store.setTierReputation(home.careerId,"PRO",44)
+        assertEquals(33,store.writableDatabase.rawQuery("SELECT score FROM manager_regional_reputation WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?) AND region_id='sea'",arrayOf(home.careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(44,store.writableDatabase.rawQuery("SELECT score FROM manager_tier_reputation WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?) AND competition_tier='PRO'",arrayOf(home.careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
         store.close()
     }
 

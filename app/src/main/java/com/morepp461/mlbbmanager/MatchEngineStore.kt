@@ -32,6 +32,7 @@ data class MatchTeamSummary(
     val kills:Int,val deaths:Int,val assists:Int,val gold:Int,val turrets:Int,
     val turtles:Int,val lords:Int,val baseHealth:Int,val damage:Int
 )
+data class MatchDraftAction(val game:Int,val teamName:String,val action:String,val heroName:String)
 data class MatchPlayerSummary(
     val playerName:String,val heroName:String,val kills:Int,val deaths:Int,val assists:Int,
     val gold:Int,val damage:Int,val rating:Int
@@ -41,7 +42,7 @@ data class MatchSimulationSummary(
     val homeWins:Int,val awayWins:Int,val isDraw:Boolean,val engineVersion:String,
     val homeStats:MatchTeamSummary,val awayStats:MatchTeamSummary,
     val homePlayers:List<MatchPlayerSummary>,val awayPlayers:List<MatchPlayerSummary>,
-    val events:List<MatchTimelineItem>
+    val draft:List<MatchDraftAction>,val events:List<MatchTimelineItem>
 )
 
 private data class MatchHero(
@@ -241,7 +242,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             homeWins,awayWins,isDraw,result.optString("engineVersion","stage6-engine"),
             teamSummary(last.getJSONObject("home")),teamSummary(last.getJSONObject("away")),
             playerSummaries(last.getJSONArray("homePlayers"),home,heroes),
-            playerSummaries(last.getJSONArray("awayPlayers"),away,heroes),events
+            playerSummaries(last.getJSONArray("awayPlayers"),away,heroes),draftActions(games,home.name,away.name,heroes),events
         )
     }
 
@@ -377,7 +378,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         return MatchSimulationSummary(
             fixtureId,home.name,away.name,winnerName,homeWins,awayWins,isDraw,
             result.optString("engineVersion","stage6-engine"),homeFinal,awayFinal,
-            homePlayerFinal,awayPlayerFinal,timeline
+            homePlayerFinal,awayPlayerFinal,draftActions(gameArray,home.name,away.name,heroes),timeline
         )
     }
 
@@ -430,7 +431,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             result.optString("engineVersion","stage6-engine"),teamSummary(last.getJSONObject("home")),
             teamSummary(last.getJSONObject("away")),
             playerSummaries(last.getJSONArray("homePlayers"),home,heroes),
-            playerSummaries(last.getJSONArray("awayPlayers"),away,heroes),timeline
+            playerSummaries(last.getJSONArray("awayPlayers"),away,heroes),draftActions(gameArray,home.name,away.name,heroes),timeline
         )
         val snapshot=JSONObject().apply {
             put("bracketNodeId",nodeId);put("seasonId",node[0]);put("seed",seed);put("bestOf",bestOf)
@@ -503,6 +504,14 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             }
             return rows
         }
+        val draft=mutableListOf<MatchDraftAction>()
+        db.rawQuery("""SELECT g.game_number,COALESCE(t.name,n.display_name),d.action_type,h.display_name
+            FROM match_draft_actions d JOIN match_games g ON g.id=d.game_id
+            LEFT JOIN teams t ON t.id=d.team_id LEFT JOIN national_teams n ON n.id=d.team_id
+            JOIN heroes h ON h.id=d.hero_id WHERE g.series_id=? ORDER BY g.game_number,d.action_order""",
+            arrayOf(series[0]!!)).use { c->
+            while(c.moveToNext())draft+=MatchDraftAction(c.getInt(0),c.getString(1),c.getString(2),c.getString(3))
+        }
         val timeline=mutableListOf<MatchTimelineItem>()
         db.rawQuery("""SELECT g.game_number,e.minute,e.lane_key,e.event_type,e.description
             FROM match_events e JOIN match_games g ON g.id=e.game_id
@@ -512,7 +521,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         val isDraw=series[5]==null
         val winner=if(isDraw)"Draw" else if(series[5]==series[1])series[2]!! else series[4]!!
         return MatchSimulationSummary(displayId,series[2]!!,series[4]!!,winner,series[6]!!.toInt(),series[7]!!.toInt(),
-            isDraw,series[8]!!,homeStats,awayStats,loadPlayers(series[1]!!),loadPlayers(series[3]!!),timeline)
+            isDraw,series[8]!!,homeStats,awayStats,loadPlayers(series[1]!!),loadPlayers(series[3]!!),draft,timeline)
     }
 
     private fun persistGames(
@@ -762,6 +771,21 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         db.rawQuery("""SELECT r.rules_version FROM competition_seasons s
             JOIN competition_rules r ON r.id=s.rule_snapshot_id WHERE s.id=?""",arrayOf(seasonId))
             .use{c->if(c.moveToFirst())c.getString(0) else "unversioned"}
+
+    private fun draftActions(games:JSONArray,homeName:String,awayName:String,heroes:List<MatchHero>):List<MatchDraftAction> {
+        val rows=mutableListOf<MatchDraftAction>()
+        for(gameIndex in 0 until games.length()) {
+            val actions=games.getJSONObject(gameIndex).getJSONArray("draft")
+            for(i in 0 until actions.length()) {
+                val action=actions.getJSONObject(i)
+                val heroIndex=action.getString("heroId").substringAfterLast('-').toIntOrNull() ?: 0
+                val hero=heroes.getOrNull(heroIndex) ?: continue
+                val team=if(action.getString("teamId")=="HOME")homeName else awayName
+                rows+=MatchDraftAction(gameIndex+1,team,action.getString("action"),hero.name)
+            }
+        }
+        return rows
+    }
 
     private fun teamSummary(o:JSONObject)=MatchTeamSummary(
         o.getInt("kills"),o.getInt("deaths"),o.getInt("assists"),o.getInt("gold"),

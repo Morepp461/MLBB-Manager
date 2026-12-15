@@ -3,6 +3,7 @@ pub mod database;
 pub mod domain;
 pub mod match_engine;
 pub mod world;
+pub mod world_simulation;
 
 use jni::objects::{JClass, JIntArray, JString};
 use jni::sys::{jboolean, jint, jlong, jstring};

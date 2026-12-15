@@ -43,10 +43,7 @@ mod tests {
 
     #[test]
     fn same_seed_is_reproducible() {
-        assert_eq!(
-            simulate_match(75, 70, 12345),
-            simulate_match(75, 70, 12345)
-        );
+        assert_eq!(simulate_match(75, 70, 12345), simulate_match(75, 70, 12345));
     }
 
     #[test]
@@ -57,9 +54,7 @@ mod tests {
 
     #[test]
     fn equal_strengths_can_produce_both_outcomes() {
-        let outcomes: Vec<bool> = (0..100)
-            .map(|seed| simulate_match(50, 50, seed))
-            .collect();
+        let outcomes: Vec<bool> = (0..100).map(|seed| simulate_match(50, 50, seed)).collect();
         assert!(outcomes.iter().any(|value| *value));
         assert!(outcomes.iter().any(|value| !*value));
     }

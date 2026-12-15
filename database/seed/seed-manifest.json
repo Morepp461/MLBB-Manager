@@ -14,11 +14,11 @@
     "game_roles": 5,
     "organizations": 90,
     "teams": 107,
-    "players": 627,
-    "staff": 149,
+    "players": 649,
+    "staff": 151,
     "competitions": 15,
     "competition_seasons": 23,
-    "roster_registrations": 627,
+    "roster_registrations": 649,
     "historical_awards": 18
   },
   "bundled_packs": [
@@ -78,10 +78,10 @@
       "record_counts": {
         "organizations": 23,
         "teams": 40,
-        "players": 268,
-        "staff": 34,
-        "team_staff": 34,
-        "roster_registrations": 268
+        "players": 290,
+        "staff": 36,
+        "team_staff": 36,
+        "roster_registrations": 290
       },
       "snapshot_date": "2026-12-15",
       "leagues": [
@@ -89,7 +89,7 @@
         "MDL Philippines Season 8",
         "MLBB Academy League Malaysia Season 6"
       ],
-      "note": "Text-only development-league roster snapshots, including published main/substitute/DNP entries. Nine academy teams reuse existing MPL organizations. Unknown identities and attributes are not fabricated."
+      "note": "Text-only development-league roster snapshots for MDL ID S13, MDL PH S8 and the 12 main-stage MAL MY S6 teams. All published main/substitute/DNP entries are included; Former/Left entries are excluded. The MAL tournament's wider 16-team qualifier field is not represented as full team rosters."
     },
     {
       "package_id": "community.mpl-global-staff-2026",

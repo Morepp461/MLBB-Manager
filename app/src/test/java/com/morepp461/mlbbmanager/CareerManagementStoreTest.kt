@@ -61,6 +61,8 @@ class CareerManagementStoreTest {
             managerName="GM Test",birthDate=null,countryId="ID",background="EXPERIENCED_MANAGER",difficulty="Medium",
             mode="CREATE_ORGANIZATION",organizationName="Test Org",competitionId="comp:test",slotId="slot:test",
             ownerName="Test Owner",boardTargetType="TOP_HALF",boardTargetValue="Top half",
+            initialSalaryUsd=100000,initialContractSeasons=2,initialSigningBonusUsd=5000,
+            initialPerformanceBonusUsd=10000,initialDismissalCompensationUsd=25000,
             firstTeamRosterTarget=6,academyRosterTarget=6,firstTeamStaffPlan="First Coach",academyStaffPlan="Academy Coach",
             firstTeamPlayerIds=firstPlayers,academyPlayerIds=academyPlayers,
             firstTeamStaffIds=listOf("staff:first"),academyStaffIds=listOf("staff:academy")
@@ -68,6 +70,8 @@ class CareerManagementStoreTest {
         assertEquals("Test Org",home.organizationName)
         assertEquals("Test Owner",home.ownerName)
         assertEquals("Top half",home.target)
+        assertEquals(1,db.rawQuery("SELECT id FROM manager_contracts WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).count)
+        assertEquals(25000L,db.rawQuery("SELECT dismissal_compensation_usd FROM manager_contract_terms WHERE signing_bonus_usd=5000",null).use { it.moveToFirst(); it.getLong(0) })
         assertEquals(1,db.rawQuery("SELECT id FROM career_organization_boards WHERE career_id=?",arrayOf(home.careerId.toString())).count)
         store.updateBoardTarget(home.careerId,"PLAYOFFS","Playoffs","Increase competitive expectations.")
         assertEquals("Playoffs",store.home()?.target)

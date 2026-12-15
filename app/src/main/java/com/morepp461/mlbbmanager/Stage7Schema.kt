@@ -47,6 +47,7 @@ internal object Stage7Schema {
                 id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, lender_name TEXT NOT NULL,
                 principal_usd INTEGER NOT NULL CHECK(principal_usd>0),
                 outstanding_usd INTEGER NOT NULL CHECK(outstanding_usd>=0 AND outstanding_usd<=principal_usd),
+                accrued_interest_usd INTEGER NOT NULL DEFAULT 0 CHECK(accrued_interest_usd>=0),
                 annual_interest_bps INTEGER NOT NULL CHECK(annual_interest_bps BETWEEN 0 AND 100000),
                 payment_usd INTEGER NOT NULL CHECK(payment_usd>=0),
                 starts_at INTEGER NOT NULL, maturity_at INTEGER NOT NULL,
@@ -74,6 +75,16 @@ internal object Stage7Schema {
                 source_note TEXT, created_at INTEGER NOT NULL,
                 FOREIGN KEY(organization_id) REFERENCES organizations(id),
                 CHECK(ends_at>=starts_at)
+            )""",
+            """CREATE TABLE IF NOT EXISTS sponsor_settlements(
+                id TEXT PRIMARY KEY, deal_id TEXT NOT NULL, period_start INTEGER NOT NULL, period_end INTEGER NOT NULL,
+                gross_payment_usd INTEGER NOT NULL CHECK(gross_payment_usd>=0),
+                penalty_usd INTEGER NOT NULL CHECK(penalty_usd>=0),
+                net_payment_usd INTEGER NOT NULL CHECK(net_payment_usd>=0),
+                target_achieved INTEGER NOT NULL CHECK(target_achieved IN (0,1)),
+                settled_at INTEGER NOT NULL, UNIQUE(deal_id,period_start,period_end),
+                FOREIGN KEY(deal_id) REFERENCES sponsor_deals(id) ON DELETE CASCADE,
+                CHECK(period_end>=period_start), CHECK(net_payment_usd=gross_payment_usd-penalty_usd)
             )""",
             """CREATE TABLE IF NOT EXISTS organization_financial_status(
                 organization_id TEXT PRIMARY KEY, cash_balance_usd INTEGER NOT NULL DEFAULT 0,

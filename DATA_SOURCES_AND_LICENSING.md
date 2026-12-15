@@ -64,6 +64,6 @@ MDL competition/season/stage rows are seeded as metadata-only snapshots. They do
 
 ## 10. Global MPL staff snapshot
 
-The additional global MPL staff package adds 87 named staff records and 87 team assignments across 41 of the 44 supplemental MPL teams. The source pages do not expose a verifiable named staff identity for three teams, so those assignments remain absent rather than using invented placeholders.
+The additional global MPL staff package adds 94 named staff records and 94 team assignments across 43 of the 44 supplemental MPL teams. The consulted season roster source does not expose a named staff identity for EverGarden, so that assignment remains absent rather than using an invented placeholder.
 
 The package uses the `FACTUAL_REFERENCE` provenance marker. This is not an open-license grant: it records that only factual names and team-role labels are retained, with no source prose or media copied. The package manifest lists source URLs and cross-checks. Legal review remains required before third-party redistribution.

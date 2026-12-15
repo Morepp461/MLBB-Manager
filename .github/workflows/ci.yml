@@ -55,7 +55,19 @@ jobs:
         working-directory: rust-core
         run: cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o "$GITHUB_WORKSPACE/app/src/main/jniLibs" build --release
       - name: Build Android and JVM tests
-        run: gradle assembleDebug testDebugUnitTest
+        run: |
+          set -o pipefail
+          gradle assembleDebug testDebugUnitTest --stacktrace --console=plain 2>&1 | tee gradle-stage6.log
+      - name: Upload Android diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage6-android-diagnostics
+          path: |
+            gradle-stage6.log
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
       - name: Compile Android instrumentation tests
         run: gradle compileDebugAndroidTestSources
       - name: Verify packaged native libraries and JNI entry point

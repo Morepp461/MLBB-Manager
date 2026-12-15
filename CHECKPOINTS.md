@@ -16,8 +16,8 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 | 1 | Fondasi aplikasi dan toolchain | **SELESAI** | Checkpoint 2026-12-15 |
 | 2 | Database game dan data dunia | **SELESAI** | Checkpoint 2026-12-15 |
 | 3 | Karier GM dan manajemen organisasi | **SELESAI** | Checkpoint 2026-12-15, PR #4 merged |
-| 4 | Pemain, roster, staf, kontrak dan pengembangan | **SELESAI** | PR #8 merged; PR CI dan main CI PASS; schema v6 |
-| 5 | Kompetisi, kalender dan tim nasional | **SIAP DIMULAI** | Tahap 4 final, PR #8 merged dan CI main PASS |
+| 4 | Pemain, roster, staf, kontrak dan pengembangan | **SELESAI** | PR #8 dan PR #10 merged; PR CI #49514717597 PASS; main CI #49515330162 PASS; schema v7; enam region MPL terisi |
+| 5 | Kompetisi, kalender dan tim nasional | **SIAP DIMULAI** | Tahap 4 final, PR #10 merged dan CI main #49515330162 PASS |
 | 6 | Match engine, taktik dan pengalaman pertandingan | MENUNGGU | Belum dimulai |
 | 7 | Simulasi dunia, keuangan, sejarah, save dan Database Editor | MENUNGGU | Belum dimulai |
 | 8 | Integrasi akhir, hardening, QA dan rilis | MENUNGGU | Belum dimulai |
@@ -179,48 +179,62 @@ Setiap checkpoint berikutnya harus menambahkan satu entri final dengan bukti com
 
 - **Status:** SELESAI — siap dilanjutkan ke Tahap 5.
 - **Tanggal selesai:** 15 Desember 2026.
-- **Implementasi awal:** [PR #6](https://github.com/Morepp461/MLBB-Manager/pull/6), merge commit `f9cea550a85d429acc92f200ea9dea88e7e81c6c`.
-- **Koreksi dan penyelesaian:** [PR #8](https://github.com/Morepp461/MLBB-Manager/pull/8), merged.
-- **Merge commit final:** `91de24bc514afaa2203725583292e40be29d76fe`.
-- **CI PR final:** [Run #49504805995](https://github.com/Morepp461/MLBB-Manager/actions/runs/49504805995) — SUCCESS.
-- **CI main setelah merge:** [Run #49505342786](https://github.com/Morepp461/MLBB-Manager/actions/runs/49505342786) — SUCCESS.
-- **Debug APK artifact:** `mlbb-manager-debug-apk`, diunggah oleh kedua run CI final.
+- **Implementasi sistem awal:** [PR #6](https://github.com/Morepp461/MLBB-Manager/pull/6), merge commit `f9cea550a85d429acc92f200ea9dea88e7e81c6c`.
+- **Koreksi dan penyelesaian lifecycle:** [PR #8](https://github.com/Morepp461/MLBB-Manager/pull/8), merge commit `91de24bc514afaa2203725583292e40be29d76fe`.
+- **Penyelesaian cakupan roster global:** [PR #10](https://github.com/Morepp461/MLBB-Manager/pull/10), merge commit `0fa6d18d5be911eb2442187412fe06c245057e62`.
+- **CI PR #10:** [Run #49514717597](https://github.com/Morepp461/MLBB-Manager/actions/runs/49514717597) — SUCCESS.
+- **CI main setelah merge:** [Run #49515330162](https://github.com/Morepp461/MLBB-Manager/actions/runs/49515330162) — SUCCESS.
+- **Database:** schema v7, migrasi aditif/idempotent dari v6, migration history, dan seed roster global yang otomatis masuk pada instalasi baru maupun upgrade.
+- **Debug APK artifact:** `mlbb-manager-debug-apk`, diunggah pada CI PR dan main.
 
-#### Hasil implementasi final
+#### Hasil implementasi sistem
 
-- SQLite schema v6, migrasi aditif/idempotent, migration history, foreign-key checks, dan backfill roster registrations.
-- First team dan academy, roster 6–10, validasi umur academy 13–19, promosi mulai umur 16, serta role-coverage warning.
+- First team dan academy, roster career 6–10 pemain, validasi umur academy 13–19, promosi mulai umur 16, serta role-coverage warning.
 - Player creation/signing, free agents, release, kontrak 1–6 season, buyout, pending contract offer inbox, accept/reject/renew.
 - Staff profile, attributes, contracts, assignment terpisah first team/academy, reassignment dan release dengan riwayat terminasi.
 - Secondary roles dengan effectiveness penalty; GM lineup lima starter dan hingga lima substitute dengan validasi roster, role, dan pemain unik.
 - Scouting report dengan rentang potensi dan confidence; training, fatigue/burnout recovery, scrim, hasil scrim, pembatalan scrim dan team chemistry.
-- Permanent transfer, loan fee, wage sharing, durasi yang dibatasi sisa kontrak parent club, option to buy, return loan, dan buyout clause.
+- Permanent transfer, loan fee, wage sharing, durasi dibatasi sisa kontrak parent club, option to buy, return loan, dan buyout clause.
 - Loan return mempertahankan tanggal expiry asli dan mencatat `returned_at`; staff contract termination mempertahankan tanggal akhir kontrak dan mencatat `terminated_at`.
 - Recovery, scrim, contract offers, transfer/loan source ownership, dan staff actions terikat pada career/team yang benar.
 - Training plan aktif ditutup saat pemain dilepas, dipromosikan, ditransfer atau dipinjamkan.
 - Operasi multi-tabel menggunakan transaksi SQLite; validasi domain Rust/JNI dengan fallback Kotlin.
 
+#### Cakupan roster database 2026
+
+Seed database sekarang mencakup keenam region MPL aktif yang diteliti untuk 2026:
+
+| Liga | Season | Tim | Pemain/registrasi |
+|---|---:|---:|---:|
+| MPL Indonesia | S18 | 9 | 64 |
+| MPL Philippines | S18 | 8 | 50 |
+| MPL Malaysia | S18 | 8 | 51 |
+| MPL Cambodia | S11 | 10 | 74 |
+| MPL Singapore | S12 | 10 | 68 |
+| MPL MENA | S10 | 8 | 52 |
+| **Total** | | **53** | **359** |
+
+Lima region di luar Indonesia dibundel sebagai paket tambahan `community.mpl-global-2026`. Total database seed: 67 organisasi/tim, 359 pemain dan registrasi roster, 21 staf, 12 kompetisi, serta 20 competition seasons. Data roster berisi nama pemain dan role yang didukung sumber; pemain pengganti/DNP yang tercantum pada snapshot dimasukkan sebagai registrasi. Identitas staf dan atribut pemain yang tidak terverifikasi tidak dibuat-buat. Tidak ada logo, foto pemain, atau artwork pihak ketiga.
+
+Paket data mencatat sumber dan atribusi CC BY-SA 3.0 di manifest. Import mode `REFERENCE_SNAPSHOT` menerima lineup profesional faktual berisi lima pemain; aturan career roster 6–10 tetap berlaku dan tidak dilonggarkan.
+
 #### Pengujian dan QA final
 
-- Rust formatting: PASS.
-- Rust unit tests: PASS.
-- Rust clippy/lints: PASS.
+- Rust formatting, unit tests dan clippy/lints: PASS.
 - Build Rust Android libraries: PASS.
 - Android debug build dan seluruh JVM/Robolectric tests: PASS.
 - Compile Android instrumentation tests: PASS.
 - Native ABI/JNI verification: PASS.
 - Debug APK artifact upload: PASS.
-- Foreign-key/database integrity checks pada skenario integrasi Stage 4: PASS.
-- Main CI setelah merge: PASS.
+- Foreign-key/database integrity dan validasi import paket: PASS.
+- CI PR #10 dan post-merge main CI: PASS.
+
+QA runtime pada perangkat Android fisik belum diklaim selesai; tetap menjadi release gate Tahap 8.
 
 #### Batas integrasi yang memang menjadi dependensi tahap berikutnya
 
 - Transfer-window dan dual-registration mengikuti konfigurasi kompetisi/eligibility pada Tahap 5.
 - Match simulation, draft execution oleh head coach, dan penggunaan lineup oleh match engine terintegrasi pada Tahap 6.
-- QA interaksi langsung pada perangkat Android fisik dan release APK tetap menjadi hardening/rilis Tahap 8.
+- QA perangkat Android fisik, hardening akhir, dan release APK menjadi ruang lingkup Tahap 8.
 
-#### Catatan cakupan database dunia
-
-Paket roster faktual yang saat ini dibundel adalah snapshot MPL Indonesia Season 18 2026. Katalog kompetisi lain masih berupa metadata; kelengkapan roster lintas liga tetap merupakan pekerjaan konten database dunia yang harus dinilai pada acceptance Tahap 2. Data resmi tidak diganti dengan nama tim/pemain rekaan. Ini tidak menghalangi penyelesaian sistem manajemen pemain Tahap 4.
-
-**Keputusan checkpoint:** seluruh implementasi dan automated acceptance checks Tahap 4 selesai serta sudah ter-merge ke main. Tahap 5 siap dimulai.
+**Keputusan checkpoint:** sistem manajemen pemain/roster/staf serta seed roster enam region MPL telah selesai, diuji, di-merge ke `main`, dan diverifikasi melalui CI post-merge. Tahap 5 siap dimulai.

@@ -84,7 +84,7 @@ class GameDatabaseTest {
         assertEquals(116, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE competition_season_id='mdl-id-s13-2026'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(83, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE competition_season_id='mdl-ph-s8-2026'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(17, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id LIKE 'mdl26-id-%'", null).use { it.moveToFirst(); it.getInt(0) })
-        assertEquals(13, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id LIKE 'mdl26-ph-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(17, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id LIKE 'mdl26-ph-%'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(15, sql.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id LIKE 'dev26-my-%'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM database_packages WHERE package_id='community.development-leagues-2026'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1, sql.rawQuery("SELECT COUNT(*) FROM database_packages WHERE package_id='community.mpl-global-staff-2026'", null).use { it.moveToFirst(); it.getInt(0) })
@@ -184,6 +184,21 @@ class GameDatabaseTest {
             "SELECT COUNT(*) FROM organizations WHERE id='org-invalid-roster'",
             null
         ).use { it.moveToFirst(); it.getInt(0) })
+        assertTrue(helper.verifyIntegrity().isEmpty())
+        helper.close()
+    }
+
+    @Test
+    fun communityImporterPreservesExplicitNullsAsSqlNull() {
+        val helper = GameDatabase(context())
+        val db = helper.writableDatabase
+        val json = """{"manifest":{"package_id":"community.null-fields","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"CC0-1.0","source_name":"Nullable field fixture"},"organizations":[{"id":"null-org","name":"Nullable Org","short_name":null,"country_id":null}],"teams":[{"id":"null-team","organization_id":"null-org","name":"Nullable Team","team_type":"FIRST","country_id":null}],"players":[{"id":"null-player","display_name":"Unknown Role Player","nationality_country_id":null,"primary_role_id":null,"birth_date":null}],"staff":[{"id":"null-staff","display_name":"Unknown Country Coach","specialization":"Coach","country_id":null}],"team_staff":[{"team_id":"null-team","staff_id":"null-staff","role":"Coach","starts_at":1789689600000}]}"""
+        val result = DatabasePackageImporter(db).importJson(json)
+        assertEquals(1, result.importedCounts["players"])
+        assertEquals(1, result.importedCounts["staff"])
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM players WHERE id='null-player' AND nationality_country_id IS NULL AND primary_role_id IS NULL AND birth_date IS NULL", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM staff WHERE id='null-staff' AND country_id IS NULL", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM organizations WHERE id='null-org' AND short_name IS NULL AND country_id IS NULL", null).use { it.moveToFirst(); it.getInt(0) })
         assertTrue(helper.verifyIntegrity().isEmpty())
         helper.close()
     }

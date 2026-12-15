@@ -300,7 +300,7 @@ private fun CreateCareerScreen(
                         initialDismissalCompensationUsd=dismissalCompensation.toLongOrNull() ?: 0
                     ))
                 },
-                enabled=manager.isNotBlank() && (mode!="TAKE_JOB" || organization!=null),
+                enabled=manager.isNotBlank() && birthDate.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && country.isNotBlank() && (mode=="UNEMPLOYED" || (organization!=null && (initialSalary.toLongOrNull() ?: 0)>0)),
                 colors=ButtonDefaults.buttonColors(containerColor=Accent)
             ) { Text("CREATE CAREER",color=White) }
         }

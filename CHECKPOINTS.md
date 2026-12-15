@@ -4,9 +4,9 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 
 ## Status keseluruhan
 
-- Tahap selesai: **2/8**
-- Tahap aktif: **Tahap 3 — Karier GM dan manajemen organisasi (SIAP DIMULAI)**
-- Status proyek: **TAHAP 1–2 SELESAI**
+- Tahap selesai: **3/8**
+- Tahap aktif: **Tahap 4 — Pemain, roster, staf, kontrak dan pengembangan (SIAP DIMULAI)**
+- Status proyek: **TAHAP 1–3 SELESAI**
 - Aturan batch: satu tahap tepat satu batch; tidak ada sub-batch atau pemecahan tahap.
 
 ## Register checkpoint
@@ -15,8 +15,8 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 |---|---|---|---|
 | 1 | Fondasi aplikasi dan toolchain | **SELESAI** | Checkpoint 2026-12-15 |
 | 2 | Database game dan data dunia | **SELESAI** | Checkpoint 2026-12-15 |
-| 3 | Karier GM dan manajemen organisasi | SIAP DIMULAI | Belum dimulai |
-| 4 | Pemain, roster, staf, kontrak dan pengembangan | MENUNGGU | Belum dimulai |
+| 3 | Karier GM dan manajemen organisasi | **SELESAI** | Checkpoint 2026-12-15, PR #4 merged |
+| 4 | Pemain, roster, staf, kontrak dan pengembangan | **SIAP DIMULAI** | Tahap 3 final dan CI PASS |
 | 5 | Kompetisi, kalender dan tim nasional | MENUNGGU | Belum dimulai |
 | 6 | Match engine, taktik dan pengalaman pertandingan | MENUNGGU | Belum dimulai |
 | 7 | Simulasi dunia, keuangan, sejarah, save dan Database Editor | MENUNGGU | Belum dimulai |
@@ -124,6 +124,49 @@ Seluruh kriteria fondasi aplikasi/toolchain terpenuhi. Tidak ada fitur sistem pe
 #### Kriteria penerimaan Tahap 2
 
 Seluruh kriteria fondasi database terversi, model domain, migrasi, validasi/import, seed legal generik, indeks/relasi, pengujian relevan dan CI telah terpenuhi. Tahap 3 siap dimulai sebagai satu batch utuh sesuai `point.md`.
+
+---
+
+### Tahap 3 — Karier GM dan manajemen organisasi
+
+- **Status:** SELESAI
+- **Tanggal selesai:** 2026-12-15
+- **Branch implementasi:** `feat/gm-career-organization-management`
+- **Pull request:** [PR #4](https://github.com/Morepp461/MLBB-Manager/pull/4), merged
+- **Merge commit SHA:** `454dba5ac32f6272781fe78009ec9b646a4eb464`
+- **CI setelah merge:** [GitHub Actions 49481258962](https://github.com/Morepp461/MLBB-Manager/actions/runs/49481258962), seluruh job SUCCESS.
+
+#### Hasil yang diselesaikan
+
+- Career entry mendukung Take a Job, Create Organization, dan Unemployed; identitas GM, birth date, nationality, background, difficulty, reputasi global/region/tier, dan specialist strengths divalidasi serta disimpan.
+- Siklus pekerjaan GM mencakup aplikasi, beberapa offer dengan masa berlaku dan term berbeda, penerimaan satu offer yang menutup offer pesaing, kontrak aktif 1–6 season, resignation, dismissal, dan pencatatan dismissal compensation.
+- Wizard pendirian organisasi dua tahap menyimpan identitas, negara independen, kompetisi, referensi logo lokal, slot pengganti resmi, owner/personality, starting capital, board target, roster capacity, staff plans, ownership history, dan kontrak GM.
+- Konfirmasi organisasi dan penggantian slot dilakukan secara atomik. Slot harus berasal dari kompetisi aktif dan official rule snapshot/version yang cocok, memiliki SHA-256 valid, serta memenuhi eligibility; perubahan hanya berlaku pada career dan tidak mengubah aturan dasar.
+- Board target revision menyimpan riwayat, season aktual, dan status superseded; riwayat lengkap ditampilkan. Expired offers dan aplikasi terkait ditandai EXPIRED sehingga GM dapat melamar kembali.
+- Migrasi database versi 3 → 4 mempertahankan data dunia/seed Tahap 2 dan menambahkan schema karier Tahap 3.
+
+#### Pengujian dan hasil
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Rust formatting, unit tests, dan clippy | PASS |
+| Android assembleDebug dan JVM/Robolectric unit tests | PASS |
+| Android instrumentation test source compilation | PASS |
+| Native library packaging arm64-v8a, armeabi-v7a, x86_64 | PASS |
+| JNI entry point verification | PASS |
+| Debug APK artifact upload | PASS |
+| GitHub Actions post-merge workflow, seluruh job | PASS |
+
+#### Batasan yang menjadi ruang lingkup Tahap 4/8
+
+- Tahap 3 hanya menyimpan target kapasitas roster 6–10 dan rencana staf terpisah. Registrasi pemain aktual, validasi usia akademi, penunjukan staf, dan pemeriksaan komposisi role masuk Tahap 4.
+- Starting capital disimpan sebagai nilai setup career untuk diinisialisasi sistem finansial pada tahap berikutnya. Evaluasi payout bonus signing/performance berada pada simulasi world/finance.
+- Seed generik Tahap 2 belum menyediakan definisi slot kompetisi resmi aktif. Wizard fail-closed dan menampilkan empty state sampai paket slot/rules resmi terverifikasi tersedia; tidak membuat slot palsu atau menerima community-imported rules.
+- Hosted CI hanya membuktikan build, unit tests, kompilasi instrumentation, packaging, JNI, dan artifact. Runtime QA perangkat Android nyata tetap menjadi release gate Tahap 8.
+
+#### Kriteria penerimaan Tahap 3
+
+Seluruh cakupan karier GM dan pendirian organisasi Tahap 3 telah diimplementasikan, diuji, di-merge ke `main`, dan diverifikasi melalui CI post-merge. Tahap 4 siap dimulai sebagai satu batch utuh sesuai `point.md`.
 
 ---
 

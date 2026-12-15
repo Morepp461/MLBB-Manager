@@ -147,14 +147,15 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         }
         require(data[2]!="COMPLETED" && data[2]!="CANCELLED") { "Fixture sudah ditutup." }
         val bestOf=data[3].toInt()
-        require(homeGames in 0..bestOf && awayGames in 0..bestOf && homeGames!=awayGames) { "Skor game tidak valid untuk BO$bestOf." }
-        require(maxOf(homeGames,awayGames)==(bestOf/2+1)) { "Skor harus berakhir saat salah satu tim mencapai kemenangan seri." }
-        val winner=if(homeGames>awayGames) data[0] else data[1]
+        val draw = bestOf==2 && homeGames==1 && awayGames==1
+        require(homeGames in 0..bestOf && awayGames in 0..bestOf && (homeGames!=awayGames || draw)) { "Skor game tidak valid untuk BO$bestOf." }
+        require(draw || maxOf(homeGames,awayGames)==(bestOf/2+1)) { "Skor harus berakhir saat salah satu tim mencapai kemenangan seri." }
+        val winner=if(draw) null else if(homeGames>awayGames) data[0] else data[1]
         db.beginTransaction()
         try {
             db.insertWithOnConflict("fixture_results",null,ContentValues().apply {
                 put("fixture_id",fixtureId);put("home_games",homeGames);put("away_games",awayGames)
-                put("winner_team_id",winner);put("result_status","FINAL");put("recorded_at",System.currentTimeMillis());put("notes",notes)
+                if(winner!=null) put("winner_team_id",winner);put("result_status",if(draw) "DRAW" else "FINAL");put("recorded_at",System.currentTimeMillis());put("notes",notes)
             },SQLiteDatabase.CONFLICT_REPLACE)
             db.execSQL("UPDATE fixtures SET status='COMPLETED' WHERE id=?",arrayOf(fixtureId))
             db.execSQL("UPDATE calendar_events SET status='COMPLETED' WHERE fixture_id=?",arrayOf(fixtureId))
@@ -165,7 +166,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
     fun standings(seasonId:String):List<Stage5Standing> {
         val entries=mutableListOf<Stage5Standing>()
         val profile=readableDatabase.rawQuery("SELECT win_points,draw_points,loss_points FROM competition_format_profiles p JOIN competition_seasons s ON s.competition_id=p.competition_id WHERE s.id=?",arrayOf(seasonId)).use { c ->
-            if(c.moveToFirst()) intArrayOf(c.getInt(0),c.getInt(1),c.getInt(2)) else intArrayOf(1,0,0)
+            if(c.moveToFirst()) intArrayOf(c.getInt(0),c.getInt(1),c.getInt(2),c.getInt(3)) else intArrayOf(1,0,0)
         }
         val teams=mutableListOf<Pair<String,String>>()
         readableDatabase.rawQuery("""SELECT e.team_id,t.name FROM competition_entries e JOIN teams t ON t.id=e.team_id
@@ -184,7 +185,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
                     played++;gf+=own;ga+=opp
                     if(c.isNull(4)) { draws++;points+=profile[1] }
                     else if(c.getString(4)==team.first) { wins++;points+=if(profile[0]==3) if(own-opp==2) 3 else 2 else profile[0] }
-                    else { losses++;points+=if(profile[2]==1 && own==1 && opp==2) 1 else profile[2] }
+                    else { losses++;points+=if(own==1 && opp==2) profile[3] else profile[2] }
                 }
             }
             entries+=Stage5Standing(team.first,team.second,played,wins,draws,losses,gf,ga,points,0)
@@ -195,68 +196,44 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
 
     fun buildPlayoffBracket(seasonId:String):Int {
         val db=writableDatabase
-        val profile=db.rawQuery("""SELECT p.playoff_teams,p.playoff_format,p.verified,s.competition_id
+        val profile=db.rawQuery("""SELECT p.playoff_teams,p.playoff_format,p.verified
             FROM competition_format_profiles p JOIN competition_seasons s ON s.competition_id=p.competition_id WHERE s.id=?""",arrayOf(seasonId)).use { c ->
-            require(c.moveToFirst()){"Format playoff belum tersedia."};arrayOf(c.getInt(0).toString(),c.getString(1),c.getInt(2).toString(),c.getString(3))
+            require(c.moveToFirst()){"Format playoff belum tersedia."};arrayOf(c.getInt(0).toString(),c.getString(1),c.getInt(2).toString())
         }
         require(profile[2]=="1" && profile[0].toInt()>=4) { "Format playoff belum diverifikasi atau tidak memiliki slot playoff." }
         val stageId=q(db,"SELECT id FROM stages WHERE season_id=? ORDER BY stage_order DESC LIMIT 1",arrayOf(seasonId)) ?: error("Stage playoff tidak ditemukan.")
-        val standings=standings(seasonId)
-        val qualifiers=standings.take(profile[0].toInt())
+        val qualifiers=standings(seasonId).take(profile[0].toInt())
         require(qualifiers.size==profile[0].toInt() && qualifiers.all{it.played>0}) { "Regular season harus selesai sebelum bracket dibuat." }
         require(q(db,"SELECT COUNT(*) FROM competition_bracket_nodes WHERE season_id=?",arrayOf(seasonId))?.toIntOrNull()==0) { "Bracket season ini sudah dibuat." }
-        val bestOf=5
+        require(qualifiers.size==6 && profile[1] in setOf("HYBRID_DOUBLE_ELIMINATION","DOUBLE_ELIMINATION")) {
+            "Format bracket yang tersedia untuk snapshot ini memerlukan enam peserta."
+        }
+        fun addNode(key:String,round:Int,order:Int,label:String,home:String?=null,away:String?=null,
+                    homeSource:String?=null,homeOutcome:String?=null,awaySource:String?=null,awayOutcome:String?=null,bo:Int=5) {
+            val id="br:$seasonId:$key:$order"
+            db.insertOrThrow("competition_bracket_nodes",null,ContentValues().apply {
+                put("id",id);put("season_id",seasonId);put("stage_id",stageId);put("bracket_key",key)
+                put("round_order",round);put("match_order",order);put("round_label",label)
+                if(home!=null)put("home_team_id",home);if(away!=null)put("away_team_id",away)
+                if(homeSource!=null)put("home_source_node",homeSource)
+                if(homeOutcome!=null)put("home_source_outcome",homeOutcome)
+                if(awaySource!=null)put("away_source_node",awaySource)
+                if(awayOutcome!=null)put("away_source_outcome",awayOutcome)
+                put("best_of",bo);put("status",if(home!=null&&away!=null)"READY" else "PENDING")
+            })
+        }
         db.beginTransaction()
         try {
-            if(profile[1]=="HYBRID_DOUBLE_ELIMINATION" && qualifiers.size==6) {
-                val nodes=listOf(
-                    arrayOf("R1","Round 1",1,1,qualifiers[2].teamId,qualifiers[5].teamId,null,null,5),
-                    arrayOf("R1","Round 1",1,2,qualifiers[3].teamId,qualifiers[4].teamId,null,null,5),
-                    arrayOf("U2","Upper Semifinal",2,1,qualifiers[0].teamId,null,"R1-2","WINNER",5),
-                    arrayOf("U2","Upper Semifinal",2,2,qualifiers[1].teamId,null,"R1-1","WINNER",5),
-                    arrayOf("UF","Upper Final",3,1,null,null,"U2-1","WINNER",5),
-                    arrayOf("UF","Upper Final",3,2,null,null,"U2-2","WINNER",5),
-                    arrayOf("LF","Lower Final",4,1,null,null,"UF-1","LOSER",7),
-                    arrayOf("GF","Grand Final",5,1,null,null,"UF-1","WINNER",7)
-                )
-                // Stable node IDs make the graph inspectable and safe to resume after app restarts.
-                nodes.forEachIndexed { i,n ->
-                    val id="br:$seasonId:${n[0]}:${n[3]}"
-                    val home=n[4] as? String
-                    val away=n[5] as? String
-                    db.insertOrThrow("competition_bracket_nodes",null,ContentValues().apply {
-                        put("id",id);put("season_id",seasonId);put("stage_id",stageId);put("bracket_key",n[0] as String)
-                        put("round_order",n[2] as Int);put("match_order",n[3] as Int);put("round_label",n[1] as String)
-                        if(home!=null)put("home_team_id",home);if(away!=null)put("away_team_id",away)
-                        val src=n[6] as? String;val outcome=n[7] as? String
-                        if(src!=null)put("home_source_node","br:$seasonId:$src:1")
-                        if(outcome!=null)put("home_source_outcome",outcome)
-                        put("best_of",n[8] as Int);put("status",if(home!=null&&away!=null)"READY" else "PENDING")
-                    })
-                }
-            } else {
-                val ordered=qualifiers.toMutableList()
-                var round=1
-                while(ordered.size>1) {
-                    val next=mutableListOf<Stage5Standing>()
-                    var index=0
-                    while(index<ordered.size) {
-                        if(index+1<ordered.size) {
-                            val id="br:$seasonId:single:$round:${index/2+1}"
-                            db.insertOrThrow("competition_bracket_nodes",null,ContentValues().apply {
-                                put("id",id);put("season_id",seasonId);put("stage_id",stageId);put("bracket_key","SINGLE")
-                                put("round_order",round);put("match_order",index/2+1);put("round_label","Round $round")
-                                put("home_team_id",ordered[index].teamId);put("away_team_id",ordered[index+1].teamId)
-                                put("best_of",bestOf);put("status","READY")
-                            })
-                        }
-                        index+=2
-                    }
-                    break
-                }
-            }
+            addNode("R1",1,1,"Play-in Round",qualifiers[2].teamId,qualifiers[5].teamId,bo=5)
+            addNode("R1",1,2,"Play-in Round",qualifiers[3].teamId,qualifiers[4].teamId,bo=5)
+            addNode("U2",2,1,"Upper Semifinal",home=qualifiers[0].teamId,awaySource="br:$seasonId:R1:2",awayOutcome="WINNER",bo=5)
+            addNode("U2",2,2,"Upper Semifinal",home=qualifiers[1].teamId,awaySource="br:$seasonId:R1:1",awayOutcome="WINNER",bo=5)
+            addNode("UF",3,1,"Upper Final",homeSource="br:$seasonId:U2:1",homeOutcome="WINNER",awaySource="br:$seasonId:U2:2",awayOutcome="WINNER",bo=5)
+            addNode("LS",3,1,"Lower Semifinal",homeSource="br:$seasonId:U2:1",homeOutcome="LOSER",awaySource="br:$seasonId:U2:2",awayOutcome="LOSER",bo=5)
+            addNode("LF",4,1,"Lower Final",homeSource="br:$seasonId:UF:1",homeOutcome="LOSER",awaySource="br:$seasonId:LS:1",awayOutcome="WINNER",bo=7)
+            addNode("GF",5,1,"Grand Final",homeSource="br:$seasonId:UF:1",homeOutcome="WINNER",awaySource="br:$seasonId:LF:1",awayOutcome="WINNER",bo=7)
             db.setTransactionSuccessful()
-            return q(db,"SELECT COUNT(*) FROM competition_bracket_nodes WHERE season_id=?",arrayOf(seasonId))?.toIntOrNull() ?: 0
+            return 8
         } finally { db.endTransaction() }
     }
 
@@ -286,16 +263,15 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         db.beginTransaction()
         try {
             db.execSQL("UPDATE competition_bracket_nodes SET winner_team_id=?,loser_team_id=?,status='COMPLETED' WHERE id=?",arrayOf(winner,loser,nodeId))
-            db.rawQuery("SELECT id,home_source_outcome,away_source_outcome FROM competition_bracket_nodes WHERE home_source_node=? OR away_source_node=?",arrayOf(nodeId,nodeId)).use { c ->
+            db.rawQuery("""SELECT id,home_source_node,home_source_outcome,away_source_node,away_source_outcome
+                FROM competition_bracket_nodes WHERE home_source_node=? OR away_source_node=?""",arrayOf(nodeId,nodeId)).use { c ->
                 while(c.moveToNext()) {
                     val target=c.getString(0)
-                    val outcome=if(!c.isNull(1) && q(db,"SELECT home_source_node FROM competition_bracket_nodes WHERE id=?",arrayOf(target))==nodeId)c.getString(1) else c.getString(2)
+                    val homeSource=!c.isNull(1)&&c.getString(1)==nodeId
+                    val outcome=if(homeSource)c.getString(2) else c.getString(4)
                     val selected=if(outcome=="LOSER")loser else winner
-                    db.execSQL("""UPDATE competition_bracket_nodes SET
-                        home_team_id=CASE WHEN home_source_node=? THEN ? ELSE home_team_id END,
-                        away_team_id=CASE WHEN away_source_node=? THEN ? ELSE away_team_id END,
-                        status=CASE WHEN (home_team_id IS NOT NULL OR home_source_node IS NOT NULL) AND (away_team_id IS NOT NULL OR away_source_node IS NOT NULL) THEN 'READY' ELSE status END
-                        WHERE id=?""",arrayOf(nodeId,selected,nodeId,selected,target))
+                    if(homeSource) db.execSQL("UPDATE competition_bracket_nodes SET home_team_id=?,status=CASE WHEN away_team_id IS NOT NULL THEN 'READY' ELSE 'PENDING' END WHERE id=?",arrayOf(selected,target))
+                    else db.execSQL("UPDATE competition_bracket_nodes SET away_team_id=?,status=CASE WHEN home_team_id IS NOT NULL THEN 'READY' ELSE 'PENDING' END WHERE id=?",arrayOf(selected,target))
                 }
             }
             db.setTransactionSuccessful()

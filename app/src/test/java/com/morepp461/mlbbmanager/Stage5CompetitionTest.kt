@@ -42,7 +42,7 @@ class Stage5CompetitionTest {
         context.deleteDatabase(GameDatabase.DATABASE_NAME)
         val store=CompetitionManagementStore(context)
         assertThrows(IllegalArgumentException::class.java) {
-            store.initializeSeason("mpl-kh-season-11-2026")
+            store.initializeSeason("mct-sea-2026")
         }
         val eligible=store.eligibleNationalPlayers("ID")
         assertTrue("Seeded Indonesian nationality pool should be discoverable",eligible.isNotEmpty())
@@ -84,4 +84,21 @@ class Stage5CompetitionTest {
         assertTrue(store.bracket("mpl-id-s18-2026").any{it.status=="READY" && it.round.contains("Upper Semifinal")})
         store.close()
     }
+    @Test fun mdlSwissRunsFiveRoundsAndProducesEightTeamSingleEliminationBracket() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val store=CompetitionManagementStore(context)
+        val season="mdl-id-s13-2026"
+        assertEquals(40,store.initializeSeason(season))
+        for(round in 1..5) {
+            val fixtures=store.fixtures(season).filter{it.roundLabel.startsWith("Swiss Round $round")}
+            assertTrue("Swiss round $round should have fixtures",fixtures.isNotEmpty())
+            fixtures.forEach { store.recordResult(it.id,3,0) }
+            if(round<5) assertTrue(store.generateNextSwissRound(season)>0)
+        }
+        assertEquals(8,store.buildPlayoffBracket(season))
+        assertEquals(7,store.bracket(season).size)
+        store.close()
+    }
+
 }

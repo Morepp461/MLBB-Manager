@@ -14,8 +14,8 @@
     "game_roles": 5,
     "organizations": 90,
     "teams": 107,
-    "players": 655,
-    "staff": 164,
+    "players": 695,
+    "staff": 188,
     "competitions": 15,
     "competition_seasons": 23,
     "roster_registrations": 655,
@@ -103,6 +103,31 @@
       },
       "snapshot_date": "2026-12-15",
       "note": "Named staff and team-role facts for 43 of 44 supplemental MPL teams. EverGarden has no named staff in the consulted season roster source. This factual-reference package does not claim an open redistribution license; legal review is required before third-party redistribution."
+    },
+    {
+      "package_id": "community.fictional-free-agents-2026",
+      "version": "1.0.0",
+      "license_id": "CC0-1.0",
+      "source": "Original MLBB Manager fictional content",
+      "record_counts": {
+        "players": 40,
+        "staff": 24,
+        "player_citizenships": 40,
+        "roster_registrations": 0,
+        "team_staff": 0
+      },
+      "snapshot_date": "2026-12-15",
+      "nationalities": {
+        "ID": 5,
+        "PH": 5,
+        "MY": 5,
+        "SG": 5,
+        "KH": 5,
+        "TH": 5,
+        "EG": 5,
+        "SA": 5
+      },
+      "note": "40 fictional unattached free agents and 24 fictional unassigned staff. All identities are marked fictional and have nationality-specific country codes; no team or career is preassigned."
     }
   ],
   "restrictions": {

@@ -106,11 +106,11 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             }
             val startMillis=start.atStartOfDay(zone).toInstant().toEpochMilli()
             val endMillis=(profile[6]?.let { runCatching{LocalDate.parse(it)}.getOrNull() } ?: start.plusMonths(2)).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-            db.insertOrThrow("calendar_events",null,ContentValues().apply {
+            db.insertWithOnConflict("calendar_events",null,ContentValues().apply {
                 put("id","cal:season:$seasonId");put("event_type","COMPETITION");put("title",profile[7])
                 put("starts_at",startMillis);put("ends_at",endMillis);put("timezone_id","Asia/Jakarta")
                 put("competition_season_id",seasonId);put("status","SCHEDULED");put("created_at",System.currentTimeMillis())
-            })
+            },SQLiteDatabase.CONFLICT_REPLACE)
             db.setTransactionSuccessful()
             return fixtureCount
         } finally { db.endTransaction() }
@@ -290,7 +290,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
 
     fun buildPlayoffBracket(seasonId:String):Int {
         val db=writableDatabase
-        val profile=db.rawQuery("""SELECT p.playoff_teams,p.playoff_format,p.verified,p.group_count
+        val profile=db.rawQuery("""SELECT p.playoff_teams,p.playoff_format,p.verified,p.group_count,p.playoff_early_best_of
             FROM competition_format_profiles p JOIN competition_seasons s ON s.competition_id=p.competition_id WHERE s.id=?""",arrayOf(seasonId)).use { c ->
             require(c.moveToFirst()){"Format playoff belum tersedia."};arrayOf(c.getInt(0).toString(),c.getString(1),c.getInt(2).toString(),c.getInt(3).toString(),c.getInt(4).toString())
         }
@@ -310,6 +310,8 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             listOf(a[0],b[0],a[1],b[1],a[2],b[2])
         } else standings.take(profile[0].toInt())
         require(qualifiers.size==profile[0].toInt() && qualifiers.all{it.played>0}) { "Regular season harus selesai dan seluruh slot playoff harus terisi." }
+        val unfinished=q(db,"SELECT COUNT(*) FROM fixtures f JOIN stages st ON st.id=f.stage_id WHERE st.season_id=? AND f.status<>'COMPLETED'",arrayOf(seasonId))?.toIntOrNull() ?: 0
+        require(unfinished==0) { "Seluruh pertandingan regular season harus selesai sebelum bracket playoff dibuat." }
         require(q(db,"SELECT COUNT(*) FROM competition_bracket_nodes WHERE season_id=?",arrayOf(seasonId))?.toIntOrNull()==0) { "Bracket season ini sudah dibuat." }
         fun addNode(key:String,round:Int,order:Int,label:String,home:String?=null,away:String?=null,
                     homeSource:String?=null,homeOutcome:String?=null,awaySource:String?=null,awayOutcome:String?=null,bo:Int=5) {

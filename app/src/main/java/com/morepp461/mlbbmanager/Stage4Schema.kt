@@ -21,7 +21,7 @@ internal object Stage4Schema {
    "CREATE INDEX IF NOT EXISTS idx_scouting_career_player ON scouting_reports(career_id,player_id,created_at)",
    "CREATE INDEX IF NOT EXISTS idx_training_player_time ON training_sessions(player_id,occurred_at)",
    "CREATE INDEX IF NOT EXISTS idx_scrim_career_time ON scrim_sessions(career_id,scheduled_at)"
-  ).forEach(db::execSQL)
+  ).forEach { sql -> runCatching { db.execSQL(sql) }.getOrElse { throw IllegalStateException("Stage 4 schema statement failed: " + sql, it) } }
   db.execSQL("""INSERT OR IGNORE INTO team_roster_memberships(id,team_id,player_id,joined_at,left_at,membership_type,source)
    SELECT 'registration:'||rr.id,rr.team_id,rr.player_id,rr.registered_at,rr.released_at,'PERMANENT','DATABASE_REGISTRATION'
    FROM roster_registrations rr WHERE rr.released_at IS NULL""")

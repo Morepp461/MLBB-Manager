@@ -66,6 +66,23 @@ class Stage7SystemsStoreTest {
     }
 
     @Test
+    fun worldTickIsIdempotentForTheSameCareerDateEvenWithDifferentSeed() {
+        val context = context()
+        val (careerId, _) = createCareer(context)
+        val store = Stage7SystemsStore(context)
+        val first = store.advanceWorldTick(careerId, "2026-12-16", 734_991L)
+        val db = GameDatabase(context).readableDatabase
+        val ledgerAfterFirst = db.rawQuery("SELECT COUNT(*) FROM finance_ledger WHERE career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) }
+        val second = store.advanceWorldTick(careerId, "2026-12-16", 123L)
+        val ledgerAfterSecond = db.rawQuery("SELECT COUNT(*) FROM finance_ledger WHERE career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) }
+        assertEquals(first.tickId, second.tickId)
+        assertEquals(first.seed, second.seed)
+        assertEquals(ledgerAfterFirst, ledgerAfterSecond)
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM world_ticks WHERE career_id=? AND tick_date='2026-12-16'", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
+        store.close()
+    }
+
+    @Test
     fun debtInterestAndSponsorTargetsSettleIntoTheLedger() {
         val context = context()
         val (careerId, orgId) = createCareer(context)

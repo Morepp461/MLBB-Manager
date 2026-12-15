@@ -39,6 +39,18 @@ internal object DatabaseSeed2026 {
             check(result.packageId == PACKAGE_ID) { "Unexpected bundled data package" }
         }
 
+        val globalPackageId = "community.mpl-global-2026"
+        val globalImported = db.rawQuery(
+            "SELECT 1 FROM database_packages WHERE package_id=? LIMIT 1",
+            arrayOf(globalPackageId)
+        ).use { it.moveToFirst() }
+        if (!globalImported) {
+            val json = context.assets.open("database/seed/mpl-global-2026.json")
+                .bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val result = DatabasePackageImporter(db).importJson(json)
+            check(result.packageId == globalPackageId) { "Unexpected global MPL data package" }
+        }
+
         db.execSQL(
             "UPDATE database_packages SET is_active=0 WHERE is_active=1 AND package_id<>?",
             arrayOf(PACKAGE_ID)

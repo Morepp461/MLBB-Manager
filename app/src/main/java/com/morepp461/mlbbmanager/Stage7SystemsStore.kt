@@ -412,8 +412,10 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 }
                 month++
             }
-            val lastInterestAt = db.rawQuery("SELECT last_interest_at FROM organization_debts WHERE id=?", arrayOf(debtId)).use { if (it.moveToFirst()) it.getLong(0) else through }
-            if (through >= lastInterestAt) accrueDebtInterest(careerId, debtId, through)
+            val currentDebt = db.rawQuery("SELECT last_interest_at,outstanding_usd+accrued_interest_usd,status FROM organization_debts WHERE id=?", arrayOf(debtId)).use {
+                if (it.moveToFirst()) Triple(it.getLong(0), it.getLong(1), it.getString(2)) else Triple(through, 0L, "PAID")
+            }
+            if (currentDebt.third != "PAID" && through >= currentDebt.first) accrueDebtInterest(careerId, debtId, through)
             val remaining = db.rawQuery("SELECT outstanding_usd+accrued_interest_usd FROM organization_debts WHERE id=?", arrayOf(debtId)).use { if (it.moveToFirst()) it.getLong(0) else 0L }
             if (through > terms[1] && remaining > 0) {
                 db.update("organization_debts", ContentValues().apply { put("status", "DEFAULTED") }, "id=?", arrayOf(debtId))

@@ -15,7 +15,8 @@ data class Stage7ValidationIssue(val path: String, val message: String)
  * Career-scoped Stage 7 domain operations. All state transitions are transactional and
  * every generated world event records its seed and engine version for deterministic replay.
  */
-class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val appContext = context.applicationContext
+class Stage7SystemsStore(context: Context) : AutoCloseable {
+    private val appContext = context.applicationContext
     private val helper = GameDatabase(context.applicationContext)
     private val engineVersion = "world-1"
 

@@ -243,7 +243,7 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 "INSERT INTO import_history(package_id,package_version,checksum_sha256,imported_at,result) VALUES(?,?,?,?,?)",
                 arrayOf(packageId, version, checksum, System.currentTimeMillis(), "SUCCESS")
             )
-            validateActiveRosterSizes(rosterValidationMode)
+            validateActiveRosterSizes(rosterValidationMode, packageId)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -251,21 +251,22 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
         return PackageImportResult(packageId, version, counts, checksum)
     }
 
-    private fun validateActiveRosterSizes(mode: String) {
+    private fun validateActiveRosterSizes(mode: String, packageId: String) {
         // Career-created teams must contain 6–10 players. Historical/professional reference
         // snapshots may legitimately publish five-player lineups; this exception is limited
         // to imported reference packages and does not weaken career roster validation.
         val minimumSize = if (mode == "REFERENCE_SNAPSHOT") 5 else 6
         db.rawQuery(
             """
-            SELECT team_id, competition_season_id, COUNT(DISTINCT player_id)
-            FROM roster_registrations
-            WHERE released_at IS NULL
-            GROUP BY team_id, competition_season_id
-            HAVING COUNT(DISTINCT player_id) < $minimumSize OR COUNT(DISTINCT player_id) > 10
+            SELECT rr.team_id, rr.competition_season_id, COUNT(DISTINCT rr.player_id)
+            FROM roster_registrations rr
+            INNER JOIN teams t ON t.id=rr.team_id
+            WHERE rr.released_at IS NULL AND t.package_id=?
+            GROUP BY rr.team_id, rr.competition_season_id
+            HAVING COUNT(DISTINCT rr.player_id) < $minimumSize OR COUNT(DISTINCT rr.player_id) > 10
             LIMIT 1
             """.trimIndent(),
-            null
+            arrayOf(packageId)
         ).use { cursor ->
             if (cursor.moveToFirst()) {
                 throw IllegalArgumentException(

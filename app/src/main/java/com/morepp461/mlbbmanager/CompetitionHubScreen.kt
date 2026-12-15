@@ -44,6 +44,9 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
     var eventBracket by remember { mutableStateOf(emptyList<Stage5BracketNode>()) }
     var eventStandings by remember { mutableStateOf(emptyList<Stage5NationalStanding>()) }
     var nationalJobOffers by remember { mutableStateOf(emptyList<Stage5NationalJobOffer>()) }
+    var nationalStaffCandidates by remember { mutableStateOf(emptyList<Stage5NationalStaff>()) }
+    var nationalStaff by remember { mutableStateOf(emptyList<Stage5NationalStaff>()) }
+    var nationalStaffRole by remember { mutableStateOf("HEAD_COACH") }
     var eventName by remember { mutableStateOf("") }
     var communityName by remember { mutableStateOf("") }
     var communityStart by remember { mutableStateOf("2027-01-01") }
@@ -65,6 +68,8 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                 countries=data.third
                 nationalEvents=withContext(Dispatchers.IO){store.nationalEvents()}
                 nationalJobOffers=withContext(Dispatchers.IO){store.nationalTeamJobOffers(careerId)}
+                nationalStaffCandidates=withContext(Dispatchers.IO){store.availableNationalStaff(countryId)}
+                nationalStaff=withContext(Dispatchers.IO){store.nationalTeamStaff(countryId)}
                 selectedEvent?.let { event ->
                     val eventState=withContext(Dispatchers.IO) {
                         Triple(store.nationalEventMatches(event.id),store.nationalEventBracket(event.id),store.nationalEventStandings(event.id))
@@ -92,6 +97,9 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
             Triple(store.eligibleNationalPlayers(countryId),store.nationalCallups(careerId,countryId),store.nationalTeamJobOffers(careerId))
         } }.onSuccess { eligiblePlayers=it.first;callups=it.second;nationalJobOffers=it.third }
             .onFailure { onError(it.message ?: "Gagal memuat eligibility tim nasional.") }
+        runCatching { withContext(Dispatchers.IO){Pair(store.availableNationalStaff(countryId),store.nationalTeamStaff(countryId))} }
+            .onSuccess { nationalStaffCandidates=it.first;nationalStaff=it.second }
+            .onFailure { onError(it.message ?: "Gagal memuat staf tim nasional.") }
     }
     LaunchedEffect(selected?.seasonId) {
         selected?.let { season ->
@@ -351,6 +359,38 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                     busy=false
                                 }
                             }){Text("ACCEPT")}
+                        }
+                    }
+                }
+                Panel5 {
+                    Text("NATIONAL TEAM STAFF",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    Text("Staff nasional memiliki penugasan terpisah dari kontrak klub. Satu staf hanya dapat aktif pada satu tim nasional.",color=Stage5Muted,fontSize=10.sp)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        listOf("HEAD_COACH","ASSISTANT_COACH","ANALYST","TEAM_MANAGER","PERFORMANCE_COACH").forEach { role ->
+                            FilterChip(selected=nationalStaffRole==role,onClick={nationalStaffRole=role},label={Text(role.replace('_',' '),fontSize=9.sp)})
+                        }
+                    }
+                    if(nationalStaff.isEmpty()) Text("Belum ada staf yang ditugaskan.",color=Stage5Muted,fontSize=11.sp)
+                    nationalStaff.forEach { staff ->
+                        Text("${staff.role?.replace('_',' ')} • ${staff.name} • ${staff.specialization}",color=Stage5White,fontSize=10.sp)
+                    }
+                    Text("AVAILABLE CANDIDATES",color=Stage5White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                    if(nationalStaffCandidates.isEmpty()) Text("Tidak ada kandidat staf yang tersedia.",color=Stage5Muted,fontSize=10.sp)
+                    nationalStaffCandidates.take(20).forEach { staff ->
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(staff.name,color=Stage5White,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
+                                Text(staff.specialization,color=Stage5Muted,fontSize=9.sp)
+                            }
+                            TextButton(enabled=!busy,onClick={
+                                busy=true
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO){store.assignNationalStaff(countryId,staff.id,nationalStaffRole)} }
+                                        .onSuccess { onMessage("${staff.name} ditugaskan sebagai ${nationalStaffRole.replace('_',' ')}.");refreshAll() }
+                                        .onFailure { onError(it.message ?: "Penugasan staf gagal.") }
+                                    busy=false
+                                }
+                            }){Text("ASSIGN")}
                         }
                     }
                 }

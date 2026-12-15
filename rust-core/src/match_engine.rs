@@ -132,6 +132,7 @@ pub struct GameResult {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SeriesResult {
     pub winner_id: String,
+    pub draw: bool,
     pub home_wins: u8,
     pub away_wins: u8,
     pub games: Vec<GameResult>,
@@ -633,12 +634,12 @@ pub fn simulate_series(
     best_of: u8,
     speed: SpeedMode,
 ) -> Result<SeriesResult, EngineError> {
-    if best_of == 0 || best_of > 9 || best_of % 2 == 0 {
+    if best_of == 0 || best_of > 9 || (best_of % 2 == 0 && best_of != 2) {
         return Err(EngineError::InvalidRoster(
-            "best_of must be odd and between 1 and 9".into(),
+            "best_of must be BO1-BO9 odd, or BO2 for a league draw".into(),
         ));
     }
-    let target = best_of / 2 + 1;
+    let target = if best_of == 2 { u8::MAX } else { best_of / 2 + 1 };
     let mut hw = 0u8;
     let mut aw = 0u8;
     let mut games = Vec::new();
@@ -665,18 +666,22 @@ pub fn simulate_series(
             aw += 1;
         }
         games.push(result);
-        if hw == target || aw == target {
+        if best_of != 2 && (hw == target || aw == target) {
             break;
         }
         // Speed is presentation-only. Every mode runs the same seeded simulation.
         let _presentation_only = speed;
     }
+    let draw = best_of == 2 && hw == aw;
     Ok(SeriesResult {
-        winner_id: if hw > aw {
+        winner_id: if draw {
+            "DRAW".into()
+        } else if hw > aw {
             home.id.clone()
         } else {
             away.id.clone()
         },
+        draw,
         home_wins: hw,
         away_wins: aw,
         games,
@@ -817,7 +822,7 @@ mod tests {
         assert_eq!(r, replay);
     }
     #[test]
-    fn invalid_rosters_and_even_best_of_fail_closed() {
+    fn invalid_rosters_and_unsupported_even_best_of_fail_closed() {
         let mut a = team("a", 60, Philosophy::Teamfight);
         a.players.pop();
         assert!(matches!(validate(&a), Err(EngineError::InvalidRoster(_))));
@@ -826,10 +831,26 @@ mod tests {
             &team("b", 60, Philosophy::Teamfight),
             &heroes(),
             1,
-            2,
+            4,
             SpeedMode::X1
         )
         .is_err());
+    }
+
+    #[test]
+    fn best_of_two_runs_both_games_and_allows_a_draw() {
+        let result = simulate_series(
+            &team("a", 60, Philosophy::Teamfight),
+            &team("b", 60, Philosophy::Teamfight),
+            &heroes(),
+            321,
+            2,
+            SpeedMode::Instant,
+        )
+        .unwrap();
+        assert_eq!(result.games.len(), 2);
+        assert_eq!(result.draw, result.home_wins == result.away_wins);
+        assert!(result.draw || result.winner_id == "a" || result.winner_id == "b");
     }
     #[test]
     fn speed_modes_do_not_change_simulation() {

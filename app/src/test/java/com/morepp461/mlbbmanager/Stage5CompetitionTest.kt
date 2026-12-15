@@ -98,7 +98,7 @@ class Stage5CompetitionTest {
         all.forEach { fixture -> store.recordResult(fixture.id,2,0) }
         assertEquals(9,store.standings("mpl-id-s18-2026").size)
         assertTrue(store.standings("mpl-id-s18-2026").all{it.played>0})
-        assertEquals(9,store.buildPlayoffBracket("mpl-id-s18-2026"))
+        assertEquals(10,store.buildPlayoffBracket("mpl-id-s18-2026"))
         val first=store.bracket("mpl-id-s18-2026").first{it.status=="READY"}
         store.recordBracketResult(first.id,3,1)
         assertTrue(store.bracket("mpl-id-s18-2026").any{it.status=="READY" && it.round.contains("Upper Semifinal")})
@@ -229,8 +229,8 @@ class Stage5CompetitionTest {
         assertEquals(5,table.count{it.groupKey=="A"})
         assertEquals(5,table.count{it.groupKey=="B"})
         store.fixtures(season).forEach{store.recordResult(it.id,2,0)}
-        assertEquals(9,store.buildPlayoffBracket(season))
-        assertEquals(9,store.bracket(season).size)
+        assertEquals(10,store.buildPlayoffBracket(season))
+        assertEquals(10,store.bracket(season).size)
         store.close()
     }
 

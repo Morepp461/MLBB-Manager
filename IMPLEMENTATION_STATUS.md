@@ -9,7 +9,7 @@ Active implementation baseline: `main`
 - **Stage 2 — Database game dan data dunia: SELESAI**
 - **Stage 3 — Karier GM dan manajemen organisasi: SELESAI**
 - **Stage 4 — Pemain, roster, staf, kontrak dan pengembangan: SELESAI**
-- **Stage 5 — Kompetisi, kalender dan tim nasional: SELESAI.** Implementasi dan regression audit migrasi v10 → v11 telah merged; seluruh CI PR yang menjadi merge gate lulus. Stage 6 siap dimulai.
+- **Stage 5 — Kompetisi, kalender dan tim nasional: SELESAI.** Implementasi dan regression audit migrasi v10 → v11 telah merged; seluruh CI PR yang menjadi merge gate lulus.\n- **Stage 6 — Match engine, taktik dan pengalaman pertandingan: SELESAI.** Engine Rust, AI draft/coach, persistence SQLite v12, Match Center, regression tests, JNI dan APK packaging telah lulus CI. Stage 7 siap dimulai.
 
 ## Stage 1 delivered foundation
 
@@ -170,3 +170,34 @@ Do not represent placeholder screens or sample values as live game simulation. I
 - Factual third-party roster/staff redistribution rights remain subject to legal review; no unlicensed logos or portraits are bundled.
 
 **Decision:** Stage 5 acceptance criteria are met. Stage 5 is complete and Stage 6 is ready to begin; the unverified formats remain explicitly blocked by fail-closed validation.
+
+
+## Stage 6 delivered match engine, tactics and match experience
+
+- Rust seeded deterministic match/series engine with controlled uncertainty; BO1, BO2, BO3, BO5, BO7 and BO9.
+- Validated five-role team inputs and AI draft with three bans per side plus ten role-correct picks. Draft selection uses hero proficiency, hero profiles, team philosophy and coach knowledge.
+- Tactical match loop models lane pressure, team fights, kills/deaths/assists, gold, damage, Turtle/Lord contests, turrets, Lord-scaled base siege, base health and player ratings.
+- Team philosophy influences AI strategy; head coach adaptation is applied between games. GM has no live-match instruction controls. Match speed options affect presentation only.
+- Match results persist with seed, engine/ruleset version and input snapshot. SQLite v12 stores series, games, team/player stats, draft actions and match timeline events.
+- Fixture results/calendar, playoff progression, national event results and national playoff progression are integrated with existing Stage 5 systems.
+- Android Match Center exposes scheduled fixtures, playoff and national matches, team philosophy, player hero proficiency, replay/history, 1x/2x/5x/10x/Instant playback, team/player stats, draft history, event timeline and animated MVP map with three lanes, jungle, turrets, base, Turtle and Lord.
+- Stage 6 seeds 20 hero-role profiles (four per role); the pool is an MVP reference dataset, not a claim of complete current MLBB hero coverage.
+- Stage 6 schema v12 migrates the pre-existing player hero proficiency table to add updated_at without losing proficiency rows.
+
+### Stage 6 verification evidence
+
+- PR: [#14](https://github.com/Morepp461/MLBB-Manager/pull/14), branch feat/stage6-match-engine-tactics-experience.
+- Implementation commit: 0919bcbfdb17c81e1c376f77a2fedf6f902354aa.
+- CI: [49654683620](https://github.com/Morepp461/MLBB-Manager/actions/runs/49654683620) — SUCCESS; Rust and Android jobs completed successfully.
+- Rust formatting, unit tests and Clippy with warnings denied: PASS.
+- Android Rust native libraries: PASS for arm64-v8a, armeabi-v7a and x86_64.
+- Android assembleDebug and all JVM/Robolectric tests: PASS.
+- Database v10 → v12 migration, career row preservation, legacy hero proficiency migration, Stage 6 schema idempotence and 20 role profiles: PASS.
+- Android instrumentation test source compilation: PASS.
+- APK native library packaging and JNI symbol verification for simulateMatch and simulateSeries: PASS.
+- Debug APK artifact: [16934286297](https://github.com/Morepp461/MLBB-Manager/actions/runs/49654683620/artifacts/16934286297), SHA-256 11096fee320b3215ee4155c50e8188e443907fdb89b47f73fadd1f65f9f7f99d.
+- Diagnostics artifact: [16934057030](https://github.com/Morepp461/MLBB-Manager/actions/runs/49654683620/artifacts/16934057030).
+
+Hosted CI compiles instrumentation tests but does not claim runtime execution on a physical device/emulator. Device runtime QA, full presentation polish and release hardening remain Stage 8. Unsupported/unverified competition formats from Stage 5 remain fail-closed and cannot be simulated.
+
+**Stage 6 acceptance:** complete. **Stage 7 is ready to begin.**

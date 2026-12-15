@@ -4,9 +4,9 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 
 ## Status keseluruhan
 
-- Tahap selesai: **5/8**
-- Tahap aktif berikutnya: **Tahap 6 — Match engine, taktik dan pengalaman pertandingan (SIAP DIMULAI)**
-- Status proyek: **TAHAP 1–5 SELESAI; TAHAP 6 SIAP DIMULAI**
+- Tahap selesai: **6/8**
+- Tahap aktif berikutnya: **Tahap 7 — Simulasi dunia, keuangan, sejarah, save dan Database Editor (SIAP DIMULAI)**
+- Status proyek: **TAHAP 1–6 SELESAI; TAHAP 7 SIAP DIMULAI**
 - Aturan batch: satu tahap tepat satu batch; tidak ada sub-batch atau pemecahan tahap.
 
 ## Register checkpoint
@@ -18,7 +18,7 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 | 3 | Karier GM dan manajemen organisasi | **SELESAI** | Checkpoint 2026-12-15, PR #4 merged |
 | 4 | Pemain, roster, staf, kontrak dan pengembangan | **SELESAI** | Checkpoint final 2026-12-15; PR #12, CI PASS, schema v10 |
 | 5 | Kompetisi, kalender dan tim nasional | **SELESAI** | Checkpoint final 2026-12-15; PR #13, CI PASS, schema v11 |
-| 6 | Match engine, taktik dan pengalaman pertandingan | MENUNGGU | Belum dimulai |
+| 6 | Match engine, taktik dan pengalaman pertandingan | **SELESAI** | Checkpoint final 2026-12-16; PR #14, CI PASS, schema v12 |
 | 7 | Simulasi dunia, keuangan, sejarah, save dan Database Editor | MENUNGGU | Belum dimulai |
 | 8 | Integrasi akhir, hardening, QA dan rilis | MENUNGGU | Belum dimulai |
 
@@ -351,3 +351,65 @@ QA runtime pada perangkat Android fisik belum diklaim selesai; tetap menjadi rel
 Format dan eligibility yang didukung versioned dan fail-closed; jadwal, standings, hasil, playoff, kalender, tim nasional, dan kompetisi nasional tersimpan; transfer-window dan dual-registration rules ditegakkan; migrasi database dan regression tests lulus; CI Android/Rust, native packaging, JNI verification, dan debug APK artifact lulus.
 
 **Keputusan:** Seluruh kriteria penerimaan Tahap 5 terpenuhi. Tahap 5 **SELESAI** dan Tahap 6 siap dimulai sesuai batasan format yang dicatat di atas.
+
+
+---
+
+## Checkpoint final — Tahap 6: Match engine, taktik dan pengalaman pertandingan
+
+- **Status:** SELESAI
+- **Tanggal selesai:** 2026-12-16
+- **Branch:** feat/stage6-match-engine-tactics-experience
+- **Implementation commit SHA:** 0919bcbfdb17c81e1c376f77a2fedf6f902354aa
+- **Pull request:** [PR #14](https://github.com/Morepp461/MLBB-Manager/pull/14)
+- **CI:** [GitHub Actions run 49654683620](https://github.com/Morepp461/MLBB-Manager/actions/runs/49654683620) — SUCCESS (Rust dan Android jobs).
+- **Database:** schema v12, migrasi aditif v11 → v12; migrasi legacy v10 → v12 juga diuji.
+
+### Hasil implementasi
+
+- Rust match engine dengan seeded deterministic simulation dan controlled uncertainty; mendukung BO1, BO2, BO3, BO5, BO7, dan BO9.
+- AI coach draft: tiga ban per tim dan snake picks dengan satu hero untuk masing-masing role EXP, Jungle, Mid, Gold, dan Roam pada kedua tim.
+- Draft mempertimbangkan hero proficiency, kekuatan hero, filosofi tim, coach draft knowledge dan meta knowledge.
+- Filosofi tim memengaruhi lane pressure, strategi fase permainan dan pemilihan draft. Coach melakukan adaptasi terbatas antar-game berdasarkan hasil sebelumnya.
+- Simulasi mencakup team fight, kill/death/assist, gold, damage, Turtle, Lord, turret, Lord-scaled base siege, base health, player rating, dan hasil seri.
+- Seed dan input snapshot disimpan bersama engine/ruleset version agar hasil dapat diaudit dan replay history dapat dibaca kembali.
+- SQLite menyimpan match series, game, team/player statistics, draft actions dan event timeline; fixture result dan kalender diperbarui secara transaksional.
+- Integrasi hasil playoff, national event, serta national playoff progression.
+- Match Center Android terintegrasi ke navigasi: fixture, playoff, national matches, team philosophy, player hero proficiency, match history, 1x/2x/5x/10x/Instant playback, statistik, draft history, timeline, dan animated MVP map.
+- Tidak ada live GM instruction saat pertandingan; lineup berasal dari keputusan GM Tahap 4 dan draft/strategi dijalankan coach AI sesuai keputusan produk.
+- Speed mode hanya mengubah playback/presentasi, bukan hasil seeded simulation.
+
+### Pengujian dan hasil
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Rust formatting | PASS |
+| Rust unit tests, termasuk deterministic replay, controlled outcomes, draft role correctness, dan statistics consistency | PASS |
+| Rust Clippy dengan -D warnings | PASS |
+| Build Rust Android native libraries | PASS |
+| Android assembleDebug | PASS |
+| Seluruh JVM/Robolectric unit tests | PASS |
+| Migrasi database v10 → v12 dengan career row preservation dan legacy proficiency table | PASS |
+| Stage 6 schema v12, 20 hero-role profiles (4 per role), tactics/proficiency persistence dan idempotence | PASS |
+| Android instrumentation test source compilation | PASS |
+| APK native library packaging untuk arm64-v8a, armeabi-v7a dan x86_64 | PASS |
+| JNI symbol verification untuk simulateMatch dan simulateSeries | PASS |
+| Debug APK artifact upload | PASS |
+
+- **Debug APK artifact:** [mlbb-manager-debug-apk, artifact 16934286297](https://github.com/Morepp461/MLBB-Manager/actions/runs/49654683620/artifacts/16934286297)
+- **Artifact SHA-256:** 11096fee320b3215ee4155c50e8188e443907fdb89b47f73fadd1f65f9f7f99d
+- **Diagnostics artifact:** [stage6-android-diagnostics, artifact 16934057030](https://github.com/Morepp461/MLBB-Manager/actions/runs/49654683620/artifacts/16934057030)
+
+### Batasan yang tetap menjadi ruang lingkup tahap berikutnya
+
+- Hosted CI membuktikan build, unit tests, instrumentation source compilation, native ABI packaging, JNI symbols dan artifact upload. Runtime instrumentation pada perangkat fisik/emulator tidak diklaim lulus; QA perangkat nyata tetap menjadi release gate Tahap 8.
+- Hero reference MVP saat ini memuat 20 hero profiles, empat per role. Dataset dapat diperluas melalui update database; tidak ada klaim bahwa pool ini sudah mencakup seluruh hero MLBB.
+- Format kompetisi yang belum verified pada Tahap 5 tetap fail-closed dan tidak dapat disimulasikan. Tahap 6 tidak mengarang atau melewati aturan kompetisi.
+- Presentasi peta merupakan MVP animasi sederhana sesuai point.md; visual match yang lebih lengkap dapat dikembangkan kemudian.
+- Tidak ada aset gambar/logo pihak ketiga yang ditambahkan.
+
+### Kriteria penerimaan Tahap 6
+
+Semua pertandingan terjadwal yang didukung dapat disimulasikan termasuk AI vs AI; hasil ditentukan engine Rust seeded dengan uncertainty terkontrol; draft pick/ban dan strategi coach mengikuti filosofi tim; GM tidak memberi live instruction; speed modes tersedia; hasil, statistik, draft, dan timeline tersimpan; peta MVP menampilkan tiga lane, jungle, turret, base, Turtle dan Lord; integrasi fixture/playoff/national events berjalan; migrasi database, regression tests, Android/Rust CI, JNI dan APK packaging lulus.
+
+**Keputusan:** Seluruh kriteria penerimaan Tahap 6 terpenuhi. Tahap 6 **SELESAI** dan Tahap 7 **SIAP DIMULAI** sesuai point.md.

@@ -40,14 +40,15 @@ class MainActivity : ComponentActivity() {
         val store = CareerManagementStore(this)
         val playerStore = PlayerManagementStore(this)
         val competitionStore = CompetitionManagementStore(this)
-        setContent { MaterialTheme { Surface(Modifier.fillMaxSize(), color=Canvas) { ManagerApp(store, playerStore, competitionStore) } } }
+        val matchStore = MatchEngineStore(this)
+        setContent { MaterialTheme { Surface(Modifier.fillMaxSize(), color=Canvas) { ManagerApp(store, playerStore, competitionStore, matchStore) } } }
     }
 }
 
 @Composable
-private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManagementStore, competitionStore: CompetitionManagementStore) {
+private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManagementStore, competitionStore: CompetitionManagementStore, matchStore: MatchEngineStore) {
     val scope= rememberCoroutineScope()
-    DisposableEffect(store,playerStore,competitionStore) { onDispose { store.close(); playerStore.close(); competitionStore.close() } }
+    DisposableEffect(store,playerStore,competitionStore,matchStore) { onDispose { store.close(); playerStore.close(); competitionStore.close(); matchStore.close() } }
     var home by remember { mutableStateOf<CareerHome?>(null) }
     var organizations by remember { mutableStateOf(emptyList<CareerOrganizationOption>()) }
     var competitions by remember { mutableStateOf(emptyList<CareerCompetitionOption>()) }
@@ -80,7 +81,7 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
             Text("MANAGER",color=White,fontSize=22.sp,fontWeight=FontWeight.Black)
             Text("GENERAL MANAGER CAREER",color=Muted,fontSize=9.sp)
             HorizontalDivider(color=Raised)
-            listOf("CAREER","ORGANIZATION","BOARD","JOBS","PLAYERS","COMPETITIONS").forEach { item ->
+            listOf("CAREER","ORGANIZATION","BOARD","JOBS","PLAYERS","COMPETITIONS","MATCHES").forEach { item ->
                 TextButton(onClick={page=item},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.textButtonColors(contentColor=if(page==item) White else Muted)) {
                     Text((if(page==item) "▌ " else "   ")+item,modifier=Modifier.fillMaxWidth(),fontSize=11.sp)
                 }
@@ -129,6 +130,7 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
                     "BOARD" -> BoardScreen(home!!,boardDirectives)
                     "PLAYERS" -> PlayerManagementScreen(home!!,playerStore)
                     "COMPETITIONS" -> CompetitionHubScreen(home!!.careerId,competitionStore,onMessage={notice=it},onError={error=it})
+                    "MATCHES" -> MatchCenterScreen(home!!.careerId,matchStore,onMessage={notice=it},onError={error=it})
                     "JOBS" -> JobsScreen(home!!,organizations,offers,onApply={org ->
                         busy=true
                         scope.launch {

@@ -11,6 +11,13 @@ object NativeBridge {
     }.getOrDefault(false)
 
     external fun simulateMatch(homeStrength: Int, awayStrength: Int, seed: Long): Int
+    external fun simulateSeries(
+        homeName: String, awayName: String,
+        homePlayers: IntArray, awayPlayers: IntArray,
+        homeHeroSkills: IntArray, awayHeroSkills: IntArray,
+        heroSpecs: IntArray, homeMeta: IntArray, awayMeta: IntArray,
+        seed: Long, bestOf: Int, speedMode: Int
+    ): String
     external fun validateAcademyAge(age: Int): Boolean
     external fun validatePromotionAge(age: Int): Boolean
     external fun validateContractSeasons(seasons: Int): Boolean

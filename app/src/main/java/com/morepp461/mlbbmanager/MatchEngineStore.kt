@@ -7,6 +7,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
+data class MatchNationalOption(
+    val id:String,val eventId:String,val eventName:String,val homeTeamId:String,val homeTeamName:String,
+    val awayTeamId:String,val awayTeamName:String,val bestOf:Int,val status:String
+)
+data class MatchNationalBracketOption(
+    val id:String,val eventId:String,val eventName:String,val roundLabel:String,val homeTeamId:String,
+    val homeTeamName:String,val awayTeamId:String,val awayTeamName:String,val bestOf:Int,val status:String
+)
 data class MatchBracketOption(
     val id:String,val seasonId:String,val competitionName:String,val roundLabel:String,
     val homeTeamId:String,val homeTeamName:String,val awayTeamId:String,val awayTeamName:String,
@@ -96,6 +104,32 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             WHERE b.home_team_id IS NOT NULL AND b.away_team_id IS NOT NULL
             ORDER BY b.round_order,b.match_order""",null).use { c->
             while(c.moveToNext())rows+=MatchBracketOption(c.getString(0),c.getString(1),c.getString(2),
+                c.getString(3),c.getString(4),c.getString(5),c.getString(6),c.getString(7),c.getInt(8),c.getString(9))
+        }
+        return rows
+    }
+
+    fun nationalMatches():List<MatchNationalOption> {
+        val rows=mutableListOf<MatchNationalOption>()
+        readableDatabase.rawQuery("""SELECT r.id,r.event_id,e.event_name,h.id,h.display_name,a.id,a.display_name,e.best_of,r.status
+            FROM national_event_results r JOIN national_events e ON e.id=r.event_id
+            JOIN national_teams h ON h.id=r.home_national_team_id JOIN national_teams a ON a.id=r.away_national_team_id
+            ORDER BY CASE r.status WHEN 'SCHEDULED' THEN 0 ELSE 1 END,r.scheduled_at,r.id LIMIT 100""",null).use { c->
+            while(c.moveToNext())rows+=MatchNationalOption(c.getString(0),c.getString(1),c.getString(2),
+                c.getString(3),c.getString(4),c.getString(5),c.getString(6),c.getInt(7),c.getString(8))
+        }
+        return rows
+    }
+
+    fun nationalBracketMatches():List<MatchNationalBracketOption> {
+        val rows=mutableListOf<MatchNationalBracketOption>()
+        readableDatabase.rawQuery("""SELECT b.id,b.event_id,e.event_name,b.round_label,b.home_team_id,h.display_name,
+            b.away_team_id,a.display_name,b.best_of,b.status
+            FROM national_event_bracket_nodes b JOIN national_events e ON e.id=b.event_id
+            LEFT JOIN national_teams h ON h.id=b.home_team_id LEFT JOIN national_teams a ON a.id=b.away_team_id
+            WHERE b.home_team_id IS NOT NULL AND b.away_team_id IS NOT NULL
+            ORDER BY b.round_order,b.match_order""",null).use { c->
+            while(c.moveToNext())rows+=MatchNationalBracketOption(c.getString(0),c.getString(1),c.getString(2),
                 c.getString(3),c.getString(4),c.getString(5),c.getString(6),c.getString(7),c.getInt(8),c.getString(9))
         }
         return rows

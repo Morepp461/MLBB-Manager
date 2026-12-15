@@ -139,7 +139,7 @@ Schema v8 is an additive, idempotent content migration layered on the v7 databas
 
 - MDL Indonesia Season 13: 16 teams, 116 player roster records.
 - MDL Philippines Season 8: 12 teams, 76 player roster records.
-- MDL + MAL combined: 40 teams, 290 player records/season registrations, 36 staff records and 36 team-staff assignments.
+- MDL + MAL combined: 40 teams, 297 player records/season registrations, 43 staff records and 43 team-staff assignments.
 - Seventeen MPL-affiliated academy teams reuse their parent MPL organization identity; 23 independent organizations are added.
 - Competition, season and stage metadata is seeded separately from the community roster package. Rule snapshots remain non-official and metadata-only until Stage 5 verifies the official format.
 
@@ -148,7 +148,7 @@ The package uses CC BY-SA 3.0 with source URLs and attribution in its manifest. 
 
 ## Stage 4 data migration — schema v9
 
-Schema v9 is an additive, idempotent migration that imports the supplemental global MPL staff package without rebuilding or replacing existing roster, career or contract data. It adds 94 named staff records and 94 team-staff assignments across 43 of the 44 supplemental MPL teams. Together with the existing MPL Indonesia and development-league staff data, the bundled world database contains 151 staff records and 151 team-staff assignments.
+Schema v9 is an additive, idempotent migration that imports the supplemental global MPL staff package without rebuilding or replacing existing roster, career or contract data. It adds 94 named staff records and 94 team-staff assignments across 43 of the 44 supplemental MPL teams. Together with the existing MPL Indonesia and development-league staff data, the bundled world database contains 158 staff records and 158 team-staff assignments.
 
 EverGarden has no verifiable named staff in the consulted season source and therefore has no staff assignment. The staff package is marked `FACTUAL_REFERENCE`; this is a factual-data provenance marker, not an open redistribution license. Third-party redistribution remains subject to legal review. The database migration itself is independent of that external redistribution review.
 

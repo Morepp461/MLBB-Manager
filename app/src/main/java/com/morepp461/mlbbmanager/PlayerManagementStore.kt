@@ -264,7 +264,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
  fun recover(player:String){val fatigue=if(NativeBridge.isAvailable) NativeBridge.recoveryFatigueDelta() else 15;writableDatabase.execSQL("UPDATE player_development_profiles SET fatigue=MAX(0,fatigue-?),burnout=MAX(0,burnout-2),updated_at=? WHERE player_id=?",arrayOf(fatigue,System.currentTimeMillis(),player))}
  fun scrim(career:Long,team:String,opponent:String,games:Int,focus:String="GENERAL") {
   val orgId=org(career);require(teamOrg(writableDatabase,team,orgId)){"Tim tidak valid."}
-  require(opponent.trim().length in 2..100&&games in 1..10){"Detail scrim tidak valid."}
+  require(opponent.trim().length in 2..100&&games in 1..10&&focus in listOf("GENERAL","MECHANICS","MACRO","TEAMFIGHT","OBJECTIVES")){"Detail scrim tidak valid."}
   writableDatabase.insertOrThrow("scrim_sessions",null,ContentValues().apply{put("id","scrim:"+UUID.randomUUID());put("career_id",career);put("team_id",team);put("opponent_name",opponent.trim());put("game_count",games);put("focus_key",focus);put("scheduled_at",System.currentTimeMillis()+86400000L);put("status","PLANNED");put("created_at",System.currentTimeMillis())})
  }
  fun finishScrim(id:String,result:String="WIN") {

@@ -554,6 +554,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         val db=readableDatabase
         val rule=db.rawQuery("""SELECT s.competition_id,p.rules_version,c.tier FROM competition_seasons s
             JOIN competitions c ON c.id=s.competition_id JOIN competition_format_profiles p ON p.competition_id=c.id
+            JOIN competition_rules r ON r.id=s.rule_snapshot_id AND r.is_official=1 AND r.rules_version=p.rules_version
             WHERE s.id=? AND p.verified=1""",arrayOf(seasonId)).use { c ->
             require(c.moveToFirst()){"Aturan eligibility season belum terverifikasi."}
             arrayOf(c.getString(0),c.getString(1),c.getString(2))
@@ -591,9 +592,10 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
     fun registerTeamForSeason(seasonId:String,teamId:String,careerId:Long,slotId:String) {
         val db=writableDatabase
         val slot=db.rawQuery("""SELECT s.competition_id,s.rules_version,s.eligibility_json,s.organization_id
-            FROM official_competition_slots s JOIN competition_seasons cs ON cs.competition_id=s.competition_id
-            JOIN competition_rules r ON r.competition_id=s.competition_id AND r.rules_version=s.rules_version AND r.is_official=1
-            WHERE cs.id=? AND s.id=? AND s.is_active=1""",arrayOf(seasonId,slotId)).use { c ->
+            FROM official_competition_slots s JOIN competition_seasons cs ON cs.competition_id=s.competition_id AND cs.id=?
+            JOIN competition_rules r ON r.id=cs.rule_snapshot_id AND r.competition_id=s.competition_id
+                AND r.rules_version=s.rules_version AND r.is_official=1
+            WHERE s.id=? AND s.is_active=1""",arrayOf(seasonId,slotId)).use { c ->
             require(c.moveToFirst()){"Slot kompetisi resmi tidak ditemukan atau tidak aktif."}
             arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getString(3))
         }

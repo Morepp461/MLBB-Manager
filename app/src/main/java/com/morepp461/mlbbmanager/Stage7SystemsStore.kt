@@ -62,7 +62,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
         }
         val income = db.rawQuery("SELECT COALESCE(SUM(amount_usd),0) FROM finance_ledger WHERE organization_id=? AND direction='INCOME'", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
         val expense = db.rawQuery("SELECT COALESCE(SUM(amount_usd),0) FROM finance_ledger WHERE organization_id=? AND direction='EXPENSE'", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
-        val debt = db.rawQuery("SELECT COALESCE(SUM(outstanding_usd),0) FROM organization_debts WHERE organization_id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED')", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
+        val debt = db.rawQuery("SELECT COALESCE(SUM(outstanding_usd+accrued_interest_usd),0) FROM organization_debts WHERE organization_id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED')", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
         val status = db.rawQuery("SELECT status FROM organization_financial_status WHERE organization_id=?", arrayOf(organizationId)).use { if (it.moveToFirst()) it.getString(0) else "ACTIVE" }
         return Stage7FinanceSummary(balance, income, expense, debt, status)
     }
@@ -203,7 +203,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
             orgIds.forEach { orgId ->
                 organizations++
                 state = nextRandom(state)
-                val cash = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE organization_id=?", arrayOf(orgId)).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+                val cash = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE organization_id=?", arrayOf(orgId)).use { if (it.moveToFirst()) it.getLong(0) else db.rawQuery("SELECT COALESCE(SUM(balance_usd),0) FROM finance_accounts WHERE organization_id=?", arrayOf(orgId)).use { accounts -> accounts.moveToFirst(); accounts.getLong(0) } }
                 val profile = db.rawQuery("SELECT financial_conservatism,academy_investment,board_patience FROM organization_ai_profiles WHERE organization_id=?", arrayOf(orgId)).use {
                     if (it.moveToFirst()) Triple(it.getInt(0), it.getInt(1), it.getInt(2)) else Triple(50, 50, 50)
                 }

@@ -89,6 +89,8 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         val result = mutableListOf<CareerSlotOption>()
         readableDatabase.rawQuery(
             """SELECT s.id,s.slot_label,o.name FROM official_competition_slots s
+               JOIN competition_rules r ON r.competition_id=s.competition_id
+                 AND r.rules_version=s.rules_version AND r.is_official=1
                LEFT JOIN organizations o ON o.id=s.organization_id
                WHERE s.competition_id=? AND s.is_active=1 ORDER BY s.slot_label""",
             arrayOf(competitionId)
@@ -174,6 +176,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     val name=options.organizationName?.trim().orEmpty()
                     require(name.length in 2..100) { "Organization name must contain 2–100 characters." }
                     require(!options.ownerName.isNullOrBlank()) { "Owner name is required." }
+                    require(options.boardTargetType in BOARD_TARGETS && options.boardTargetValue.isNotBlank() && options.boardRationale.isNotBlank()) { "A valid owner/board target is required." }
                     require(options.firstTeamPlayerIds.size in 6..10 && options.academyPlayerIds.size in 6..10) { "First team and academy must each select 6–10 players." }
                     require((options.firstTeamPlayerIds + options.academyPlayerIds).distinct().size == options.firstTeamPlayerIds.size + options.academyPlayerIds.size) { "A player cannot be registered to both teams." }
                     require(options.firstTeamStaffIds.isNotEmpty() && options.academyStaffIds.isNotEmpty()) { "First team and academy must each have their own staff." }

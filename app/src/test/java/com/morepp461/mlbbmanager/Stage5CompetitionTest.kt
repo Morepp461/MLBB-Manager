@@ -178,4 +178,18 @@ class Stage5CompetitionTest {
         store.close()
     }
 
+    @Test fun dualRegistrationRequiresBothCompetitionRulesToAllowIt() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val store=CompetitionManagementStore(context)
+        val start=System.currentTimeMillis()
+        store.setRegistrationWindow("mpl-id-s18-2026",start,start+1000,start+2000,"""{"allow_dual_registration":true}""")
+        store.setRegistrationWindow("mpl-ph-s18-2026",start,start+1000,start+2000,"""{"allow_dual_registration":true}""")
+        assertTrue(store.isDualRegistrationAllowed("mpl-id-s18-2026","mpl-ph-s18-2026"))
+        store.setRegistrationWindow("mpl-ph-s18-2026",start,start+1000,start+2000,"""{"allow_dual_registration":false}""")
+        assertFalse(store.isDualRegistrationAllowed("mpl-id-s18-2026","mpl-ph-s18-2026"))
+        store.close()
+    }
+
+
 }

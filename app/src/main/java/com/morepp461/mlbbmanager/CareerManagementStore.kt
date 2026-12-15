@@ -20,6 +20,8 @@ data class CareerStartOptions(
     val competitionId: String? = null,
     val slotId: String? = null,
     val ownerName: String? = null,
+    val ownerPersonality: String = "BALANCED",
+    val initialCapitalUsd: Long = 0,
     val boardTargetType: String = "TOP_HALF",
     val boardTargetValue: String = "Top half",
     val boardRationale: String = "Build a stable and competitive organization.",
@@ -173,6 +175,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     require(name.length in 2..100) { "Organization name must contain 2–100 characters." }
                     require(!options.ownerName.isNullOrBlank()) { "Owner name is required." }
                     require(options.boardTargetType in BOARD_TARGETS && options.boardTargetValue.isNotBlank() && options.boardRationale.isNotBlank()) { "A valid owner/board target is required." }
+                    require(options.ownerPersonality in OWNER_PERSONALITIES && options.initialCapitalUsd>0) { "Select a valid owner personality and positive starting capital." }
                     require(options.firstTeamRosterTarget in 6..10 && options.academyRosterTarget in 6..10) { "First team and academy roster plans must each be 6–10 players." }
                     require(options.firstTeamStaffPlan.isNotBlank() && options.academyStaffPlan.isNotBlank()) { "Separate first-team and academy staff plans are required." }
                     val country=requireNotNull(options.organizationCountryId ?: options.countryId) { "Select the organization's country." }
@@ -213,6 +216,12 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     })
                     val ownerId=id("owner")
                     db.insertOrThrow("owners",null,ContentValues().apply { put("id",ownerId); put("display_name",options.ownerName.trim()); put("country_id",country) })
+                    db.insertOrThrow("owner_profiles",null,ContentValues().apply {
+                        put("owner_id",ownerId); put("personality_key",options.ownerPersonality)
+                    })
+                    db.insertOrThrow("organization_startup_profiles",null,ContentValues().apply {
+                        put("organization_id",organizationId); put("initial_capital_usd",options.initialCapitalUsd); put("created_at",now)
+                    })
                     db.insertOrThrow("ownership_history",null,ContentValues().apply {
                         put("id",id("ownership")); put("organization_id",organizationId); put("owner_id",ownerId)
                         put("starts_at",now); put("share_percent",100.0)
@@ -556,5 +565,6 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         val BACKGROUNDS=setOf("BEGINNER","FORMER_PRO","FORMER_COACH","ANALYST","EXPERIENCED_MANAGER")
         val MODES=setOf("TAKE_JOB","CREATE_ORGANIZATION","UNEMPLOYED")
         val BOARD_TARGETS=setOf("SURVIVE","TOP_HALF","PLAYOFFS","CHAMPIONSHIP","DEVELOPMENT")
+        val OWNER_PERSONALITIES=setOf("BALANCED","AMBITIOUS","PATIENT","STRICT","INVESTOR","DEVELOPMENT_FOCUSED")
     }
 }

@@ -18,13 +18,26 @@ pub enum RosterKind {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DomainError {
-    InvalidRosterSize { actual: usize, minimum: usize, maximum: usize },
-    AcademyAgeOutOfRange { player_id: String, age: u8 },
-    PlayerTooYoungForPromotion { player_id: String, age: u8 },
+    InvalidRosterSize {
+        actual: usize,
+        minimum: usize,
+        maximum: usize,
+    },
+    AcademyAgeOutOfRange {
+        player_id: String,
+        age: u8,
+    },
+    PlayerTooYoungForPromotion {
+        player_id: String,
+        age: u8,
+    },
     FirstTeamFull,
 }
 
-pub fn validate_roster(players: &[PlayerRegistration], kind: RosterKind) -> Result<(), DomainError> {
+pub fn validate_roster(
+    players: &[PlayerRegistration],
+    kind: RosterKind,
+) -> Result<(), DomainError> {
     if !(MIN_TEAM_ROSTER..=MAX_TEAM_ROSTER).contains(&players.len()) {
         return Err(DomainError::InvalidRosterSize {
             actual: players.len(),
@@ -67,7 +80,10 @@ mod tests {
     use super::*;
 
     fn player(id: &str, age: u8) -> PlayerRegistration {
-        PlayerRegistration { player_id: id.to_string(), age }
+        PlayerRegistration {
+            player_id: id.to_string(),
+            age,
+        }
     }
 
     #[test]
@@ -94,7 +110,9 @@ mod tests {
 
     #[test]
     fn academy_age_range_is_thirteen_to_nineteen() {
-        let valid = (13..=19).map(|age| player("academy", age)).collect::<Vec<_>>();
+        let valid = (13..=19)
+            .map(|age| player("academy", age))
+            .collect::<Vec<_>>();
         assert!(validate_roster(&valid, RosterKind::Academy).is_ok());
         let invalid = vec![player("too-young", 12); MIN_TEAM_ROSTER];
         assert!(matches!(

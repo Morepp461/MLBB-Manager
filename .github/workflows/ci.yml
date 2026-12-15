@@ -32,7 +32,7 @@ jobs:
         run: cargo clippy --manifest-path rust-core/Cargo.toml --all-targets -- -D warnings
 
   android:
-    name: Android build and device smoke tests
+    name: Android build and package verification
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

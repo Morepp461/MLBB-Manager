@@ -106,6 +106,36 @@ class Stage4ManagementTest {
         store.close()
     }
 
+
+    @Test fun startingFiveAndSubstitutesAreSavedWithRoleEligibility() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val home=createCareer(context)
+        val store=PlayerManagementStore(context)
+        val db=store.writableDatabase
+        val first=store.teams(home.careerId).first{it.type=="FIRST"}.id
+        val roles=listOf("exp","jungle","mid","gold","roam")
+        val players=roles.mapIndexed{index,role->
+            val player=store.createPlayer("Lineup Player $index",LocalDate.now().minusYears(20).toString(),"ID",role,80)
+            store.signPlayer(home.careerId,first,player,20_000,2)
+            role to player
+        }.toMap()
+        val substitute=store.createPlayer("Flex Substitute",LocalDate.now().minusYears(19).toString(),"ID","mid",82)
+        store.signPlayer(home.careerId,first,substitute,20_000,2)
+        db.insertOrThrow("player_secondary_roles",null,ContentValues().apply{put("player_id",substitute);put("role_id","roam");put("effectiveness_penalty",15)})
+        store.saveLineup(home.careerId,first,players,mapOf("roam" to substitute))
+        val lineup=store.lineup(first)
+        assertEquals(6,lineup.size)
+        assertEquals(5,lineup.count{it.type=="STARTER"})
+        assertEquals(1,lineup.count{it.type=="SUBSTITUTE"})
+        assertEquals(substitute,lineup.single{it.type=="SUBSTITUTE"}.playerId)
+        assertThrows(IllegalArgumentException::class.java){
+            store.saveLineup(home.careerId,first,players,mapOf("roam" to players.getValue("exp")))
+        }
+        assertTrue(store.verifyIntegrity().isEmpty())
+        store.close()
+    }
+
     @Test fun rosterCapacityAndOfferOwnershipAreEnforced() {
         val context=ApplicationProvider.getApplicationContext<Context>()
         context.deleteDatabase(GameDatabase.DATABASE_NAME)

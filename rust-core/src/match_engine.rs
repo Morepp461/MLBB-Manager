@@ -639,7 +639,11 @@ pub fn simulate_series(
             "best_of must be BO1-BO9 odd, or BO2 for a league draw".into(),
         ));
     }
-    let target = if best_of == 2 { u8::MAX } else { best_of / 2 + 1 };
+    let target = if best_of == 2 {
+        u8::MAX
+    } else {
+        best_of / 2 + 1
+    };
     let mut hw = 0u8;
     let mut aw = 0u8;
     let mut games = Vec::new();

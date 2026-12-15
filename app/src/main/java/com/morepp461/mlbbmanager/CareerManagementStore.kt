@@ -139,7 +139,8 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                         arrayOf(slot)
                     ).use { c -> if(c.moveToFirst()) Triple(c.getString(0),if(c.isNull(1)) null else c.getString(1),c.getString(2)) else null }
                         ?: error("The selected official slot is no longer available.")
-                    require(slotData.first==competition) { "The selected slot does not belong to this competition." }\n                    require(slotData.third.isNotBlank()) { "Official slot label is invalid." }
+                    require(slotData.first==competition) { "The selected slot does not belong to this competition." }
+                    require(slotData.third.isNotBlank()) { "Official slot label is invalid." }
                     organizationId=id("org")
                     organizationName=name
                     db.insertOrThrow("organizations",null,ContentValues().apply {

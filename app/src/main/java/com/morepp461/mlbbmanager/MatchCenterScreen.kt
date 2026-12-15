@@ -473,6 +473,10 @@ private fun MatchMapMvp(result:MatchSimulationSummary,events:List<MatchTimelineI
         val total=(homeCount+awayCount).coerceAtLeast(1)
         lane to homeCount.toFloat()/total.toFloat()
     }
+    val homeTurtles=events.count{it.kind=="TURTLE" && it.description.contains(result.homeName)}
+    val awayTurtles=events.count{it.kind=="TURTLE" && it.description.contains(result.awayName)}
+    val homeLords=events.count{it.kind=="LORD" && it.description.contains(result.homeName)}
+    val awayLords=events.count{it.kind=="LORD" && it.description.contains(result.awayName)}
     Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
         Text("ANIMATED MAP MVP • THREE LANES + JUNGLE",color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
         Box(Modifier.fillMaxWidth().height(190.dp).background(Color(0xFF111A1B),RoundedCornerShape(9.dp))) {
@@ -503,8 +507,8 @@ private fun MatchMapMvp(result:MatchSimulationSummary,events:List<MatchTimelineI
                 Text(result.awayName,color=MatchGold,fontSize=9.sp,fontWeight=FontWeight.Bold)
             }
             Row(Modifier.align(Alignment.BottomCenter).padding(6.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                Text("TURTLE "+result.homeStats.turtles+"/"+result.awayStats.turtles,color=MatchGold,fontSize=9.sp)
-                Text("LORD "+result.homeStats.lords+"/"+result.awayStats.lords,color=MatchRed,fontSize=9.sp)
+                Text("TURTLE "+homeTurtles+"/"+awayTurtles,color=MatchGold,fontSize=9.sp)
+                Text("LORD "+homeLords+"/"+awayLords,color=MatchRed,fontSize=9.sp)
             }
         }
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {

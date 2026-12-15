@@ -66,9 +66,26 @@ class Stage7SystemsStoreTest {
     }
 
     @Test
+    fun debtInterestAndSponsorTargetsSettleIntoTheLedger() {
+        val context = context()
+        val (careerId, orgId) = createCareer(context)
+        val store = Stage7SystemsStore(context)
+        val start = 1_800_000_000_000L
+        val debtId = store.createDebt(careerId, orgId, "Bank", 100_000, 500, 5_000, start, start + 800L * 86_400_000L)
+        assertEquals(5_000L, store.accrueDebtInterest(careerId, debtId, start + 365L * 86_400_000L))
+        assertEquals(99_000L, store.payDebt(careerId, debtId, 6_000, start + 366L * 86_400_000L))
+        val dealId = store.addSponsorDeal(careerId, orgId, "Sponsor QA", 120_000, 10_000, "TOP_FOUR", 4, start, start + 365L * 86_400_000L, 2_000)
+        assertEquals(8_000L, store.settleSponsorPeriod(careerId, dealId, start, start + 30L * 86_400_000L, false))
+        val summary = store.financeSummary(orgId)
+        assertTrue(summary.expenseUsd >= 7_000L)
+        assertTrue(summary.incomeUsd >= 20_000L)
+        store.close()
+    }
+
+    @Test
     fun debtPaymentCannotOverpayPrincipal() {
         val context = context()
-        val (_, orgId) = createCareer(context)
+        val (careerId, orgId) = createCareer(context)
         val store = Stage7SystemsStore(context)
         val now = System.currentTimeMillis()
         val debtId = store.createDebt(careerId, orgId, "Test lender", 100_000, 500, 10_000, now, now + 86_400_000)

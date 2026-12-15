@@ -29,19 +29,19 @@ class GameDatabaseTest {
         assertEquals(5, sql.rawQuery("SELECT COUNT(*) FROM game_roles", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(23, sql.rawQuery("SELECT COUNT(*) FROM organizations", null).use {
+        assertEquals(76, sql.rawQuery("SELECT COUNT(*) FROM organizations", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(23, sql.rawQuery("SELECT COUNT(*) FROM teams", null).use {
+        assertEquals(76, sql.rawQuery("SELECT COUNT(*) FROM teams", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(64, sql.rawQuery("SELECT COUNT(*) FROM players", null).use {
+        assertEquals(366, sql.rawQuery("SELECT COUNT(*) FROM players", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertEquals(21, sql.rawQuery("SELECT COUNT(*) FROM staff", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(64, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations", null).use {
+        assertEquals(366, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertEquals(20, sql.rawQuery("SELECT COUNT(*) FROM competition_seasons", null).use {

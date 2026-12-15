@@ -130,7 +130,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             COALESCE(m.best_of,3),f.status,st.season_id
             FROM fixtures f JOIN teams ht ON ht.id=f.home_team_id JOIN teams at ON at.id=f.away_team_id
             JOIN stages st ON st.id=f.stage_id LEFT JOIN fixture_metadata m ON m.fixture_id=f.id
-            WHERE f.id=?""",arrayOf(fixtureId)).use { c->
+            WHERE f.id=?""",arrayOf(sourceId)).use { c->
             require(c.moveToFirst()) { "Fixture tidak ditemukan." }
             arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getString(3),
                 c.getInt(4).toString(),c.getString(5),c.getString(6))
@@ -288,12 +288,17 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         return summary
     }
 
-    fun loadResult(fixtureId:String):MatchSimulationSummary? {
+    fun loadResult(fixtureId:String):MatchSimulationSummary? = loadSavedResult("fixture_id",fixtureId,fixtureId)
+
+    fun loadBracketResult(nodeId:String):MatchSimulationSummary? = loadSavedResult("bracket_node_id",nodeId,"bracket:"+nodeId)
+
+    private fun loadSavedResult(sourceColumn:String,sourceId:String,displayId:String):MatchSimulationSummary? {
+        require(sourceColumn in setOf("fixture_id","bracket_node_id"))
         val db=readableDatabase
         val series=db.rawQuery("""SELECT s.id,s.home_team_id,ht.name,s.away_team_id,at.name,
             s.winner_team_id,s.home_wins,s.away_wins,s.engine_version
             FROM match_series s JOIN teams ht ON ht.id=s.home_team_id
-            JOIN teams at ON at.id=s.away_team_id WHERE s.fixture_id=?""",arrayOf(fixtureId)).use { c->
+            JOIN teams at ON at.id=s.away_team_id WHERE s.$sourceColumn=?""",arrayOf(fixtureId)).use { c->
             if(!c.moveToFirst())return null
             arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),
                 if(c.isNull(5))null else c.getString(5),c.getInt(6).toString(),c.getInt(7).toString(),c.getString(8))
@@ -327,7 +332,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         }
         val isDraw=series[5]==null
         val winner=if(isDraw)"Draw" else if(series[5]==series[1])series[2] else series[4]
-        return MatchSimulationSummary(fixtureId,series[2],series[4],winner,series[6].toInt(),series[7].toInt(),
+        return MatchSimulationSummary(displayId,series[2],series[4],winner,series[6].toInt(),series[7].toInt(),
             isDraw,series[8],homeStats,awayStats,loadPlayers(series[1]),loadPlayers(series[3]),timeline)
     }
 

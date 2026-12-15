@@ -699,8 +699,9 @@ pub fn simulate_series(
                     h.philosophy = counter_philosophy(away.philosophy);
                 }
             } else {
-                h.coach.preparation =
-                    (u16::from(h.coach.preparation) + u16::from(h.coach.adaptation) / 12).min(100) as u8;
+                h.coach.preparation = (u16::from(h.coach.preparation)
+                    + u16::from(h.coach.adaptation) / 12)
+                    .min(100) as u8;
             }
             if previous.winner_id == home.id {
                 let adaptation = a.coach.adaptation.min(100);
@@ -710,8 +711,9 @@ pub fn simulate_series(
                     a.philosophy = counter_philosophy(home.philosophy);
                 }
             } else {
-                a.coach.preparation =
-                    (u16::from(a.coach.preparation) + u16::from(a.coach.adaptation) / 12).min(100) as u8;
+                a.coach.preparation = (u16::from(a.coach.preparation)
+                    + u16::from(a.coach.adaptation) / 12)
+                    .min(100) as u8;
             }
         }
         let result = simulate_game(
@@ -817,8 +819,14 @@ mod tests {
     }
     #[test]
     fn coach_adaptation_counters_opponent_philosophy() {
-        assert_eq!(counter_philosophy(Philosophy::Teamfight), Philosophy::PickOff);
-        assert_eq!(counter_philosophy(Philosophy::LateScaling), Philosophy::EarlyAggression);
+        assert_eq!(
+            counter_philosophy(Philosophy::Teamfight),
+            Philosophy::PickOff
+        );
+        assert_eq!(
+            counter_philosophy(Philosophy::LateScaling),
+            Philosophy::EarlyAggression
+        );
     }
 
     #[test]

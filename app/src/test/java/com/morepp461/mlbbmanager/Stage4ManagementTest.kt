@@ -87,6 +87,7 @@ class Stage4ManagementTest {
 
         val offerPlayer=store.createPlayer("Negotiated Player",LocalDate.now().minusYears(19).toString(),"ID","roam",82)
         val offer=store.offerPlayerContract(home.careerId,offerPlayer,33_000,3)
+        assertEquals(offer,store.contractOffers(home.careerId).single().id)
         assertThrows(IllegalArgumentException::class.java){store.acceptPlayerContractOffer(home.careerId+9999,offer,first)}
         store.acceptPlayerContractOffer(home.careerId,offer,first)
         val rejectedPlayer=store.createPlayer("Rejected Offer Player",LocalDate.now().minusYears(19).toString(),"ID","mid",75)
@@ -94,6 +95,7 @@ class Stage4ManagementTest {
         assertThrows(IllegalArgumentException::class.java){store.rejectPlayerContractOffer(home.careerId+9999,rejectedOffer)}
         store.rejectPlayerContractOffer(home.careerId,rejectedOffer)
         assertEquals("REJECTED",db.rawQuery("SELECT status FROM player_contract_negotiations WHERE id=?",arrayOf(rejectedOffer)).use{it.moveToFirst();it.getString(0)})
+        assertTrue(store.contractOffers(home.careerId).isEmpty())
         assertEquals("ACCEPTED",db.rawQuery("SELECT status FROM player_contract_negotiations WHERE id=?",arrayOf(offer)).use{it.moveToFirst();it.getString(0)})
         store.renewPlayerContract(home.careerId,offerPlayer,35_000,2)
         assertEquals(1,db.rawQuery("SELECT COUNT(*) FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' WHERE c.player_id=?",arrayOf(offerPlayer)).use{it.moveToFirst();it.getInt(0)})

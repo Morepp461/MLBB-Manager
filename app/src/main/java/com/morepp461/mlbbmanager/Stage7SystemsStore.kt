@@ -231,9 +231,8 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                     resolveBankruptcy(db, careerId, orgId, System.currentTimeMillis(), tickId)
                     events++
                 }
-                if (status == "WARNING" || status == "RESTRUCTURING" || status == "BANKRUPT") {
-                    val title = if (status == "BANKRUPT") "Organization enters bankruptcy proceedings" else "Financial warning: organization under budget pressure"
-                    insertNews(db, careerId, orgId, "FINANCE", title, "The organization's operating balance is below zero. Status: $status.", 100, false, tickId)
+                if (status == "WARNING" || status == "RESTRUCTURING") {
+                    insertNews(db, careerId, orgId, "FINANCE", "Financial warning: organization under budget pressure", "The organization's operating balance is below zero. Status: $status.", 100, false, tickId)
                     events++
                 } else if ((state and 7L) == 0L) {
                     insertNews(db, careerId, orgId, "WORLD", "Organization review completed", "AI management reviewed its roster, staff and financial priorities.", 100, false, tickId)

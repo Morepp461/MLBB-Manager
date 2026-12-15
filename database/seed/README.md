@@ -43,7 +43,7 @@ File: `app/src/main/assets/database/seed/development-leagues-2026.json`
   - MDL Indonesia Season 13 (2026): 16 teams, 116 player records.
   - MDL Philippines Season 8 (2026): 12 teams, 76 player records.
   - MLBB Academy League Malaysia Season 6 (2026): 12 main-stage teams, 98 player records.
-- Eleven MPL-affiliated academy teams reuse their existing parent organization identity; independent participants retain their own organizations.
+- Seventeen MPL-affiliated academy teams reuse their existing parent organization identity; independent participants retain their own organizations.
 - Listed substitute/DNP entries are retained where explicitly identified. Unknown ages, attributes, salaries and contracts are omitted rather than invented.
 - No third-party logos, player portraits, photos or game artwork are included.
 - Competition rule snapshots remain metadata-only until Stage 5 validates official formats.

@@ -194,7 +194,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    val gain=if(values.first<values.second&&values.third<85)1 else 0;val fatigue=when(intensity){"LOW"->3;"HIGH"->12;else->7}
    if(gain>0)db.execSQL("UPDATE player_attributes SET value=MIN(100,value+1) WHERE player_id=? AND attribute_key=?",arrayOf(player,focus))
    db.execSQL("UPDATE player_development_profiles SET fatigue=MIN(100,fatigue+?),updated_at=? WHERE player_id=?",arrayOf(fatigue,now,player))
-   db.insertOrThrow("training_sessions",null,ContentValues().apply{put("id","session:"+UUID.randomUUID());put("plan_id",plan);put("player_id",player);put("focus_key",focus);put("intensity",intensity);put("attribute_delta",gain);put("fatigue_delta",fatigue);put("outcome",if(gain>0)"IMPROVED" else "MAINTAINED");put("occurred_at",now)})
+   db.insertOrThrow("player_training_sessions",null,ContentValues().apply{put("id","session:"+UUID.randomUUID());put("plan_id",plan);put("player_id",player);put("focus_key",focus);put("intensity",intensity);put("attribute_delta",gain);put("fatigue_delta",fatigue);put("outcome",if(gain>0)"IMPROVED" else "MAINTAINED");put("occurred_at",now)})
    db.setTransactionSuccessful();return gain
   }finally{db.endTransaction()}
  }

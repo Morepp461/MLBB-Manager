@@ -92,7 +92,7 @@ Community package content schema 1 is JSON with a required provenance manifest a
 
 Schema version 4 layers GM career and organization management onto the completed Stage 2 version 3 world database. The migration is idempotent, preserves v3 world/seed rows, records migration history version 4, and upgrades PRAGMA user_version to 4.
 
-Stage 3 adds career-specific employment/context and board state; structured GM global, per-region, and per-competition-tier reputation; specialist ratings; official competition-slot definitions and career-scoped slot replacement history; owner personality and organization branding/startup-capital profiles; organization creation plans; job applications/offers; GM contract terms and dismissal settlements.
+Stage 3 adds career-specific employment/context and board state; structured GM global, per-region, and per-competition-tier reputation; primary-language profile; specialist ratings; official competition-slot definitions and career-scoped slot replacement history; owner personality and organization branding/startup-capital profiles; organization creation plans; job applications/offers; GM contract terms and dismissal settlements.
 
 GM contract terms store duration in seasons, annual salary, signing bonus, performance bonus, and dismissal compensation. Active contracts remain open until a season/board event ends them. Dismissal writes a settlement record; resignation does not. Organization creation persists first-team and academy shells, 6–10 roster capacity targets, separate staff plans, owner, board, optional local logo URI, and initial capital. Actual roster registrations and staff appointments remain Stage 4.
 

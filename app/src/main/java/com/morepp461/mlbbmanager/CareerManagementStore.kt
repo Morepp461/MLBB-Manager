@@ -40,7 +40,7 @@ data class CareerStartOptions(
 data class CareerOrganizationOption(val id: String, val name: String, val countryName: String, val ownerName: String?)
 data class CareerCompetitionOption(val id: String, val name: String)
 data class CareerSlotOption(val id: String, val label: String, val currentOrganization: String?)
-private data class OfficialSlotData(val competitionId: String, val organizationId: String?, val label: String, val eligibilityJson: String)
+private data class OfficialSlotData(val competitionId: String, val organizationId: String?, val label: String, val eligibilityJson: String, val sourceHash: String)
 data class CareerJobOffer(val id: String, val organizationName: String, val salaryUsd: Long, val expiresAt: Long, val contractSeasons: Int, val signingBonusUsd: Long, val performanceBonusUsd: Long, val dismissalCompensationUsd: Long)
 data class CareerHome(
     val careerId: Long,
@@ -192,15 +192,16 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     require(exists(db,"SELECT 1 FROM competitions WHERE id=? AND is_active=1",arrayOf(competition))) { "Competition is not active." }
                     val slot=requireNotNull(options.slotId) { "Select an official competition slot." }
                     val slotData=db.rawQuery(
-                        """SELECT s.competition_id,s.organization_id,s.slot_label,s.eligibility_json FROM official_competition_slots s
+                        """SELECT s.competition_id,s.organization_id,s.slot_label,s.eligibility_json,s.source_hash FROM official_competition_slots s
                            JOIN competition_rules r ON r.competition_id=s.competition_id
                              AND r.rules_version=s.rules_version AND r.is_official=1
                            WHERE s.id=? AND s.is_active=1""",
                         arrayOf(slot)
-                    ).use { c -> if(c.moveToFirst()) OfficialSlotData(c.getString(0),if(c.isNull(1)) null else c.getString(1),c.getString(2),c.getString(3)) else null }
+                    ).use { c -> if(c.moveToFirst()) OfficialSlotData(c.getString(0),if(c.isNull(1)) null else c.getString(1),c.getString(2),c.getString(3),c.getString(4)) else null }
                         ?: error("The selected official slot is no longer available.")
                     require(slotData.competitionId==competition) { "The selected slot does not belong to this competition." }
                     require(slotData.label.isNotBlank()) { "Official slot label is invalid." }
+                    require(slotData.sourceHash.matches(Regex("(?i)^[0-9a-f]{64}$"))) { "Official slot source hash is invalid." }
                     val eligibility=JSONObject(slotData.eligibilityJson)
                     val requiredCountry=eligibility.optString("required_country_id").takeIf { it.isNotBlank() }
                     require(requiredCountry==null || requiredCountry==country) { "The organization does not meet this slot's country eligibility." }

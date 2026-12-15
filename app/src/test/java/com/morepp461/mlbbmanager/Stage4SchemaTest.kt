@@ -77,6 +77,8 @@ class Stage4SchemaTest {
   assertEquals(116,migrated.rawQuery("SELECT 1 FROM roster_registrations WHERE competition_season_id='mdl-id-s13-2026'",null).count)
   assertEquals(83,migrated.rawQuery("SELECT 1 FROM roster_registrations WHERE competition_season_id='mdl-ph-s8-2026'",null).count)
   assertEquals(43,migrated.rawQuery("SELECT 1 FROM team_staff WHERE team_id LIKE 'mdl26-%' OR team_id LIKE 'dev26-my-%'",null).count)
+  assertEquals(17,migrated.rawQuery("SELECT 1 FROM teams WHERE team_type='ACADEMY'",null).count)
+  assertEquals(0,migrated.rawQuery("SELECT 1 FROM teams t WHERE t.team_type='ACADEMY' AND NOT EXISTS (SELECT 1 FROM team_staff ts WHERE ts.team_id=t.id)",null).count)
   assertEquals(94,migrated.rawQuery("SELECT 1 FROM team_staff WHERE team_id LIKE 'mpl26-%'",null).count)
   assertEquals(655,migrated.rawQuery("SELECT COUNT(*) FROM players",null).use{it.moveToFirst();it.getInt(0)})
   assertEquals(158,migrated.rawQuery("SELECT COUNT(*) FROM staff",null).use{it.moveToFirst();it.getInt(0)})

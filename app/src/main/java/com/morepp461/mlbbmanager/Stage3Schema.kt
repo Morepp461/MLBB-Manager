@@ -111,6 +111,37 @@ internal object Stage3Schema {
                 FOREIGN KEY(academy_team_id) REFERENCES teams(id),
                 FOREIGN KEY(owner_id) REFERENCES owners(id)
             )""",
+            """CREATE TABLE IF NOT EXISTS job_offer_terms(
+                offer_id TEXT PRIMARY KEY,
+                contract_seasons INTEGER NOT NULL CHECK(contract_seasons BETWEEN 1 AND 6),
+                signing_bonus_usd INTEGER NOT NULL DEFAULT 0 CHECK(signing_bonus_usd>=0),
+                performance_bonus_usd INTEGER NOT NULL DEFAULT 0 CHECK(performance_bonus_usd>=0),
+                dismissal_compensation_usd INTEGER NOT NULL DEFAULT 0 CHECK(dismissal_compensation_usd>=0),
+                bonus_conditions_json TEXT NOT NULL DEFAULT '{}',
+                FOREIGN KEY(offer_id) REFERENCES job_offers(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS manager_contract_terms(
+                contract_id TEXT PRIMARY KEY,
+                contract_seasons INTEGER NOT NULL CHECK(contract_seasons BETWEEN 1 AND 6),
+                signing_bonus_usd INTEGER NOT NULL DEFAULT 0 CHECK(signing_bonus_usd>=0),
+                performance_bonus_usd INTEGER NOT NULL DEFAULT 0 CHECK(performance_bonus_usd>=0),
+                dismissal_compensation_usd INTEGER NOT NULL DEFAULT 0 CHECK(dismissal_compensation_usd>=0),
+                bonus_conditions_json TEXT NOT NULL DEFAULT '{}',
+                FOREIGN KEY(contract_id) REFERENCES manager_contracts(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS manager_contract_settlements(
+                id TEXT PRIMARY KEY,
+                contract_id TEXT NOT NULL,
+                manager_id TEXT NOT NULL,
+                organization_id TEXT NOT NULL,
+                settlement_type TEXT NOT NULL CHECK(settlement_type IN ('DISMISSAL_COMPENSATION')),
+                amount_usd INTEGER NOT NULL CHECK(amount_usd>=0),
+                reason TEXT NOT NULL,
+                paid_at INTEGER NOT NULL,
+                FOREIGN KEY(contract_id) REFERENCES manager_contracts(id),
+                FOREIGN KEY(manager_id) REFERENCES manager_profiles(id),
+                FOREIGN KEY(organization_id) REFERENCES organizations(id)
+            )""",
             "CREATE INDEX IF NOT EXISTS idx_career_context_org ON career_context(current_organization_id,employment_status)",
             "CREATE INDEX IF NOT EXISTS idx_career_boards_career ON career_organization_boards(career_id,organization_id)",
             "CREATE INDEX IF NOT EXISTS idx_board_target_career ON organization_board_targets(career_id,season_number,status)",

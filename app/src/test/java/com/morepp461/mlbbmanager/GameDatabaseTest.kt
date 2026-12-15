@@ -130,6 +130,7 @@ class GameDatabaseTest {
         val initial=GameDatabase(context)
         val db=initial.writableDatabase
         db.execSQL("INSERT INTO careers(manager_name,organization_name,difficulty,created_at) VALUES('Stage Two GM','Stage Two Org','Medium',123)")
+        db.execSQL("DELETE FROM migration_history WHERE version=3")
         listOf("career_slot_replacements","organization_creation_steps","organization_board_targets","career_organization_boards","manager_reputation","career_context","official_competition_slots").forEach { table ->
             db.execSQL("DROP TABLE IF EXISTS $table")
         }

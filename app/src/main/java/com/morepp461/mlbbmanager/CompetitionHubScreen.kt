@@ -65,6 +65,14 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                 countries=data.third
                 nationalEvents=withContext(Dispatchers.IO){store.nationalEvents()}
                 nationalJobOffers=withContext(Dispatchers.IO){store.nationalTeamJobOffers(careerId)}
+                selectedEvent?.let { event ->
+                    val eventState=withContext(Dispatchers.IO) {
+                        Triple(store.nationalEventMatches(event.id),store.nationalEventBracket(event.id),store.nationalEventStandings(event.id))
+                    }
+                    eventMatches=eventState.first
+                    eventBracket=eventState.second
+                    eventStandings=eventState.third
+                }
                 if(selected==null) selected=seasons.firstOrNull()
                 selected?.let { season ->
                     runCatching { withContext(Dispatchers.IO) {

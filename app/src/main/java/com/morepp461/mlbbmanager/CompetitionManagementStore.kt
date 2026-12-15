@@ -402,7 +402,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
     fun calendar(from:Long=0,to:Long=Long.MAX_VALUE):List<Stage5CalendarEvent> {
         val rows=mutableListOf<Stage5CalendarEvent>()
         readableDatabase.rawQuery("""SELECT id,title,event_type,starts_at,ends_at,timezone_id,status FROM calendar_events
-            WHERE starts_at BETWEEN ? AND ? ORDER BY starts_at""",arrayOf(from.toString(),to.toString())).use { c ->
+            WHERE (ends_at IS NULL OR ends_at>=?) AND starts_at<=? ORDER BY starts_at""",arrayOf(from.toString(),to.toString())).use { c ->
             while(c.moveToNext()) rows+=Stage5CalendarEvent(c.getString(0),c.getString(1),c.getString(2),c.getLong(3),
                 if(c.isNull(4))null else c.getLong(4),c.getString(5),c.getString(6))
         }
@@ -621,7 +621,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             FROM teams t JOIN organizations o ON o.id=t.organization_id
             LEFT JOIN team_roster_memberships m ON m.team_id=t.id AND m.left_at IS NULL
             WHERE t.is_active=1 AND NOT EXISTS(SELECT 1 FROM competition_entries e WHERE e.season_id=? AND e.team_id=t.id)
-            GROUP BY t.id,t.name,o.name,COALESCE(t.country_id,o.country_id) HAVING COUNT(m.player_id)>=5 ORDER BY o.name,t.name""",
+            GROUP BY t.id,t.name,o.name,COALESCE(t.country_id,o.country_id) HAVING COUNT(m.player_id) BETWEEN 5 AND 10 ORDER BY o.name,t.name""",
             arrayOf(seasonId)).use { c ->
             while(c.moveToNext()) {
                 val country=if(c.isNull(3))"" else c.getString(3)
@@ -633,6 +633,8 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
 
     fun registerCommunityTeam(seasonId:String,teamId:String) {
         val db=writableDatabase
+        db.beginTransaction()
+        try {
         val country=q(db,"SELECT c.country_id FROM competition_seasons s JOIN competitions c ON c.id=s.competition_id WHERE s.id=? AND c.tier IN ('COMMUNITY','SEMI_PRO')",arrayOf(seasonId))
             ?: error("Kompetisi komunitas tidak ditemukan.")
         val team=db.rawQuery("""SELECT t.team_type,COALESCE(t.country_id,o.country_id),t.organization_id
@@ -644,7 +646,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             arrayOf(seasonId,team[2]))==null){"Organisasi hanya dapat mendaftarkan satu tim pada kompetisi komunitas ini."}
         val roster=mutableListOf<String>()
         db.rawQuery("SELECT player_id FROM team_roster_memberships WHERE team_id=? AND left_at IS NULL",arrayOf(teamId)).use { c -> while(c.moveToNext())roster+=c.getString(0) }
-        require(roster.size>=5){"Minimal lima pemain aktif diperlukan."}
+        require(roster.size in 5..10){"Roster kompetisi harus berisi 5-10 pemain aktif."}
         val now=System.currentTimeMillis()
         roster.forEach { playerId ->
             if(q(db,"SELECT 1 FROM roster_registrations WHERE team_id=? AND player_id=? AND competition_season_id=? AND released_at IS NULL",arrayOf(teamId,playerId,seasonId))==null)
@@ -656,6 +658,8 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         db.insertOrThrow("competition_entries",null,ContentValues().apply {
             put("season_id",seasonId);put("team_id",teamId);put("seed",0);put("registered_at",now)
         })
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
     }
 
     fun eligibleTeams(seasonId:String,careerId:Long):List<Stage5TeamOption> {
@@ -700,6 +704,8 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
 
     fun registerTeamForSeason(seasonId:String,teamId:String,careerId:Long,slotId:String) {
         val db=writableDatabase
+        db.beginTransaction()
+        try {
         val slot=db.rawQuery("""SELECT s.competition_id,s.rules_version,s.eligibility_json,s.organization_id
             FROM official_competition_slots s JOIN competition_seasons cs ON cs.competition_id=s.competition_id AND cs.id=?
             JOIN competition_rules r ON r.id=cs.rule_snapshot_id AND r.competition_id=s.competition_id
@@ -733,7 +739,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         db.rawQuery("SELECT player_id FROM team_roster_memberships WHERE team_id=? AND left_at IS NULL ORDER BY joined_at,player_id",arrayOf(teamId)).use { c ->
             while(c.moveToNext())roster+=c.getString(0)
         }
-        require(roster.size>=5){"Tim harus memiliki minimal lima pemain aktif sebelum mendaftar."}
+        require(roster.size in 5..10){"Roster kompetisi harus berisi 5-10 pemain aktif."}
         roster.forEach { playerId ->
             val already=q(db,"SELECT 1 FROM roster_registrations WHERE team_id=? AND player_id=? AND competition_season_id=? AND released_at IS NULL",
                 arrayOf(teamId,playerId,seasonId))
@@ -746,6 +752,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         db.insertOrThrow("competition_entries",null,ContentValues().apply {
             put("season_id",seasonId);put("team_id",teamId);put("seed",0);put("registered_at",now)
         })
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
     }
-
-
+}

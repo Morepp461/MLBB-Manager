@@ -29,6 +29,7 @@ class CareerManagementStoreTest {
         store.setRegionalReputation(home.careerId,"sea",33)
         store.setTierReputation(home.careerId,"PRO",44)
         assertEquals(33,store.writableDatabase.rawQuery("SELECT score FROM manager_regional_reputation WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?) AND region_id='sea'",arrayOf(home.careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(33,store.home()?.regionalReputation)
         assertEquals(44,store.writableDatabase.rawQuery("SELECT score FROM manager_tier_reputation WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?) AND competition_tier='PRO'",arrayOf(home.careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
         store.close()
     }
@@ -42,6 +43,22 @@ class CareerManagementStoreTest {
         }
         assertThrows(IllegalArgumentException::class.java) {
             store.startCareer(CareerStartOptions("GM Test",null,null,"UNKNOWN","Medium","UNEMPLOYED"))
+        }
+        store.close()
+    }
+
+    @Test fun birthDateAndNationalityAreMandatoryAndBirthDateCannotBeInFuture() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val store=CareerManagementStore(context)
+        assertThrows(IllegalArgumentException::class.java) {
+            store.startCareer(CareerStartOptions("GM","2000-01-01",null,"BEGINNER","Medium","UNEMPLOYED"))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            store.startCareer(CareerStartOptions("GM",null,"ID","BEGINNER","Medium","UNEMPLOYED"))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            store.startCareer(CareerStartOptions("GM","2999-01-01","ID","BEGINNER","Medium","UNEMPLOYED"))
         }
         store.close()
     }
@@ -68,6 +85,11 @@ class CareerManagementStoreTest {
         assertEquals("PH",db.rawQuery("SELECT country_id FROM organizations WHERE name='Test Org'",null).use { it.moveToFirst(); it.getString(0) })
         assertEquals("ID",db.rawQuery("SELECT country_id FROM manager_profiles WHERE id=(SELECT manager_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).use { it.moveToFirst(); it.getString(0) })
         assertEquals("Top half",home.target)
+        store.updateBoardTarget(home.careerId,"PLAYOFFS","Reach playoffs","Owner raised expectations after a strong start",2)
+        assertEquals("Reach playoffs",store.home()?.target)
+        assertEquals("SUPERSEDED",db.rawQuery("SELECT status FROM organization_board_targets WHERE career_id=? AND target_value='Top half'",arrayOf(home.careerId.toString())).use { it.moveToFirst(); it.getString(0) })
+        assertEquals("ACTIVE",db.rawQuery("SELECT status FROM organization_board_targets WHERE career_id=? AND target_value='Reach playoffs'",arrayOf(home.careerId.toString())).use { it.moveToFirst(); it.getString(0) })
+        assertEquals(1,db.rawQuery("SELECT id FROM career_events WHERE career_id=? AND event_type='BOARD_TARGET_CHANGED'",arrayOf(home.careerId.toString())).count)
         assertEquals("AMBITIOUS",db.rawQuery("SELECT personality_key FROM owner_profiles",null).use { it.moveToFirst(); it.getString(0) })
         assertEquals(500000L,db.rawQuery("SELECT initial_capital_usd FROM organization_startup_profiles",null).use { it.moveToFirst(); it.getLong(0) })
         assertEquals("content://test.provider/logo",db.rawQuery("SELECT logo_uri FROM organization_branding",null).use { it.moveToFirst(); it.getString(0) })
@@ -144,6 +166,26 @@ class CareerManagementStoreTest {
     }
 
 
+
+    @Test fun expiredOffersReleaseApplicationsAndAllowReapplication() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val store=CareerManagementStore(context)
+        val db=store.writableDatabase
+        db.execSQL("INSERT INTO organizations(id,name,country_id,is_fictional) VALUES('org:expiry','Expiry Org','ID',1)")
+        db.execSQL("INSERT INTO teams(id,organization_id,name,team_type,country_id,is_active) VALUES('team:expiry','org:expiry','Expiry Org','FIRST','ID',1)")
+        val home=store.startCareer(CareerStartOptions("GM Expiry","2000-01-01","ID","BEGINNER","Medium","UNEMPLOYED"))
+        store.applyForJob(home.careerId,"org:expiry")
+        val application=db.rawQuery("SELECT id FROM job_applications WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).use { it.moveToFirst(); it.getString(0) }
+        val offer=store.issueJobOffer(home.careerId,application,50000,System.currentTimeMillis()+20)
+        Thread.sleep(40)
+        assertTrue(store.pendingJobOffers(home.careerId).isEmpty())
+        assertEquals("EXPIRED",db.rawQuery("SELECT status FROM job_offers WHERE id=?",arrayOf(offer)).use { it.moveToFirst(); it.getString(0) })
+        assertEquals("EXPIRED",db.rawQuery("SELECT status FROM job_applications WHERE id=?",arrayOf(application)).use { it.moveToFirst(); it.getString(0) })
+        store.applyForJob(home.careerId,"org:expiry")
+        assertEquals(1,db.rawQuery("SELECT id FROM job_applications WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?) AND status='PENDING'",arrayOf(home.careerId.toString())).count)
+        store.close()
+    }
 
     @Test fun legacyFoundationCareerMetadataIsPreservedButNotLoadedAsPlayableCareer() {
         val context=ApplicationProvider.getApplicationContext<Context>()

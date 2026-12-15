@@ -88,3 +88,17 @@ Rust emits domain events such as:
 - `CareerArchived`
 
 Android maps them to inbox items and UI refresh signals.
+## Stage 3 career and organization commands
+
+- career.start — create a career in Take a Job, Create Organization, or Unemployed mode with a validated GM profile.
+- career.get_summary — return current employment, organization, owner/board, target, reputation, and creation-plan summary.
+- career.apply_for_job — submit an application while unemployed/resigned/dismissed.
+- career.issue_job_offer — record an expiring offer from an organization decision.
+- career.accept_job_offer — accept one offer, close competing offers, and create a manager contract.
+- career.resign — end the active appointment and return the GM to the job market.
+- organization.get_available_slots — list official active slots for a selected competition.
+- organization.create_career_organization — validate official slot replacement and create organization, owner, first team, academy team, board, and target in one transaction.
+- organization.update_board_target — supersede the previous target and append a new active target.
+
+All creation and employment transitions are transactional. Slot replacement records are career-scoped and do not mutate the bundled competition rules.
+

@@ -668,8 +668,9 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         db.rawQuery("""SELECT t.id,t.name,o.name,COALESCE(t.country_id,o.country_id),COUNT(m.player_id),s.id,s.eligibility_json,t.team_type
             FROM official_competition_slots s
             JOIN competition_rules r ON r.competition_id=s.competition_id AND r.rules_version=s.rules_version AND r.is_official=1
-            JOIN organizations o ON (o.id=s.organization_id OR EXISTS(
-                SELECT 1 FROM career_slot_replacements csr WHERE csr.slot_id=s.id AND csr.career_id=? AND csr.new_organization_id=o.id))
+            JOIN organizations o ON o.id=COALESCE(
+                (SELECT csr.new_organization_id FROM career_slot_replacements csr WHERE csr.slot_id=s.id AND csr.career_id=? LIMIT 1),
+                s.organization_id)
             JOIN teams t ON t.organization_id=o.id
             LEFT JOIN team_roster_memberships m ON m.team_id=t.id AND m.left_at IS NULL
             WHERE s.competition_id=? AND s.rules_version=? AND s.is_active=1 AND t.is_active=1

@@ -135,6 +135,113 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         return rows
     }
 
+    fun simulateNationalMatch(matchId:String,careerId:Long,seed:Long,speedMode:Int):MatchSimulationSummary {
+        val db=writableDatabase
+        val row=db.rawQuery("""SELECT r.event_id,r.home_national_team_id,h.display_name,
+            r.away_national_team_id,a.display_name,e.best_of,r.status
+            FROM national_event_results r JOIN national_events e ON e.id=r.event_id
+            JOIN national_teams h ON h.id=r.home_national_team_id
+            JOIN national_teams a ON a.id=r.away_national_team_id WHERE r.id=?""",arrayOf(matchId)).use { c->
+            require(c.moveToFirst()) { "National event match tidak ditemukan." }
+            arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),
+                c.getInt(5).toString(),c.getString(6))
+        }
+        require(row[6]=="SCHEDULED") { "National event match ini bukan jadwal aktif." }
+        return simulateNationalSource("national_event_match_id",matchId,row[0],row[1],row[2],row[3],row[4],
+            row[5].toInt(),careerId,seed,speedMode,false)
+    }
+
+    fun simulateNationalBracketNode(nodeId:String,careerId:Long,seed:Long,speedMode:Int):MatchSimulationSummary {
+        val db=writableDatabase
+        val row=db.rawQuery("""SELECT b.event_id,b.home_team_id,h.display_name,b.away_team_id,a.display_name,
+            b.best_of,b.status FROM national_event_bracket_nodes b
+            JOIN national_teams h ON h.id=b.home_team_id JOIN national_teams a ON a.id=b.away_team_id
+            WHERE b.id=?""",arrayOf(nodeId)).use { c->
+            require(c.moveToFirst()) { "National playoff node tidak ditemukan." }
+            arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),
+                c.getInt(5).toString(),c.getString(6))
+        }
+        require(row[6]=="READY") { "National playoff match belum siap." }
+        return simulateNationalSource("national_bracket_node_id",nodeId,row[0],row[1],row[2],row[3],row[4],
+            row[5].toInt(),careerId,seed,speedMode,true)
+    }
+
+    private fun simulateNationalSource(
+        sourceColumn:String,sourceId:String,eventId:String,homeId:String,homeName:String,
+        awayId:String,awayName:String,bestOf:Int,careerId:Long,seed:Long,speedMode:Int,isBracket:Boolean
+    ):MatchSimulationSummary {
+        require(sourceColumn in setOf("national_event_match_id","national_bracket_node_id"))
+        require(bestOf in 1..9 && (bestOf%2==1 || bestOf==2)) { "National event BO format belum didukung." }
+        val db=writableDatabase
+        val heroes=loadHeroes(db)
+        require(heroes.size>=20) { "Hero pool belum cukup untuk national draft." }
+        val home=loadNationalTeam(db,homeId,careerId,heroes)
+        val away=loadNationalTeam(db,awayId,careerId,heroes)
+        val result=JSONObject(NativeBridge.simulateSeries(
+            home.name,away.name,home.playerData,away.playerData,home.heroSkills,away.heroSkills,
+            heroSpecs(heroes),home.meta,away.meta,seed,bestOf,speedMode
+        ))
+        require(!result.has("error")) { result.optString("error","National match simulation failed.") }
+        val homeWins=result.getInt("homeWins")
+        val awayWins=result.getInt("awayWins")
+        val winnerKey=result.getString("winnerId")
+        val isDraw=winnerKey=="DRAW"
+        val winnerName=if(isDraw)"Draw" else if(winnerKey=="HOME")home.name else away.name
+        val seriesId="match-series:"+UUID.randomUUID()
+        val now=System.currentTimeMillis()
+        val games=result.getJSONArray("games")
+        val gameViews=(0 until games.length()).map{games.getJSONObject(it)}
+        val events=mutableListOf<MatchTimelineItem>()
+        gameViews.forEachIndexed { index,game->
+            val timeline=game.getJSONArray("events")
+            for(i in 0 until timeline.length()) {
+                val event=timeline.getJSONObject(i)
+                events+=MatchTimelineItem(index+1,event.getInt("minute"),event.getString("lane"),
+                    event.getString("kind"),event.getString("description"))
+            }
+        }
+        val last=gameViews.last()
+        val snapshot=JSONObject().apply {
+            put("sourceType",sourceColumn);put("sourceId",sourceId);put("eventId",eventId);put("seed",seed)
+            put("bestOf",bestOf);put("homeTeamId",home.id);put("awayTeamId",away.id)
+            put("homePlayers",JSONArray(home.players.map{it.id}));put("awayPlayers",JSONArray(away.players.map{it.id}))
+            put("heroCatalog",JSONArray(heroes.map{it.id}))
+        }.toString()
+        db.beginTransaction()
+        try {
+            db.insertOrThrow("match_series",null,ContentValues().apply {
+                put("id",seriesId);put(sourceColumn,sourceId);put("career_id",careerId)
+                put("home_team_id",home.id);put("away_team_id",away.id)
+                if(!isDraw)put("winner_team_id",if(winnerKey=="HOME")home.id else away.id)
+                put("best_of",bestOf);put("home_wins",homeWins);put("away_wins",awayWins)
+                put("seed",seed);put("engine_version",result.optString("engineVersion","stage6-engine"))
+                put("ruleset_version","national-event-v1");put("input_snapshot_json",snapshot);put("created_at",now)
+            })
+            persistGames(db,games,seriesId,home,away,heroes,now)
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        val competitionStore=CompetitionManagementStore(appContext)
+        try {
+            if(isBracket) competitionStore.recordNationalBracketResult(sourceId,homeWins,awayWins)
+            else if(isDraw) {
+                db.execSQL("""UPDATE national_event_results SET home_games=?,away_games=?,
+                    winner_national_team_id=NULL,status='COMPLETED' WHERE id=? AND status='SCHEDULED'""",
+                    arrayOf(homeWins,awayWins,sourceId))
+                db.execSQL("UPDATE calendar_events SET status='COMPLETED' WHERE id=?",arrayOf("cal:"+sourceId))
+            } else competitionStore.recordNationalEventResult(sourceId,homeWins,awayWins)
+        } catch(error:Throwable) {
+            db.delete("match_series","id=?",arrayOf(seriesId))
+            throw error
+        } finally { competitionStore.close() }
+        return MatchSimulationSummary(
+            (if(isBracket)"national-bracket:" else "national:")+sourceId,home.name,away.name,winnerName,
+            homeWins,awayWins,isDraw,result.optString("engineVersion","stage6-engine"),
+            teamSummary(last.getJSONObject("home")),teamSummary(last.getJSONObject("away")),
+            playerSummaries(last.getJSONArray("homePlayers"),home,heroes),
+            playerSummaries(last.getJSONArray("awayPlayers"),away,heroes),events
+        )
+    }
+
     fun userTeam(careerId:Long):String? =
         readableDatabase.rawQuery("""SELECT t.id FROM career_context cc
             JOIN teams t ON t.organization_id=cc.current_organization_id AND t.team_type='FIRST' AND t.is_active=1

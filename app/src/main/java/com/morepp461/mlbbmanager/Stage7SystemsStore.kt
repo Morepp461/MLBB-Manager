@@ -63,7 +63,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         }
         val income = db.rawQuery("SELECT COALESCE(SUM(amount_usd),0) FROM finance_ledger WHERE organization_id=? AND direction='INCOME'", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
         val expense = db.rawQuery("SELECT COALESCE(SUM(amount_usd),0) FROM finance_ledger WHERE organization_id=? AND direction='EXPENSE'", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
-        val debt = db.rawQuery("SELECT COALESCE(SUM(outstanding_usd+accrued_interest_usd),0) FROM organization_debts WHERE organization_id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED')", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
+        val debt = db.rawQuery("SELECT COALESCE(SUM(outstanding_usd+accrued_interest_usd),0) FROM organization_debts WHERE organization_id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
         val status = db.rawQuery("SELECT status FROM organization_financial_status WHERE organization_id=?", arrayOf(organizationId)).use { if (it.moveToFirst()) it.getString(0) else "ACTIVE" }
         return Stage7FinanceSummary(balance, income, expense, debt, status)
     }
@@ -131,7 +131,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val debt = db.rawQuery("SELECT outstanding_usd,accrued_interest_usd,organization_id FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED')", arrayOf(debtId)).use {
+            val debt = db.rawQuery("SELECT outstanding_usd,accrued_interest_usd,organization_id FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(debtId)).use {
                 require(it.moveToFirst()) { "Debt is not active" }; Triple(it.getLong(0), it.getLong(1), it.getString(2))
             }
             require(amountUsd <= debt.first + debt.second) { "Payment exceeds outstanding principal and accrued interest" }
@@ -317,7 +317,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val debt = db.rawQuery("SELECT organization_id,outstanding_usd,accrued_interest_usd,annual_interest_bps,last_interest_at,maturity_at FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED')", arrayOf(debtId)).use {
+            val debt = db.rawQuery("SELECT organization_id,outstanding_usd,accrued_interest_usd,annual_interest_bps,last_interest_at,maturity_at FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(debtId)).use {
                 require(it.moveToFirst()) { "Debt is not active" }
                 arrayOf(it.getString(0),it.getLong(1).toString(),it.getLong(2).toString(),it.getInt(3).toString(),it.getLong(4).toString(),it.getLong(5).toString())
             }
@@ -368,7 +368,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val db = helper.writableDatabase
         requireCareerOrganization(db, careerId, organizationId)
         val debtIds = mutableListOf<String>()
-        db.rawQuery("SELECT id FROM organization_debts WHERE organization_id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED') ORDER BY maturity_at,id", arrayOf(organizationId)).use { c ->
+        db.rawQuery("SELECT id FROM organization_debts WHERE organization_id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED') ORDER BY maturity_at,id", arrayOf(organizationId)).use { c ->
             while (c.moveToNext()) debtIds += c.getString(0)
         }
         var paidInstallments = 0
@@ -476,7 +476,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val orgId = db.rawQuery("SELECT organization_id FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED')", arrayOf(debtId)).use {
+            val orgId = db.rawQuery("SELECT organization_id FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(debtId)).use {
                 require(it.moveToFirst()) { "Debt cannot be restructured" }; it.getString(0)
             }
             db.update("organization_debts", ContentValues().apply {

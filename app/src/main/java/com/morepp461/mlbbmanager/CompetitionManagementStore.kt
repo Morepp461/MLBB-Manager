@@ -10,7 +10,7 @@ import java.time.ZonedDateTime
 import java.util.UUID
 
 data class Stage5Season(val seasonId:String,val competitionId:String,val competitionName:String,val seasonLabel:String,val startsAt:String?,val endsAt:String?,val formatKey:String,val verified:Boolean,val tier:String)
-data class Stage5Standing(val teamId:String,val teamName:String,val played:Int,val wins:Int,val draws:Int,val losses:Int,val gameFor:Int,val gameAgainst:Int,val points:Int,val rank:Int)
+data class Stage5Standing(val teamId:String,val teamName:String,val played:Int,val wins:Int,val draws:Int,val losses:Int,val gameFor:Int,val gameAgainst:Int,val points:Int,val rank:Int,val groupKey:String?=null)
 data class Stage5Fixture(val id:String,val stageName:String,val homeTeam:String,val awayTeam:String,val scheduledAt:Long,val status:String,val homeGames:Int?,val awayGames:Int?,val bestOf:Int,val roundLabel:String)
 data class Stage5CalendarEvent(val id:String,val title:String,val eventType:String,val startsAt:Long,val endsAt:Long?,val timezone:String,val status:String)
 data class Stage5NationalPlayer(val id:String,val name:String,val role:String,val country:String,val club:String?,val age:Int?)
@@ -245,13 +245,14 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
 
     fun standings(seasonId:String):List<Stage5Standing> {
         val entries=mutableListOf<Stage5Standing>()
-        val profile=readableDatabase.rawQuery("SELECT win_points,draw_points,loss_points,close_loss_points FROM competition_format_profiles p JOIN competition_seasons s ON s.competition_id=p.competition_id WHERE s.id=?",arrayOf(seasonId)).use { c ->
-            if(c.moveToFirst()) intArrayOf(c.getInt(0),c.getInt(1),c.getInt(2),c.getInt(3)) else intArrayOf(1,0,0,0)
+        val profile=readableDatabase.rawQuery("""SELECT p.win_points,p.draw_points,p.loss_points,p.close_loss_points,p.group_count
+            FROM competition_format_profiles p JOIN competition_seasons s ON s.competition_id=p.competition_id WHERE s.id=?""",arrayOf(seasonId)).use { c ->
+            if(c.moveToFirst()) intArrayOf(c.getInt(0),c.getInt(1),c.getInt(2),c.getInt(3),c.getInt(4)) else intArrayOf(1,0,0,0,0)
         }
-        val teams=mutableListOf<Pair<String,String>>()
-        readableDatabase.rawQuery("""SELECT e.team_id,t.name FROM competition_entries e JOIN teams t ON t.id=e.team_id
+        val teams=mutableListOf<Triple<String,String,String?>>()
+        readableDatabase.rawQuery("""SELECT e.team_id,t.name,e.group_key FROM competition_entries e JOIN teams t ON t.id=e.team_id
             WHERE e.season_id=? AND e.entry_status NOT IN ('WITHDRAWN','DISQUALIFIED')""",arrayOf(seasonId)).use { c ->
-            while(c.moveToNext()) teams+=c.getString(0) to c.getString(1)
+            while(c.moveToNext())teams+=Triple(c.getString(0),c.getString(1),if(c.isNull(2))null else c.getString(2))
         }
         teams.forEach { team ->
             var played=0;var wins=0;var draws=0;var losses=0;var gf=0;var ga=0;var points=0
@@ -268,17 +269,24 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
                     else { losses++;points+=if(own==1 && opp==2) profile[3] else profile[2] }
                 }
             }
-            entries+=Stage5Standing(team.first,team.second,played,wins,draws,losses,gf,ga,points,0)
+            entries+=Stage5Standing(team.first,team.second,played,wins,draws,losses,gf,ga,points,0,team.third)
         }
-        return entries.sortedWith(compareByDescending<Stage5Standing>{it.points}.thenByDescending{it.gameFor-it.gameAgainst}.thenByDescending{it.wins}.thenBy{it.teamName})
-            .mapIndexed { i,s->s.copy(rank=i+1) }
+        val sorted=entries.sortedWith(compareBy<Stage5Standing>{it.groupKey ?: ""}.thenByDescending{it.points}
+            .thenByDescending{it.gameFor-it.gameAgainst}.thenByDescending{it.wins}.thenBy{it.teamName})
+        val ranks=mutableMapOf<String,Int>()
+        return sorted.map { row ->
+            val key=row.groupKey ?: "__ALL__"
+            val rank=(ranks[key] ?: 0)+1
+            ranks[key]=rank
+            row.copy(rank=rank)
+        }
     }
 
     fun buildPlayoffBracket(seasonId:String):Int {
         val db=writableDatabase
-        val profile=db.rawQuery("""SELECT p.playoff_teams,p.playoff_format,p.verified
+        val profile=db.rawQuery("""SELECT p.playoff_teams,p.playoff_format,p.verified,p.group_count
             FROM competition_format_profiles p JOIN competition_seasons s ON s.competition_id=p.competition_id WHERE s.id=?""",arrayOf(seasonId)).use { c ->
-            require(c.moveToFirst()){"Format playoff belum tersedia."};arrayOf(c.getInt(0).toString(),c.getString(1),c.getInt(2).toString())
+            require(c.moveToFirst()){"Format playoff belum tersedia."};arrayOf(c.getInt(0).toString(),c.getString(1),c.getInt(2).toString(),c.getInt(3).toString())
         }
         require(profile[2]=="1" && profile[0].toInt()>=4) { "Format playoff belum diverifikasi atau tidak memiliki slot playoff." }
         val stageId=q(db,"SELECT id FROM stages WHERE season_id=? ORDER BY stage_order DESC LIMIT 1",arrayOf(seasonId)) ?: error("Stage playoff tidak ditemukan.")
@@ -288,6 +296,12 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             val qualified=mutableSetOf<String>()
             db.rawQuery("SELECT team_id FROM competition_entries WHERE season_id=? AND entry_status='QUALIFIED'",arrayOf(seasonId)).use { c -> while(c.moveToNext())qualified+=c.getString(0) }
             standings.filter{it.teamId in qualified}.take(profile[0].toInt())
+        } else if(profile[3].toInt()==2 && profile[0].toInt()==6) {
+            val grouped=standings.groupBy{it.groupKey}
+            val a=grouped["A"].orEmpty().sortedBy{it.rank}
+            val b=grouped["B"].orEmpty().sortedBy{it.rank}
+            require(a.size>=3 && b.size>=3){"Kedua group harus memiliki minimal tiga peserta."}
+            listOf(a[0],b[0],a[1],b[1],a[2],b[2])
         } else standings.take(profile[0].toInt())
         require(qualifiers.size==profile[0].toInt() && qualifiers.all{it.played>0}) { "Regular season harus selesai dan seluruh slot playoff harus terisi." }
         require(q(db,"SELECT COUNT(*) FROM competition_bracket_nodes WHERE season_id=?",arrayOf(seasonId))?.toIntOrNull()==0) { "Bracket season ini sudah dibuat." }

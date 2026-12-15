@@ -88,22 +88,24 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val db = helper.writableDatabase
         db.beginTransaction()
         try {
-            val debt = db.rawQuery("SELECT outstanding_usd,organization_id FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED')", arrayOf(debtId)).use {
-                require(it.moveToFirst()) { "Debt is not active" }; it.getLong(0) to it.getString(1)
+            val debt = db.rawQuery("SELECT outstanding_usd,accrued_interest_usd,organization_id FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED')", arrayOf(debtId)).use {
+                require(it.moveToFirst()) { "Debt is not active" }; Triple(it.getLong(0), it.getLong(1), it.getString(2))
             }
-            val principalPaid = minOf(amountUsd, debt.first)
-            val interestPaid = amountUsd - principalPaid
-            require(interestPaid == 0L) { "Payment exceeds outstanding principal; accrue interest before paying" }
-            val remaining = debt.first - principalPaid
+            require(amountUsd <= debt.first + debt.second) { "Payment exceeds outstanding principal and accrued interest" }
+            val interestPaid = minOf(amountUsd, debt.second)
+            val principalPaid = amountUsd - interestPaid
+            val remainingPrincipal = debt.first - principalPaid
+            val remainingInterest = debt.second - interestPaid
             db.insertOrThrow("debt_payments", null, ContentValues().apply {
                 put("id", UUID.randomUUID().toString()); put("debt_id", debtId); put("amount_usd", amountUsd)
                 put("principal_usd", principalPaid); put("interest_usd", interestPaid); put("paid_at", paidAt)
             })
             db.update("organization_debts", ContentValues().apply {
-                put("outstanding_usd", remaining); put("status", if (remaining == 0L) "PAID" else "ACTIVE")
+                put("outstanding_usd", remainingPrincipal); put("accrued_interest_usd", remainingInterest)
+                put("status", if (remainingPrincipal == 0L && remainingInterest == 0L) "PAID" else "ACTIVE")
             }, "id=?", arrayOf(debtId))
             db.setTransactionSuccessful()
-            return remaining
+            return remainingPrincipal + remainingInterest
         } finally { db.endTransaction() }
     }
 
@@ -251,6 +253,93 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             put("season_number", season); put("last_saved_at", System.currentTimeMillis())
             put("archive_status", if (season == 60) "ARCHIVED" else "ACTIVE")
         })
+    }
+
+    fun accrueDebtInterest(careerId: Long, debtId: String, through: Long = System.currentTimeMillis()): Long {
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            requireCareer(db, careerId)
+            val debt = db.rawQuery("SELECT organization_id,outstanding_usd,accrued_interest_usd,annual_interest_bps,last_interest_at,maturity_at FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED')", arrayOf(debtId)).use {
+                require(it.moveToFirst()) { "Debt is not active" }
+                arrayOf(it.getString(0),it.getLong(1).toString(),it.getLong(2).toString(),it.getInt(3).toString(),it.getLong(4).toString(),it.getLong(5).toString())
+            }
+            val last = debt[4].toLong()
+            require(through >= last) { "Interest date cannot move backwards" }
+            val days = (through - last) / 86_400_000L
+            val interest = debt[1].toLong() * debt[3].toLong() * days / (365L * 10_000L)
+            val accrued = Math.addExact(debt[2].toLong(), interest)
+            val status = if (through > debt[5].toLong()) "DELINQUENT" else "ACTIVE"
+            db.update("organization_debts", ContentValues().apply {
+                put("accrued_interest_usd", accrued); put("last_interest_at", through); put("status", status)
+            }, "id=?", arrayOf(debtId))
+            if (interest > 0) insertLedger(db, careerId, debt[0], debtId, "DEBT_INTEREST", "INTEREST", interest, "EXPENSE", "Accrued loan interest", through)
+            db.setTransactionSuccessful()
+            return accrued
+        } finally { db.endTransaction() }
+    }
+
+    fun settleSponsorPeriod(careerId: Long, dealId: String, periodStart: Long, periodEnd: Long, targetAchieved: Boolean): Long {
+        require(periodEnd >= periodStart)
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            requireCareer(db, careerId)
+            val deal = db.rawQuery("SELECT organization_id,annual_value_usd,penalty_usd,ends_at,status FROM sponsor_deals WHERE id=?", arrayOf(dealId)).use {
+                require(it.moveToFirst()) { "Sponsor deal not found" }
+                arrayOf(it.getString(0),it.getLong(1).toString(),it.getLong(2).toString(),it.getLong(3).toString(),it.getString(4))
+            }
+            require(deal[4] == "ACTIVE" && periodEnd <= deal[3].toLong()) { "Sponsor deal is not active for this period" }
+            val gross = deal[1].toLong() / 12L
+            val penalty = if (targetAchieved) 0L else minOf(gross, deal[2].toLong())
+            val net = gross - penalty
+            db.insertOrThrow("sponsor_settlements", null, ContentValues().apply {
+                put("id", UUID.randomUUID().toString()); put("deal_id", dealId); put("period_start", periodStart)
+                put("period_end", periodEnd); put("gross_payment_usd", gross); put("penalty_usd", penalty)
+                put("net_payment_usd", net); put("target_achieved", if (targetAchieved) 1 else 0)
+                put("settled_at", System.currentTimeMillis())
+            })
+            if (net > 0) insertLedger(db, careerId, deal[0], dealId, "SPONSOR_PERIOD", "SPONSORSHIP", net, "INCOME", "Sponsor period settlement", periodEnd)
+            if (penalty > 0) insertLedger(db, careerId, deal[0], dealId, "SPONSOR_PENALTY", "SPONSORSHIP", penalty, "EXPENSE", "Sponsor target penalty", periodEnd)
+            if (periodEnd >= deal[3].toLong()) db.update("sponsor_deals", ContentValues().apply { put("status", "COMPLETED") }, "id=?", arrayOf(dealId))
+            db.setTransactionSuccessful()
+            return net
+        } finally { db.endTransaction() }
+    }
+
+    fun recordWorldAward(careerId: Long, season: Int, awardKey: String, recipientType: String, recipientId: String, score: Double, rationale: String): String {
+        require(season in 1..60 && awardKey.isNotBlank() && recipientType.isNotBlank() && recipientId.isNotBlank())
+        require(score.isFinite() && rationale.isNotBlank())
+        val id = UUID.randomUUID().toString()
+        helper.writableDatabase.insertOrThrow("world_awards", null, ContentValues().apply {
+            put("id", id); put("career_id", careerId); put("season_number", season); put("award_key", awardKey)
+            put("recipient_type", recipientType); put("recipient_id", recipientId); put("score", score)
+            put("rationale", rationale); put("created_at", System.currentTimeMillis())
+        })
+        return id
+    }
+
+    fun recordWorldRecord(careerId: Long, recordKey: String, entityType: String, entityId: String, value: Double, season: Int, evidenceEventId: String?): String {
+        require(recordKey.isNotBlank() && entityType.isNotBlank() && entityId.isNotBlank() && value.isFinite())
+        require(season in 1..60)
+        val id = UUID.randomUUID().toString()
+        helper.writableDatabase.insertOrThrow("world_records", null, ContentValues().apply {
+            put("id", id); put("career_id", careerId); put("record_key", recordKey); put("entity_type", entityType)
+            put("entity_id", entityId); put("value", value); put("achieved_at", System.currentTimeMillis())
+            put("season_number", season); put("evidence_event_id", evidenceEventId)
+        })
+        return id
+    }
+
+    fun inductHallOfFame(careerId: Long, entityType: String, entityId: String, score: Double, criteriaJson: String, rationale: String): String {
+        require(entityType.isNotBlank() && entityId.isNotBlank() && score.isFinite())
+        require(criteriaJson.startsWith("{") && criteriaJson.endsWith("}") && rationale.isNotBlank())
+        val id = UUID.randomUUID().toString()
+        helper.writableDatabase.insertOrThrow("world_hall_of_fame", null, ContentValues().apply {
+            put("id", id); put("career_id", careerId); put("entity_type", entityType); put("entity_id", entityId)
+            put("inducted_at", System.currentTimeMillis()); put("score", score); put("criteria_json", criteriaJson); put("rationale", rationale)
+        })
+        return id
     }
 
     fun validateEditorRecords(records: List<Map<String, String?>>): List<Stage7ValidationIssue> {

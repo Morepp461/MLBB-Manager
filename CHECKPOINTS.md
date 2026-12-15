@@ -4,9 +4,9 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 
 ## Status keseluruhan
 
-- Tahap selesai: **3/8**
-- Tahap aktif: **Tahap 4 — Pemain, roster, staf, kontrak dan pengembangan (SIAP DIMULAI)**
-- Status proyek: **TAHAP 1–3 SELESAI**
+- Tahap selesai: **4/8**
+- Tahap aktif: **Tahap 5 — Kompetisi, kalender dan tim nasional (SIAP DIMULAI)**
+- Status proyek: **TAHAP 1–4 SELESAI**
 - Aturan batch: satu tahap tepat satu batch; tidak ada sub-batch atau pemecahan tahap.
 
 ## Register checkpoint

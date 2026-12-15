@@ -122,7 +122,7 @@ Schema v6 is an additive migration on top of Stage 4 schema v5. It adds `loans.r
 
 Schema v7 retains the Stage 4 v6 domain schema and adds the bundled global MPL roster content through an idempotent seed migration. Existing v6 databases receive the same competition metadata and supplemental roster package as fresh installations; existing career data, roster memberships, contracts, loans and staff lifecycle records are preserved.
 
-The 2026 bundled world dataset now contains 76 organizations/teams, 364 player records, 364 season roster registrations, 21 staff records, 12 competition records and 20 competition-season records. The six active MPL regions are represented by:
+The 2026 bundled world dataset now contains 76 organizations/teams, 363 player records, 363 season roster registrations, 21 staff records, 12 competition records and 20 competition-season records. The six active MPL regions are represented by:
 - Indonesia: 9 teams, MPL ID Season 18.
 - Philippines: 8 teams, MPL PH Season 18.
 - Malaysia: 8 teams, MPL MY Season 18.

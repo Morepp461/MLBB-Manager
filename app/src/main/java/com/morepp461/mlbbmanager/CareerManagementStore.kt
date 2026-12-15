@@ -326,9 +326,21 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         return home(readableDatabase,id)
     }
 
+    private fun expireJobOffers(db: SQLiteDatabase, now: Long) {
+        db.execSQL("UPDATE job_offers SET status='EXPIRED' WHERE status='PENDING' AND expires_at<?",arrayOf(now))
+        db.execSQL("""UPDATE job_applications SET status='EXPIRED'
+            WHERE status='OFFERED' AND EXISTS(
+                SELECT 1 FROM job_offers jo
+                WHERE jo.manager_id=job_applications.manager_id
+                  AND jo.organization_id=job_applications.organization_id
+                  AND jo.status='EXPIRED'
+            )""")
+    }
+
     fun applyForJob(careerId: Long, organizationId: String) {
         val db=writableDatabase; db.beginTransaction()
         try {
+            expireJobOffers(db,System.currentTimeMillis())
             val manager=queryString(db,"SELECT manager_id FROM career_context WHERE career_id=? AND employment_status IN ('UNEMPLOYED','RESIGNED','DISMISSED')",arrayOf(careerId.toString()))
                 ?: error("Only an unemployed GM can apply for a job.")
             require(exists(db,"SELECT 1 FROM organizations o WHERE o.id=? AND EXISTS(SELECT 1 FROM teams t WHERE t.organization_id=o.id AND t.team_type='FIRST' AND t.is_active=1)",arrayOf(organizationId))) { "Organization is not hiring or unavailable." }
@@ -369,6 +381,12 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
     }
 
     fun pendingJobOffers(careerId: Long): List<CareerJobOffer> {
+        val db=writableDatabase
+        db.beginTransaction()
+        try {
+            expireJobOffers(db,System.currentTimeMillis())
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
         val manager=queryString(readableDatabase,"SELECT manager_id FROM career_context WHERE career_id=?",arrayOf(careerId.toString())) ?: return emptyList()
         val result=mutableListOf<CareerJobOffer>()
         readableDatabase.rawQuery(
@@ -385,6 +403,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
     fun acceptJobOffer(careerId: Long, offerId: String) {
         val db=writableDatabase; db.beginTransaction()
         try {
+            expireJobOffers(db,System.currentTimeMillis())
             val context=db.rawQuery("SELECT manager_id,employment_status FROM career_context WHERE career_id=?",arrayOf(careerId.toString())).use {
                 if(it.moveToFirst()) it.getString(0) to it.getString(1) else null
             } ?: error("Career not found.")
@@ -474,6 +493,11 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         writableDatabase.insertWithOnConflict("manager_regional_reputation",null,ContentValues().apply {
             put("manager_id",manager); put("region_id",regionId); put("score",score); put("updated_at",System.currentTimeMillis())
         },SQLiteDatabase.CONFLICT_REPLACE)
+        writableDatabase.execSQL("""UPDATE manager_reputation SET regional_score=?
+            WHERE manager_id=? AND EXISTS(
+                SELECT 1 FROM manager_profiles mp JOIN countries co ON co.id=mp.country_id
+                WHERE mp.id=? AND co.region_id=?
+            )""",arrayOf(score,manager,manager,regionId))
     }
 
     fun setTierReputation(careerId: Long, competitionTier: String, score: Int) {

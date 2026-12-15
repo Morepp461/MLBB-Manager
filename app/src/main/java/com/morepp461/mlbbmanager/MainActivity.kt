@@ -162,6 +162,11 @@ private fun CreateCareerScreen(
     var country by remember { mutableStateOf(countries.firstOrNull()?.first.orEmpty()) }
     var background by remember { mutableStateOf("BEGINNER") }
     var difficulty by remember { mutableStateOf("Medium") }
+    var initialSalary by remember { mutableStateOf("") }
+    var contractSeasons by remember { mutableStateOf("1") }
+    var signingBonus by remember { mutableStateOf("0") }
+    var performanceBonus by remember { mutableStateOf("0") }
+    var dismissalCompensation by remember { mutableStateOf("0") }
     var organization by remember { mutableStateOf<String?>(null) }
     var orgName by remember { mutableStateOf("") }
     var owner by remember { mutableStateOf("") }
@@ -188,6 +193,18 @@ private fun CreateCareerScreen(
         ChoiceRow(listOf("Beginner" to "BEGINNER","Former Pro" to "FORMER_PRO","Former Coach" to "FORMER_COACH","Analyst" to "ANALYST","Experienced Manager" to "EXPERIENCED_MANAGER"),background){background=it}
         Text("Difficulty",color=Muted,fontSize=11.sp)
         ChoiceRow(listOf("Noob" to "Noob","Medium" to "Medium","Proplayer" to "Proplayer","God" to "God"),difficulty){difficulty=it}
+        if(mode!="UNEMPLOYED") {
+            HorizontalDivider(color=Raised)
+            Text("Initial GM contract • USD",color=White,fontWeight=FontWeight.SemiBold)
+            OutlinedTextField(initialSalary,{initialSalary=it.filter(Char::isDigit)},label={Text("Annual salary (required)")},singleLine=true,modifier=Modifier.fillMaxWidth())
+            Text("Contract duration",color=Muted,fontSize=11.sp)
+            ChoiceRow((1..6).map { "$it season(s)" to it.toString() },contractSeasons){contractSeasons=it}
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(signingBonus,{signingBonus=it.filter(Char::isDigit)},label={Text("Signing bonus")},singleLine=true,modifier=Modifier.weight(1f))
+                OutlinedTextField(performanceBonus,{performanceBonus=it.filter(Char::isDigit)},label={Text("Performance bonus")},singleLine=true,modifier=Modifier.weight(1f))
+                OutlinedTextField(dismissalCompensation,{dismissalCompensation=it.filter(Char::isDigit)},label={Text("Dismissal compensation")},singleLine=true,modifier=Modifier.weight(1f))
+            }
+        }
     }
     PanelCard {
         Text("CAREER START",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
@@ -285,7 +302,12 @@ private fun CreateCareerScreen(
                     onCreate(CareerStartOptions(
                         managerName=manager,birthDate=birthDate.takeIf{it.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))},
                         countryId=country.takeIf{it.isNotBlank()},background=background,difficulty=difficulty,mode=mode,
-                        organizationId=organization
+                        organizationId=organization,
+                        initialSalaryUsd=initialSalary.toLongOrNull() ?: 0,
+                        initialContractSeasons=contractSeasons.toIntOrNull() ?: 1,
+                        initialSigningBonusUsd=signingBonus.toLongOrNull() ?: 0,
+                        initialPerformanceBonusUsd=performanceBonus.toLongOrNull() ?: 0,
+                        initialDismissalCompensationUsd=dismissalCompensation.toLongOrNull() ?: 0
                     ))
                 },
                 enabled=manager.isNotBlank() && (mode!="TAKE_JOB" || organization!=null),

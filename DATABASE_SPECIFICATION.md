@@ -131,3 +131,16 @@ The 2026 bundled world dataset now contains 67 organizations/teams, 359 player r
 - MENA: 8 teams, MPL MENA Season 10.
 
 The supplemental package is a text-only CC BY-SA 3.0 derivative with attribution in its manifest. A dedicated `REFERENCE_SNAPSHOT` validation mode accepts five-player professional roster snapshots while retaining the 10-player upper bound. This is restricted to bundled factual reference packages. Career-created and career-managed rosters continue to require 6–10 players through the career domain validation.
+
+
+## Stage 4 data migration — schema v8
+
+Schema v8 is an additive, idempotent content migration layered on the v7 database. It preserves existing career, organization, player, roster, staff, contract, loan and history rows. The bundled `community.mdl-development-2026` package adds two verified development competitions and their latest 2026 season snapshots:
+
+- MDL Indonesia Season 13: 16 teams, 116 player roster records.
+- MDL Philippines Season 8: 12 teams, 76 player roster records.
+- Combined: 28 teams, 192 player records/season registrations, 21 staff records and 21 team-staff assignments.
+- Nine MPL-affiliated academy teams reuse their parent MPL organization identity; 13 independent organizations are added.
+- Competition, season and stage metadata is seeded separately from the community roster package. Rule snapshots remain non-official and metadata-only until Stage 5 verifies the official format.
+
+The package uses CC BY-SA 3.0 with source URLs and attribution in its manifest. Only published names, roles and named staff assignments are included. Unknown attributes, ages, salaries, contracts and staff identities are omitted. The `REFERENCE_SNAPSHOT` mode is restricted to factual roster imports and does not weaken the career roster requirement of 6–10 players.

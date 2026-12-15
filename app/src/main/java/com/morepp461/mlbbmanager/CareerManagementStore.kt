@@ -100,6 +100,10 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             var organizationId: String?=null
             var organizationName: String?=null
             var creationStep=2
+            var createdTeams: Pair<String,String>? = null
+            var createdOwnerId: String? = null
+            var selectedSlotData: Triple<String,String?,String>? = null
+            var selectedSlotId: String? = null
             when(options.mode) {
                 "TAKE_JOB" -> {
                     val selected=requireNotNull(options.organizationId) { "Select an active organization." }
@@ -139,18 +143,11 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     val academyTeam=id("team")
                     db.insertOrThrow("teams",null,ContentValues().apply { put("id",firstTeam); put("organization_id",organizationId); put("name","$name"); put("team_type","FIRST"); put("country_id",country); put("is_active",1) })
                     db.insertOrThrow("teams",null,ContentValues().apply { put("id",academyTeam); put("organization_id",organizationId); put("name","$name Academy"); put("team_type","ACADEMY"); put("country_id",country); put("is_active",1) })
-                    db.insertOrThrow("career_slot_replacements",null,ContentValues().apply {
-                        put("id",id("slot-replacement")); put("career_id",careerIdPlaceholder(db,options,managerId,now))
-                        put("slot_id",slot); put("competition_id",competition); put("new_organization_id",organizationId)
-                        put("replaced_organization_id",slotData.second); put("replaced_at",now)
-                    })
-                    // The career row is created below; rebind the slot replacement to it transactionally.
+                    selectedSlotData=slotData
+                    selectedSlotId=slot
+                    createdTeams=firstTeam to academyTeam
+                    createdOwnerId=ownerId
                     creationStep=2
-                    db.insertOrThrow("organization_creation_steps",null,ContentValues().apply {
-                        put("career_id",lastCareerId(db)); put("organization_id",organizationId); put("identity_step_status","COMPLETE")
-                        put("roster_staff_step_status","PENDING_STAGE_4"); put("first_team_id",firstTeam)
-                        put("academy_team_id",academyTeam); put("owner_id",ownerId); put("created_at",now)
-                    })
                 }
                 "UNEMPLOYED" -> { organizationName=null }
             }
@@ -159,10 +156,21 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 put("manager_name",options.managerName.trim()); put("organization_name",careerOrgLabel)
                 put("difficulty",options.difficulty); put("created_at",now)
             })
-            // Slot/creation rows are associated with this exact career after creation.
             if(options.mode=="CREATE_ORGANIZATION") {
-                db.execSQL("UPDATE career_slot_replacements SET career_id=? WHERE career_id=-1",arrayOf(careerId))
-                db.execSQL("UPDATE organization_creation_steps SET career_id=? WHERE career_id=-1",arrayOf(careerId))
+                val slotData=requireNotNull(selectedSlotData)
+                val slot=requireNotNull(selectedSlotId)
+                val teams=requireNotNull(createdTeams)
+                val owner=requireNotNull(createdOwnerId)
+                db.insertOrThrow("career_slot_replacements",null,ContentValues().apply {
+                    put("id",id("slot-replacement")); put("career_id",careerId); put("slot_id",slot)
+                    put("competition_id",slotData.first); put("new_organization_id",organizationId)
+                    put("replaced_organization_id",slotData.second); put("replaced_at",now)
+                })
+                db.insertOrThrow("organization_creation_steps",null,ContentValues().apply {
+                    put("career_id",careerId); put("organization_id",organizationId); put("identity_step_status","COMPLETE")
+                    put("roster_staff_step_status","PENDING_STAGE_4"); put("first_team_id",teams.first)
+                    put("academy_team_id",teams.second); put("owner_id",owner); put("created_at",now)
+                })
             }
             db.insertOrThrow("career_context",null,ContentValues().apply {
                 put("career_id",careerId); put("manager_id",managerId); put("career_mode",options.mode)
@@ -300,12 +308,6 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         db.rawQuery(sql,args).use { it.moveToFirst() }
     private fun queryString(db: SQLiteDatabase, sql: String, args: Array<String>): String? =
         db.rawQuery(sql,args).use { if(it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }
-
-    private fun careerIdPlaceholder(db: SQLiteDatabase, options: CareerStartOptions, managerId: String, now: Long): Long {
-        // Temporary negative sentinel is rebound to the inserted career before commit.
-        return -1L
-    }
-    private fun lastCareerId(db: SQLiteDatabase): Long = -1L
 
     companion object {
         val DIFFICULTIES=setOf("Noob","Medium","Proplayer","God")

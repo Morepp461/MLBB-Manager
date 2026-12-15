@@ -102,6 +102,8 @@ class Stage4ManagementTest {
         assertEquals(1,db.rawQuery("SELECT COUNT(*) FROM scouting_reports WHERE career_id=?",arrayOf(home.careerId.toString())).use{it.moveToFirst();it.getInt(0)})
         store.training(home.careerId,first,firstPlayer,"micro","NORMAL")
         assertEquals(1,db.rawQuery("SELECT COUNT(*) FROM player_training_sessions WHERE player_id=?",arrayOf(firstPlayer)).use{it.moveToFirst();it.getInt(0)})
+        store.release(home.careerId,first,firstPlayer)
+        assertEquals(0,db.rawQuery("SELECT COUNT(*) FROM player_training_plans WHERE player_id=? AND is_active=1",arrayOf(firstPlayer)).use{it.moveToFirst();it.getInt(0)})
         store.scrim(home.careerId,first,"Test Opponent",5)
         val scrim=db.rawQuery("SELECT id FROM scrim_sessions WHERE career_id=?",arrayOf(home.careerId.toString())).use{it.moveToFirst();it.getString(0)}
         store.finishScrim(home.careerId,scrim,"WIN")

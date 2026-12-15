@@ -61,6 +61,19 @@ File: `app/src/main/assets/database/seed/mpl-global-staff-2026.json`
 - License marker: `FACTUAL_REFERENCE`. This identifies the package as factual names/roles only and does not claim that every source grants an open redistribution license. Legal review is required before third-party redistribution.
 - No source prose, logos, portraits, photos or artwork are copied.
 
+
+### Original fictional free-agent and staff pool
+
+File: `app/src/main/assets/database/seed/fictional-free-agents-2026.json`
+
+- License: CC0-1.0. All identities are original fictional content created for MLBB Manager.
+- Coverage: 40 unattached fictional players and 24 unassigned fictional staff.
+- Nationality distribution: Indonesia (5 players/3 staff), Philippines (5/3), Malaysia (5/3), Singapore (5/3), Cambodia (5/3), Thailand (5/3), Egypt (5/3), and Saudi Arabia (5/3).
+- Every player has an explicit primary nationality and matching primary citizenship record; every staff member has an explicit country code. Names follow plausible naming conventions for the assigned country and are not intended to represent real esports personalities.
+- All records carry `is_fictional=true`. Free agents have no team, roster registration or active team membership. Staff have no team appointment. They are available as candidate pools for career-time signing and hiring.
+- No fabricated staff appointments are created to fill missing factual team staff information. Teams with unknown staff start with those positions vacant and may recruit during a career.
+- No third-party logos, portraits, photos, biographies or artwork are included.
+
 ## Attribution and data handling
 
 See each JSON package manifest and the database `data_sources` row for source URLs and attribution. Both packages contain text-only roster facts. Competition rules and team slots are not imported from these community data packages; official rule snapshots remain a separate Stage 5 responsibility.

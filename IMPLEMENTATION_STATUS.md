@@ -58,3 +58,5 @@ Do not represent placeholder screens or sample values as live game simulation. I
 - Imported packages remain inactive until explicit transactional activation; only one active package is permitted.
 - Package version compatibility, provenance, entity identifiers, attribute ranges, foreign keys, row count and package size are validated before commit.
 - Competition rule snapshots and team-slot configuration remain outside community import scope.
+
+- The current Stage 2 branch preserves the rustfmt-verified Rust module versions; final verification is tied to the latest branch head and PR checks.

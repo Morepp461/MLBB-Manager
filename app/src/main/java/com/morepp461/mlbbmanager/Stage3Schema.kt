@@ -35,6 +35,23 @@ internal object Stage3Schema {
                 performance INTEGER NOT NULL CHECK(performance BETWEEN 0 AND 100),
                 FOREIGN KEY(manager_id) REFERENCES manager_profiles(id) ON DELETE CASCADE
             )""",
+            """CREATE TABLE IF NOT EXISTS manager_regional_reputation(
+                manager_id TEXT NOT NULL,
+                region_id TEXT NOT NULL,
+                score INTEGER NOT NULL CHECK(score BETWEEN 0 AND 100),
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(manager_id,region_id),
+                FOREIGN KEY(manager_id) REFERENCES manager_profiles(id) ON DELETE CASCADE,
+                FOREIGN KEY(region_id) REFERENCES regions(id)
+            )""",
+            """CREATE TABLE IF NOT EXISTS manager_tier_reputation(
+                manager_id TEXT NOT NULL,
+                competition_tier TEXT NOT NULL,
+                score INTEGER NOT NULL CHECK(score BETWEEN 0 AND 100),
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(manager_id,competition_tier),
+                FOREIGN KEY(manager_id) REFERENCES manager_profiles(id) ON DELETE CASCADE
+            )""",
             """CREATE TABLE IF NOT EXISTS career_organization_boards(
                 id TEXT PRIMARY KEY,
                 career_id INTEGER NOT NULL,

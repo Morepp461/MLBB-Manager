@@ -73,10 +73,15 @@ class GameDatabaseTest {
         assertEquals(1, result.importedCounts["organizations"])
         assertEquals(1, result.importedCounts["teams"])
         assertEquals(1, result.importedCounts["players"])
+        assertEquals(1, result.importedCounts["player_attributes"])
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM import_history", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertTrue(helper.verifyIntegrity().isEmpty())
+        helper.activatePackage("community.demo")
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM database_packages WHERE is_active=1", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
         helper.close()
     }
 

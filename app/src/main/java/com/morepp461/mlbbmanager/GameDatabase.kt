@@ -12,6 +12,30 @@ open class GameDatabase(context: Context) : SQLiteOpenHelper(context, "mlbb_mana
         require(oldVersion <= newVersion) { "Database downgrade is not supported" }
         if (oldVersion < 2) { schema.forEach(db::execSQL); extendedSchema.forEach(db::execSQL); seed(db); db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(2,?,?,?)", arrayOf("World database schema",System.currentTimeMillis(),"stage2-schema-v2")); db.execSQL("PRAGMA user_version=2") }
     }
+    fun activatePackage(packageId: String) {
+        require(packageId.isNotBlank()) { "Package id must not be blank" }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val exists = db.rawQuery(
+                "SELECT 1 FROM database_packages WHERE package_id=? LIMIT 1",
+                arrayOf(packageId)
+            ).use { it.moveToFirst() }
+            require(exists) { "Database package not found" }
+            db.execSQL("UPDATE database_packages SET is_active=0 WHERE is_active=1")
+            val changed = db.update(
+                "database_packages",
+                ContentValues().apply { put("is_active", 1) },
+                "package_id=?",
+                arrayOf(packageId)
+            )
+            check(changed == 1) { "Database package activation failed" }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun verifyIntegrity(): List<String> {
         val errors=mutableListOf<String>()
         readableDatabase.rawQuery("PRAGMA integrity_check",null).use { c -> while(c.moveToNext()) if(c.getString(0)!="ok") errors+=c.getString(0) }

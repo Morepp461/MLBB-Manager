@@ -105,7 +105,7 @@ class Stage5CompetitionTest {
             else store.recordBracketResult(ready.id,needed,0)
         }
         assertEquals("COMPLETED",store.bracket("mpl-id-s18-2026").first{it.round=="Grand Final Reset"}.status)
-        assertTrue(store.calendar().any{it.title.contains("Grand Final Reset") && it.status=="SCHEDULED"})
+        assertTrue(store.calendar().any{it.title.contains("Grand Final Reset") && it.status=="COMPLETED"})
         store.close()
     }
     @Test fun mdlSwissRunsFiveRoundsAndProducesEightTeamSingleEliminationBracket() {

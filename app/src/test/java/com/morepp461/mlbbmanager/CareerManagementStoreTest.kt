@@ -32,6 +32,8 @@ class CareerManagementStoreTest {
         assertEquals(33,store.writableDatabase.rawQuery("SELECT score FROM manager_regional_reputation WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?) AND region_id='sea'",arrayOf(home.careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(33,store.home()?.regionalReputation)
         assertEquals(44,store.writableDatabase.rawQuery("SELECT score FROM manager_tier_reputation WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?) AND competition_tier='PRO'",arrayOf(home.careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(33,store.home()?.regionalReputation)
+        assertEquals(store.writableDatabase.rawQuery("SELECT CAST(AVG(score) AS INTEGER) FROM manager_tier_reputation WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).use { it.moveToFirst(); it.getInt(0) },store.home()?.tierReputation)
         store.close()
     }
 

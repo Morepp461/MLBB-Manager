@@ -597,6 +597,36 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         return id
     }
 
+    fun setTransferWindow(seasonId:String,opensAt:Long,closesAt:Long,rulesJson:String="{}"):String {
+        require(opensAt<=closesAt){"Rentang transfer window tidak valid."}
+        val rules=runCatching{JSONObject(rulesJson)}.getOrElse{throw IllegalArgumentException("Aturan transfer window harus berupa JSON object yang valid.")}
+        val db=writableDatabase
+        val seasonName=q(db,"SELECT c.name || ' • ' || s.season_label FROM competition_seasons s JOIN competitions c ON c.id=s.competition_id WHERE s.id=?",arrayOf(seasonId))
+            ?: error("Season kompetisi tidak ditemukan.")
+        val id="transfer:$seasonId"
+        db.beginTransaction()
+        try {
+            db.insertWithOnConflict("calendar_events",null,ContentValues().apply {
+                put("id","cal:$id");put("event_type","TRANSFER_WINDOW");put("title","Transfer Window • $seasonName")
+                put("starts_at",opensAt);put("ends_at",closesAt);put("timezone_id","Asia/Jakarta")
+                put("competition_season_id",seasonId);put("status","SCHEDULED");put("details",rules.toString())
+                put("created_at",System.currentTimeMillis())
+            },SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        return id
+    }
+
+    fun transferWindows(seasonId:String?=null):List<Stage5CalendarEvent> {
+        val rows=mutableListOf<Stage5CalendarEvent>()
+        val sql=if(seasonId==null) "SELECT id,title,event_type,starts_at,ends_at,timezone_id,status FROM calendar_events WHERE event_type='TRANSFER_WINDOW' ORDER BY starts_at"
+            else "SELECT id,title,event_type,starts_at,ends_at,timezone_id,status FROM calendar_events WHERE event_type='TRANSFER_WINDOW' AND competition_season_id=? ORDER BY starts_at"
+        readableDatabase.rawQuery(sql,if(seasonId==null)null else arrayOf(seasonId)).use { c ->
+            while(c.moveToNext())rows+=Stage5CalendarEvent(c.getString(0),c.getString(1),c.getString(2),c.getLong(3),if(c.isNull(4))null else c.getLong(4),c.getString(5),c.getString(6))
+        }
+        return rows
+    }
+
     fun setRegistrationWindow(seasonId:String,opensAt:Long,closesAt:Long,rosterLockAt:Long,eligibilityJson:String="{}"):String {
         require(opensAt<=closesAt && closesAt<=rosterLockAt){"Rentang registrasi tidak valid."}
         val db=writableDatabase

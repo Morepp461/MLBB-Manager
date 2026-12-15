@@ -71,7 +71,7 @@ No release until:
 
 ## Stage 3 acceptance coverage
 
-- Career start supports Take a Job, Create Organization, and Unemployed with required GM name, birth date, nationality, background, and difficulty validation.
+- Career start supports Take a Job, Create Organization, and Unemployed with required GM name, birth date, nationality, primary language, background, and difficulty validation.
 - Global, home-region, and competition-tier reputation plus specialist strengths persist; regional and tier values can be updated independently.
 - Direct employment and accepted offers create active GM contracts with salary, 1–6 season duration, signing/performance bonuses, and dismissal compensation.
 - Multiple pending offers can coexist; accepting one closes competing offers. Duplicate active applications to the same organization are rejected.

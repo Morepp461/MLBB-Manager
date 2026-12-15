@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import java.security.MessageDigest
 
 /**
- * Verified competition metadata and a separately licensed, text-only roster snapshot.
+ * Verified competition metadata and text-only roster/staff snapshots with explicit source provenance.
  * Competition rules remain metadata-only until the official rule set is loaded in Stage 5.
  */
 internal object DatabaseSeed2026 {

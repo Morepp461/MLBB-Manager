@@ -50,7 +50,30 @@ class Stage5MigrationTest {
             "competition_entries",
             "competition_format_profiles"
         ).forEach { oldDb.execSQL("DROP TABLE IF EXISTS $it") }
-        oldDb.execSQL("DELETE FROM migration_history WHERE version=11")
+
+        // Remove Stage 6 additions and reconstruct the original v10 proficiency table.
+        listOf(
+            "match_events",
+            "match_draft_actions",
+            "match_player_stats",
+            "match_team_stats",
+            "match_games",
+            "match_series",
+            "hero_role_profiles",
+            "team_tactics_profiles"
+        ).forEach { oldDb.execSQL("DROP TABLE IF EXISTS $it") }
+        oldDb.execSQL("""CREATE TABLE player_hero_proficiency_legacy(
+            player_id TEXT NOT NULL,hero_id TEXT NOT NULL,
+            proficiency INTEGER NOT NULL CHECK(proficiency BETWEEN 1 AND 100),
+            PRIMARY KEY(player_id,hero_id),
+            FOREIGN KEY(player_id) REFERENCES players(id) ON DELETE CASCADE,
+            FOREIGN KEY(hero_id) REFERENCES heroes(id) ON DELETE CASCADE
+        )""")
+        oldDb.execSQL("""INSERT INTO player_hero_proficiency_legacy(player_id,hero_id,proficiency)
+            SELECT player_id,hero_id,proficiency FROM player_hero_proficiency""")
+        oldDb.execSQL("DROP TABLE player_hero_proficiency")
+        oldDb.execSQL("ALTER TABLE player_hero_proficiency_legacy RENAME TO player_hero_proficiency")
+        oldDb.execSQL("DELETE FROM migration_history WHERE version IN (11,12)")
         oldDb.execSQL("PRAGMA foreign_keys=ON")
         oldDb.execSQL("PRAGMA user_version=10")
         initial.close()
@@ -111,6 +134,14 @@ class Stage5MigrationTest {
             "SELECT COUNT(*) FROM hero_role_profiles",
             null
         ).use { it.moveToFirst();it.getInt(0) })
+        assertTrue(db.rawQuery(
+            "PRAGMA table_info(player_hero_proficiency)",
+            null
+        ).use { cursor ->
+            var found = false
+            while (cursor.moveToNext()) if (cursor.getString(1) == "updated_at") found = true
+            found
+        })
         assertEquals("every 2026 season must point at a restored rules snapshot",0,db.rawQuery(
             """SELECT COUNT(*) FROM competition_seasons s
                LEFT JOIN competition_rules r ON r.id=s.rule_snapshot_id

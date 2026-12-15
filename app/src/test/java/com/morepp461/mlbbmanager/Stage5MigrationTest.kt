@@ -83,6 +83,10 @@ class Stage5MigrationTest {
                 arrayOf(table)
             ).count)
         }
+        assertEquals(13,db.rawQuery(
+            "SELECT COUNT(*) FROM competition_format_profiles",
+            null
+        ).use { it.moveToFirst();it.getInt(0) })
         assertEquals(9,db.rawQuery(
             "SELECT COUNT(*) FROM competition_format_profiles WHERE verified=1",
             null

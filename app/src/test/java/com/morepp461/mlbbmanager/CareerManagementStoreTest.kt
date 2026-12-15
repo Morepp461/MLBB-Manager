@@ -20,6 +20,9 @@ class CareerManagementStoreTest {
         assertEquals("UNEMPLOYED",home.employmentStatus)
         assertEquals("ANALYST",home.background)
         assertEquals("Medium",home.difficulty)
+        assertEquals(14,home.globalReputation)
+        assertEquals(16,home.regionalReputation)
+        assertEquals(30,home.rosterBuilding)
         assertNull(home.organizationName)
         store.close()
     }
@@ -53,6 +56,7 @@ class CareerManagementStoreTest {
         assertEquals("Test Org",home.organizationName)
         assertEquals("Test Owner",home.ownerName)
         assertEquals("Top half",home.target)
+        assertEquals(1,db.rawQuery("SELECT id FROM career_organization_boards WHERE career_id=?",arrayOf(home.careerId.toString())).count)
         assertEquals(2,home.creationStep)
         assertEquals(2,db.rawQuery("SELECT id FROM teams WHERE organization_id=(SELECT current_organization_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).count)
         assertEquals(1,db.rawQuery("SELECT id FROM organization_creation_steps WHERE career_id=?",arrayOf(home.careerId.toString())).count)
@@ -75,4 +79,26 @@ class CareerManagementStoreTest {
         }
         store.close()
     }
+
+    @Test fun resignationApplicationAndOfferAcceptanceUpdateEmploymentAtomically() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val store=CareerManagementStore(context)
+        val db=store.writableDatabase
+        db.execSQL("INSERT INTO organizations(id,name,country_id,is_fictional) VALUES('org:test','Test Org','ID',1)")
+        db.execSQL("INSERT INTO teams(id,organization_id,name,team_type,country_id,is_active) VALUES('team:test','org:test','Test Org','FIRST','ID',1)")
+        val home=store.startCareer(CareerStartOptions("GM Test",null,"ID","BEGINNER","Medium","UNEMPLOYED"))
+        store.applyForJob(home.careerId,"org:test")
+        val application=db.rawQuery("SELECT id FROM job_applications LIMIT 1",null).use { it.moveToFirst(); it.getString(0) }
+        val offer=store.issueJobOffer(home.careerId,application,120000,System.currentTimeMillis()+86_400_000)
+        assertEquals(1,store.pendingJobOffers(home.careerId).size)
+        store.acceptJobOffer(home.careerId,offer)
+        val updated=store.home()
+        assertEquals("EMPLOYED",updated?.employmentStatus)
+        assertEquals("Test Org",updated?.organizationName)
+        assertEquals(1,db.rawQuery("SELECT id FROM manager_contracts WHERE manager_id=(SELECT manager_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).count)
+        store.close()
+    }
+
+
 }

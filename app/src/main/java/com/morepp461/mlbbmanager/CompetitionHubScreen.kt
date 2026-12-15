@@ -48,6 +48,8 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                 seasons=data.first
                 calendar=data.second
                 countries=data.third
+                nationalEvents=withContext(Dispatchers.IO){store.nationalEvents()}
+                nationalJobOffers=withContext(Dispatchers.IO){store.nationalTeamJobOffers(careerId)}
                 if(selected==null) selected=seasons.firstOrNull()
                 selected?.let { season ->
                     runCatching { withContext(Dispatchers.IO) {
@@ -56,8 +58,8 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                         .onFailure { onError(it.message ?: "Gagal memuat data kompetisi.") }
                 }
                 runCatching { withContext(Dispatchers.IO) {
-                    store.eligibleNationalPlayers(countryId) to store.nationalCallups(careerId,countryId)
-                } }.onSuccess { state -> eligiblePlayers=state.first;callups=state.second }
+                    Triple(store.eligibleNationalPlayers(countryId),store.nationalCallups(careerId,countryId),store.nationalTeamJobOffers(careerId))
+                } }.onSuccess { state -> eligiblePlayers=state.first;callups=state.second;nationalJobOffers=state.third }
             }.onFailure { onError(it.message ?: "Gagal memuat database kompetisi.") }
         }
     }
@@ -65,7 +67,7 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
     LaunchedEffect(countryId) {
         runCatching { withContext(Dispatchers.IO) {
             store.eligibleNationalPlayers(countryId) to store.nationalCallups(careerId,countryId)
-        } }.onSuccess { eligiblePlayers=it.first;callups=it.second }
+        } }.onSuccess { eligiblePlayers=it.first;callups=it.second;nationalJobOffers=it.third }
             .onFailure { onError(it.message ?: "Gagal memuat eligibility tim nasional.") }
     }
     LaunchedEffect(selected?.seasonId) {
@@ -238,6 +240,139 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                 }}){Text("DECLINE")}
                             }
                         }
+                    }
+                }
+
+                Panel5 {
+                    Text("NATIONAL TEAM COACH OFFERS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    if(nationalJobOffers.isEmpty()) Text("Belum ada tawaran melatih tim nasional.",color=Stage5Muted,fontSize=11.sp)
+                    nationalJobOffers.filter{it.status=="PENDING"}.forEach { offer ->
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text("${offer.countryName} National Team",color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                                Text("USD ${offer.salaryUsd} • ${offer.seasons} season(s) • Expires ${Date(offer.expiresAt)}",color=Stage5Muted,fontSize=10.sp)
+                            }
+                            Button(enabled=!busy,onClick={
+                                busy=true
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO){store.acceptNationalTeamJob(careerId,offer.id)} }
+                                        .onSuccess { onMessage("Tawaran pelatih tim nasional diterima.");refreshAll() }
+                                        .onFailure { onError(it.message ?: "Tawaran tidak dapat diterima.") }
+                                    busy=false
+                                }
+                            }){Text("ACCEPT")}
+                        }
+                    }
+                }
+                Panel5 {
+                    Text("NATIONAL COMPETITIONS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    OutlinedTextField(eventName,{eventName=it},label={Text("Event name")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(eventStart,{eventStart=it},label={Text("Start (YYYY-MM-DD)")},singleLine=true,modifier=Modifier.weight(1f))
+                        OutlinedTextField(eventEnd,{eventEnd=it},label={Text("End (YYYY-MM-DD)")},singleLine=true,modifier=Modifier.weight(1f))
+                    }
+                    var eventScope by remember { mutableStateOf("REGIONAL") }
+                    var eventFormat by remember { mutableStateOf("ROUND_ROBIN") }
+                    Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        listOf("REGIONAL","CONTINENTAL","GLOBAL","INVITATIONAL").forEach { value ->
+                            FilterChip(selected=eventScope==value,onClick={eventScope=value},label={Text(value,fontSize=9.sp)})
+                        }
+                    }
+                    Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        listOf("ROUND_ROBIN","SINGLE_ELIMINATION","DOUBLE_ELIMINATION").forEach { value ->
+                            FilterChip(selected=eventFormat==value,onClick={eventFormat=value},label={Text(value.replace('_',' '),fontSize=9.sp)})
+                        }
+                    }
+                    Button(enabled=!busy && eventName.isNotBlank(),onClick={
+                        busy=true
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO) {
+                                val zone=java.time.ZoneId.of("Asia/Jakarta")
+                                val start=java.time.LocalDate.parse(eventStart).atStartOfDay(zone).toInstant().toEpochMilli()
+                                val end=java.time.LocalDate.parse(eventEnd).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()-1
+                                store.createNationalEvent(eventName,eventScope,eventFormat,3,start,end)
+                            } }.onSuccess { onMessage("National event dibuat.");eventName="";refreshAll() }
+                                .onFailure { onError(it.message ?: "National event gagal dibuat.") }
+                            busy=false
+                        }
+                    }){Text("CREATE EVENT")}
+                    if(nationalEvents.isEmpty()) Text("Belum ada kompetisi nasional.",color=Stage5Muted,fontSize=11.sp)
+                    nationalEvents.forEach { event ->
+                        Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(event.name,color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                                    Text("${event.scope} • ${event.format} • BO${event.bestOf}",color=Stage5Muted,fontSize=10.sp)
+                                }
+                                TextButton(onClick={
+                                    selectedEvent=event
+                                    scope.launch {
+                                        runCatching { withContext(Dispatchers.IO) {
+                                            Triple(store.nationalEventMatches(event.id),store.nationalEventBracket(event.id),store.nationalEventStandings(event.id))
+                                        } }.onSuccess { eventMatches=it.first;eventBracket=it.second;eventStandings=it.third }
+                                            .onFailure { onError(it.message ?: "Gagal memuat event.") }
+                                    }
+                                }){Text(if(selectedEvent?.id==event.id)"SELECTED" else "OPEN")}
+                            }
+                            if(selectedEvent?.id==event.id) {
+                                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                                    OutlinedButton(enabled=!busy,onClick={
+                                        busy=true
+                                        scope.launch {
+                                            runCatching { withContext(Dispatchers.IO){store.registerNationalTeam(event.id,countryId)} }
+                                                .onSuccess { onMessage("Tim nasional ditambahkan ke event.");refreshAll() }
+                                                .onFailure { onError(it.message ?: "Tim nasional gagal didaftarkan.") }
+                                            busy=false
+                                        }
+                                    }){Text("ADD ${countryId}")}
+                                    Button(enabled=!busy,onClick={
+                                        busy=true
+                                        scope.launch {
+                                            runCatching { withContext(Dispatchers.IO){store.generateNationalEventSchedule(event.id)} }
+                                                .onSuccess { onMessage("Jadwal nasional dibuat: $it match/node.");refreshAll() }
+                                                .onFailure { onError(it.message ?: "Jadwal nasional gagal dibuat.") }
+                                            busy=false
+                                        }
+                                    }){Text("GENERATE")}
+                                }
+                                eventStandings.forEach { standing ->
+                                    Text("${standing.rank}. ${standing.countryName} • ${standing.played} GP • ${standing.wins}W-${standing.losses}L • ${standing.points} pts",color=Stage5Muted,fontSize=10.sp)
+                                }
+                                eventMatches.forEach { match ->
+                                    var hs by remember(match.id){mutableStateOf("")}
+                                    var ascore by remember(match.id){mutableStateOf("")}
+                                    Text("${match.home} vs ${match.away} • ${match.status}",color=Stage5White,fontSize=11.sp)
+                                    if(match.status=="SCHEDULED") Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                                        OutlinedTextField(hs,{hs=it.filter(Char::isDigit).take(1)},label={Text("Home")},modifier=Modifier.weight(1f),singleLine=true)
+                                        OutlinedTextField(ascore,{ascore=it.filter(Char::isDigit).take(1)},label={Text("Away")},modifier=Modifier.weight(1f),singleLine=true)
+                                        Button(enabled=hs.isNotBlank()&&ascore.isNotBlank()&&!busy,onClick={
+                                            scope.launch {
+                                                runCatching { withContext(Dispatchers.IO){store.recordNationalEventResult(match.id,hs.toInt(),ascore.toInt())} }
+                                                    .onSuccess { onMessage("Hasil event nasional disimpan.");refreshAll() }.onFailure { onError(it.message ?: "Skor tidak valid.") }
+                                            }
+                                        }){Text("SAVE")}
+                                    } else Text("Result: ${match.homeGames}-${match.awayGames}",color=Stage5Muted,fontSize=10.sp)
+                                }
+                                eventBracket.forEach { node ->
+                                    Text("${node.round}: ${node.homeTeam ?: "TBD"} vs ${node.awayTeam ?: "TBD"} • ${node.status}",color=Stage5White,fontSize=11.sp)
+                                    if(node.status=="READY") {
+                                        var hs by remember(node.id){mutableStateOf("")}
+                                        var ascore by remember(node.id){mutableStateOf("")}
+                                        Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                                            OutlinedTextField(hs,{hs=it.filter(Char::isDigit).take(1)},label={Text("Home")},modifier=Modifier.weight(1f),singleLine=true)
+                                            OutlinedTextField(ascore,{ascore=it.filter(Char::isDigit).take(1)},label={Text("Away")},modifier=Modifier.weight(1f),singleLine=true)
+                                            Button(enabled=hs.isNotBlank()&&ascore.isNotBlank(),onClick={
+                                                scope.launch {
+                                                    runCatching { withContext(Dispatchers.IO){store.recordNationalBracketResult(node.id,hs.toInt(),ascore.toInt())} }
+                                                        .onSuccess { onMessage("Hasil bracket nasional disimpan.");refreshAll() }.onFailure { onError(it.message ?: "Skor bracket tidak valid.") }
+                                                }
+                                            }){Text("SAVE")}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        HorizontalDivider(color=Stage5Raised)
                     }
                 }
             }

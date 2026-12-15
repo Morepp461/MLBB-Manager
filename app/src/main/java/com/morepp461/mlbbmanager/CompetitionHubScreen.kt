@@ -46,6 +46,8 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
     var nationalJobOffers by remember { mutableStateOf(emptyList<Stage5NationalJobOffer>()) }
     var eventName by remember { mutableStateOf("") }
     var communityName by remember { mutableStateOf("") }
+    var communityStart by remember { mutableStateOf("2027-01-01") }
+    var communityEnd by remember { mutableStateOf("2027-01-07") }
     var communityTier by remember { mutableStateOf("COMMUNITY") }
     var communityLegs by remember { mutableStateOf(1) }
     var eventStart by remember { mutableStateOf("2027-01-01") }
@@ -160,8 +162,8 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                     }
                 }
                 Panel5 {
-                    Text("OFFICIAL SLOT REGISTRATION",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                    if(eligibleTeams.isEmpty()) Text("Tidak ada slot resmi yang dapat diisi oleh tim pada karier ini.",color=Stage5Muted,fontSize=11.sp)
+                    Text(if(season.tier in setOf("COMMUNITY","SEMI_PRO")) "LOCAL TEAM REGISTRATION" else "OFFICIAL SLOT REGISTRATION",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    if(eligibleTeams.isEmpty()) Text(if(season.tier in setOf("COMMUNITY","SEMI_PRO")) "Tidak ada tim lokal yang memenuhi eligibility dan roster minimum." else "Tidak ada slot resmi yang dapat diisi oleh tim pada karier ini.",color=Stage5Muted,fontSize=11.sp)
                     eligibleTeams.forEach { team ->
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                             Column(Modifier.weight(1f)) {
@@ -222,6 +224,14 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                     Text("COMMUNITY / SEMI-PRO COMPETITIONS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
                     Text("Kompetisi pengembangan lokal. Hasilnya tidak membuka jalur kualifikasi regional dan tidak menggantikan slot profesional.",color=Stage5Muted,fontSize=11.sp)
                     OutlinedTextField(communityName,{communityName=it},label={Text("Competition name")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(communityStart,{communityStart=it},label={Text("Start (YYYY-MM-DD)")},singleLine=true,modifier=Modifier.weight(1f))
+                        OutlinedTextField(communityEnd,{communityEnd=it},label={Text("End (YYYY-MM-DD)")},singleLine=true,modifier=Modifier.weight(1f))
+                    }
+                    Text("Country: $countryId",color=Stage5Muted,fontSize=10.sp)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        countries.forEach { (id,name) -> FilterChip(selected=countryId==id,onClick={countryId=id},label={Text(name,fontSize=9.sp)}) }
+                    }
                     Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                         FilterChip(selected=communityTier=="COMMUNITY",onClick={communityTier="COMMUNITY"},label={Text("COMMUNITY")})
                         FilterChip(selected=communityTier=="SEMI_PRO",onClick={communityTier="SEMI_PRO"},label={Text("SEMI-PRO")})
@@ -233,8 +243,8 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                         scope.launch {
                             runCatching { withContext(Dispatchers.IO) {
                                 val zone=java.time.ZoneId.of("Asia/Jakarta")
-                                val start=java.time.LocalDate.parse(eventStart).atStartOfDay(zone).toInstant().toEpochMilli()
-                                val end=java.time.LocalDate.parse(eventEnd).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()-1
+                                val start=java.time.LocalDate.parse(communityStart).atStartOfDay(zone).toInstant().toEpochMilli()
+                                val end=java.time.LocalDate.parse(communityEnd).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()-1
                                 store.createCommunityCompetition(communityName,countryId,start,end,communityLegs,3,communityTier)
                             } }.onSuccess { seasonId ->
                                 onMessage("Kompetisi pengembangan dibuat.")

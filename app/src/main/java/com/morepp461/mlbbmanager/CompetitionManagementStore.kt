@@ -19,6 +19,7 @@ data class Stage5CalendarEvent(val id:String,val title:String,val eventType:Stri
 data class Stage5NationalPlayer(val id:String,val name:String,val role:String,val country:String,val club:String?,val age:Int?)
 data class Stage5Callup(val id:String,val playerId:String,val playerName:String,val role:String,val status:String)
 data class Stage5NationalJobOffer(val id:String,val countryName:String,val salaryUsd:Long,val seasons:Int,val expiresAt:Long,val status:String)
+data class Stage5NationalStaff(val id:String,val name:String,val specialization:String,val role:String?=null)
 data class Stage5NationalStanding(val nationalTeamId:String,val countryName:String,val played:Int,val wins:Int,val losses:Int,val points:Int,val gameDiff:Int,val rank:Int,val groupKey:String?=null)
 data class Stage5NationalEvent(val id:String,val name:String,val scope:String,val format:String,val bestOf:Int,val startsAt:Long,val endsAt:Long)
 data class Stage5NationalEventMatch(val id:String,val home:String,val away:String,val homeGames:Int,val awayGames:Int,val scheduledAt:Long,val status:String)
@@ -512,11 +513,33 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         return rows
     }
 
+    fun availableNationalStaff(countryId:String):List<Stage5NationalStaff> {
+        val rows=mutableListOf<Stage5NationalStaff>()
+        readableDatabase.rawQuery("""SELECT s.id,s.display_name,s.specialization FROM staff s
+            WHERE NOT EXISTS(SELECT 1 FROM national_team_staff ns WHERE ns.staff_id=s.id AND ns.ends_at IS NULL)
+            ORDER BY CASE WHEN s.country_id=? THEN 0 ELSE 1 END,s.display_name LIMIT 40""",arrayOf(countryId)).use { c ->
+            while(c.moveToNext())rows+=Stage5NationalStaff(c.getString(0),c.getString(1),c.getString(2))
+        }
+        return rows
+    }
+
+    fun nationalTeamStaff(countryId:String):List<Stage5NationalStaff> {
+        val rows=mutableListOf<Stage5NationalStaff>()
+        readableDatabase.rawQuery("""SELECT s.id,s.display_name,s.specialization,ns.role_key FROM national_team_staff ns
+            JOIN national_teams n ON n.id=ns.national_team_id JOIN staff s ON s.id=ns.staff_id
+            WHERE n.country_id=? AND ns.ends_at IS NULL ORDER BY ns.role_key,s.display_name""",arrayOf(countryId)).use { c ->
+            while(c.moveToNext())rows+=Stage5NationalStaff(c.getString(0),c.getString(1),c.getString(2),c.getString(3))
+        }
+        return rows
+    }
+
     fun assignNationalStaff(countryId:String,staffId:String,role:String) {
         require(role in setOf("HEAD_COACH","ASSISTANT_COACH","ANALYST","TEAM_MANAGER","PERFORMANCE_COACH")){"Role staf tim nasional tidak valid."}
         val db=writableDatabase
         val nationalId=ensureNationalTeam(countryId)
         require(q(db,"SELECT 1 FROM staff WHERE id=?",arrayOf(staffId))!=null){"Staf tidak ditemukan."}
+        val existingNational=q(db,"SELECT national_team_id FROM national_team_staff WHERE staff_id=? AND ends_at IS NULL",arrayOf(staffId))
+        require(existingNational==null || existingNational==ensureNationalTeam(countryId)){"Staf sedang ditugaskan pada tim nasional lain."}
         val now=System.currentTimeMillis()
         db.beginTransaction()
         try {

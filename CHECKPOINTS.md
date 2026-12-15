@@ -4,9 +4,9 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 
 ## Status keseluruhan
 
-- Tahap selesai: **4/8**
-- Tahap aktif: **Tahap 5 — Kompetisi, kalender dan tim nasional (SIAP DIMULAI)**
-- Status proyek: **TAHAP 1–4 SELESAI**
+- Tahap selesai: **3/8**
+- Tahap aktif: **Tahap 4 — Pemain, roster, staf, kontrak dan pengembangan (SEDANG DISELESAIKAN)**
+- Status proyek: **TAHAP 1–3 SELESAI; TAHAP 4 BELUM SELESAI**
 - Aturan batch: satu tahap tepat satu batch; tidak ada sub-batch atau pemecahan tahap.
 
 ## Register checkpoint
@@ -16,8 +16,8 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 | 1 | Fondasi aplikasi dan toolchain | **SELESAI** | Checkpoint 2026-12-15 |
 | 2 | Database game dan data dunia | **SELESAI** | Checkpoint 2026-12-15 |
 | 3 | Karier GM dan manajemen organisasi | **SELESAI** | Checkpoint 2026-12-15, PR #4 merged |
-| 4 | Pemain, roster, staf, kontrak dan pengembangan | **SELESAI** | PR #8 dan PR #10 merged; PR CI #49514717597 PASS; main CI #49515330162 PASS; schema v7; enam region MPL terisi |
-| 5 | Kompetisi, kalender dan tim nasional | **SIAP DIMULAI** | Tahap 4 final, PR #10 merged dan CI main #49515330162 PASS |
+| 4 | Pemain, roster, staf, kontrak dan pengembangan | **IN PROGRESS** | PR #8/#10 merged, tetapi cakupan development league dan kelengkapan data staf global masih perlu dituntaskan; schema v8 sedang dikerjakan |
+| 5 | Kompetisi, kalender dan tim nasional | **TERBLOKIR** | Menunggu Tahap 4 selesai dan lolos QA final |
 | 6 | Match engine, taktik dan pengalaman pertandingan | MENUNGGU | Belum dimulai |
 | 7 | Simulasi dunia, keuangan, sejarah, save dan Database Editor | MENUNGGU | Belum dimulai |
 | 8 | Integrasi akhir, hardening, QA dan rilis | MENUNGGU | Belum dimulai |
@@ -177,14 +177,14 @@ Setiap checkpoint berikutnya harus menambahkan satu entri final dengan bukti com
 
 ### Tahap 4 — Pemain, roster, staf, kontrak dan pengembangan
 
-- **Status:** SELESAI — siap dilanjutkan ke Tahap 5.
+- **Status:** IN PROGRESS — checkpoint selesai sebelumnya ditarik kembali karena audit menemukan kekurangan konten database.
 - **Tanggal selesai:** 15 Desember 2026.
 - **Implementasi sistem awal:** [PR #6](https://github.com/Morepp461/MLBB-Manager/pull/6), merge commit `f9cea550a85d429acc92f200ea9dea88e7e81c6c`.
 - **Koreksi dan penyelesaian lifecycle:** [PR #8](https://github.com/Morepp461/MLBB-Manager/pull/8), merge commit `91de24bc514afaa2203725583292e40be29d76fe`.
 - **Penyelesaian cakupan roster global:** [PR #10](https://github.com/Morepp461/MLBB-Manager/pull/10), merge commit `0fa6d18d5be911eb2442187412fe06c245057e62`.
 - **CI PR #10:** [Run #49514717597](https://github.com/Morepp461/MLBB-Manager/actions/runs/49514717597) — SUCCESS.
 - **CI main setelah merge:** [Run #49515330162](https://github.com/Morepp461/MLBB-Manager/actions/runs/49515330162) — SUCCESS.
-- **Database:** schema v7, migrasi aditif/idempotent dari v6, migration history, dan seed roster global yang otomatis masuk pada instalasi baru maupun upgrade.
+- **Database baseline sebelum koreksi:** schema v7. Branch koreksi menambahkan schema v8 dengan migrasi aditif/idempotent untuk database MDL.
 - **Debug APK artifact:** `mlbb-manager-debug-apk`, diunggah pada CI PR dan main.
 
 #### Hasil implementasi sistem
@@ -202,7 +202,7 @@ Setiap checkpoint berikutnya harus menambahkan satu entri final dengan bukti com
 
 #### Cakupan roster database 2026
 
-Seed database sekarang mencakup keenam region MPL aktif yang diteliti untuk 2026:
+Seed database baseline mencakup keenam region MPL aktif yang diteliti untuk 2026:
 
 | Liga | Season | Tim | Pemain/registrasi |
 |---|---:|---:|---:|
@@ -214,7 +214,7 @@ Seed database sekarang mencakup keenam region MPL aktif yang diteliti untuk 2026
 | MPL MENA | S10 | 8 | 52 |
 | **Total** | | **53** | **359** |
 
-Lima region di luar Indonesia dibundel sebagai paket tambahan `community.mpl-global-2026`. Total database seed: 67 organisasi/tim, 359 pemain dan registrasi roster, 21 staf, 12 kompetisi, serta 20 competition seasons. Data roster berisi nama pemain dan role yang didukung sumber; pemain pengganti/DNP yang tercantum pada snapshot dimasukkan sebagai registrasi. Identitas staf dan atribut pemain yang tidak terverifikasi tidak dibuat-buat. Tidak ada logo, foto pemain, atau artwork pihak ketiga.
+Lima region di luar Indonesia dibundel sebagai paket tambahan `community.mpl-global-2026`. Total database seed sebelum MDL: 67 organisasi/tim, 359 pemain dan registrasi roster, 21 staf, 12 kompetisi, serta 20 competition seasons. Data roster berisi nama pemain dan role yang didukung sumber; pemain pengganti/DNP yang tercantum pada snapshot dimasukkan sebagai registrasi. Identitas staf dan atribut pemain yang tidak terverifikasi tidak dibuat-buat. Tidak ada logo, foto pemain, atau artwork pihak ketiga.
 
 Paket data mencatat sumber dan atribusi CC BY-SA 3.0 di manifest. Import mode `REFERENCE_SNAPSHOT` menerima lineup profesional faktual berisi lima pemain; aturan career roster 6–10 tetap berlaku dan tidak dilonggarkan.
 
@@ -237,4 +237,21 @@ QA runtime pada perangkat Android fisik belum diklaim selesai; tetap menjadi rel
 - Match simulation, draft execution oleh head coach, dan penggunaan lineup oleh match engine terintegrasi pada Tahap 6.
 - QA perangkat Android fisik, hardening akhir, dan release APK menjadi ruang lingkup Tahap 8.
 
-**Keputusan checkpoint:** sistem manajemen pemain/roster/staf serta seed roster enam region MPL telah selesai, diuji, di-merge ke `main`, dan diverifikasi melalui CI post-merge. Tahap 5 siap dimulai.
+**Keputusan checkpoint sebelumnya DITARIK KEMBALI:** audit menemukan bahwa MDL/development league belum ada dan data staf untuk lima region MPL belum lengkap. Karena itu Tahap 4 tetap terbuka dan Tahap 5 tidak boleh dimulai.
+
+
+---
+
+## Koreksi status Tahap 4 setelah audit kelengkapan database
+
+- **Status:** IN PROGRESS. Jangan menandai Tahap 4 selesai hanya berdasarkan kelulusan implementasi roster/career dan CI PR #10.
+- **Branch koreksi:** `feat/stage4-mdl-and-global-roster-completion`.
+- **Implementasi tambahan:** schema v8, paket roster development league, migrasi otomatis v7 → v8, serta tes seed/migrasi.
+- **Cakupan MDL yang telah ditambahkan pada branch koreksi:**
+  - MDL Indonesia Season 13: 16 tim dan 116 roster records.
+  - MDL Philippines Season 8: 12 tim dan 76 roster records.
+  - Total tambahan: 28 tim, 192 pemain/registrasi, 21 staf dan 21 penugasan staf.
+- **Status validasi:** menunggu CI pada branch koreksi. Belum ada klaim PASS untuk schema v8.
+- **Kekurangan yang masih harus ditutup sebelum final:** verifikasi dan kelengkapan staf pada seluruh enam region MPL, audit duplikasi/afiliasi pemain lintas first-team dan academy, serta pemeriksaan cakupan development league tambahan yang relevan.
+- **Tahap 5:** tetap TERBLOKIR sampai seluruh kriteria Tahap 4 dan CI final terpenuhi.
+

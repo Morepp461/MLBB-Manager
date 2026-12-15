@@ -25,13 +25,19 @@ data class CareerStartOptions(
     val firstTeamRosterTarget: Int = 6,
     val academyRosterTarget: Int = 6,
     val firstTeamStaffPlan: String = "Pending Stage 4",
-    val academyStaffPlan: String = "Pending Stage 4"
+    val academyStaffPlan: String = "Pending Stage 4",
+    val firstTeamPlayerIds: List<String> = emptyList(),
+    val academyPlayerIds: List<String> = emptyList(),
+    val firstTeamStaffIds: List<String> = emptyList(),
+    val academyStaffIds: List<String> = emptyList()
 )
 
 data class CareerOrganizationOption(val id: String, val name: String, val countryName: String, val ownerName: String?)
 data class CareerCompetitionOption(val id: String, val name: String)
 data class CareerSlotOption(val id: String, val label: String, val currentOrganization: String?)
-data class CareerJobOffer(val id: String, val organizationName: String, val salaryUsd: Long, val expiresAt: Long)\ndata class CareerPlayerOption(val id: String, val name: String, val roleName: String)\ndata class CareerStaffOption(val id: String, val name: String, val specialization: String)
+data class CareerJobOffer(val id: String, val organizationName: String, val salaryUsd: Long, val expiresAt: Long)
+data class CareerPlayerOption(val id: String, val name: String, val roleName: String)
+data class CareerStaffOption(val id: String, val name: String, val specialization: String)
 data class CareerHome(
     val careerId: Long,
     val managerName: String,
@@ -155,7 +161,8 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             var createdTeams: Pair<String,String>? = null
             var createdOwnerId: String? = null
             var selectedSlotData: Triple<String,String?,String>? = null
-            var selectedSlotId: String? = null\n            var selectedSeasonId: String? = null
+            var selectedSlotId: String? = null
+            var selectedSeasonId: String? = null
             when(options.mode) {
                 "TAKE_JOB" -> {
                     val selected=requireNotNull(options.organizationId) { "Select an active organization." }

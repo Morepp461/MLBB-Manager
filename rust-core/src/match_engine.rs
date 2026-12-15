@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Philosophy { EarlyAggression, LateScaling, PickOff, Teamfight, SplitPush, ObjectiveControl }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Role { Exp, Jungle, Mid, Gold, Roam }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SpeedMode { X1, X2, X5, X10, Instant }

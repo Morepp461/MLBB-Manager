@@ -305,9 +305,9 @@ fun CompetitionManagementStore.nationalEventBracket(eventId:String):List<Stage5B
 
 fun CompetitionManagementStore.recordNationalBracketResult(nodeId:String,homeGames:Int,awayGames:Int){
     val db=writableDatabase
-    val row=db.rawQuery("SELECT event_id,home_team_id,away_team_id,best_of,status FROM national_event_bracket_nodes WHERE id=?",arrayOf(nodeId)).use{c->
+    val row=db.rawQuery("SELECT event_id,home_team_id,away_team_id,best_of,status,round_label FROM national_event_bracket_nodes WHERE id=?",arrayOf(nodeId)).use{c->
         require(c.moveToFirst()&&c.getString(4)=="READY"&&!c.isNull(1)&&!c.isNull(2)){"Pertandingan bracket belum siap."}
-        arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getInt(3).toString())
+        arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getInt(3).toString(),c.getString(5))
     }
     val needed=row[3].toInt()/2+1
     require(homeGames>=0&&awayGames>=0&&((homeGames==needed&&awayGames<needed)||(awayGames==needed&&homeGames<needed))){"Skor harus menghasilkan pemenang sesuai BO${row[3]}."}
@@ -316,6 +316,21 @@ fun CompetitionManagementStore.recordNationalBracketResult(nodeId:String,homeGam
     try{
         db.execSQL("UPDATE national_event_bracket_nodes SET winner_team_id=?,loser_team_id=?,status='COMPLETED' WHERE id=?",arrayOf(winner,loser,nodeId))
         db.execSQL("UPDATE calendar_events SET status='COMPLETED' WHERE id=?",arrayOf("cal:$nodeId"))
+        val format=q(db,"SELECT format_key FROM national_events WHERE id=?",arrayOf(row[0]))
+        if(format=="DOUBLE_ELIMINATION" && row[4]=="Grand Final" && winner==row[2]) {
+            val resetId="${row[0]}:grand-final-reset"
+            val nextRound=(q(db,"SELECT COALESCE(MAX(round_order),0)+1 FROM national_event_bracket_nodes WHERE event_id=?",arrayOf(row[0]))?.toIntOrNull() ?: 1)
+            db.insertOrThrow("national_event_bracket_nodes",null,ContentValues().apply {
+                put("id",resetId);put("event_id",row[0]);put("round_order",nextRound);put("match_order",0)
+                put("round_label","Grand Final Reset");put("home_team_id",row[1]);put("away_team_id",row[2])
+                put("best_of",maxOf(row[3].toInt(),5));put("status","READY")
+            })
+            db.insertOrThrow("calendar_events",null,ContentValues().apply {
+                put("id","cal:$resetId");put("event_type","NATIONAL_EVENT");put("title","${row[0]} • Grand Final Reset")
+                put("starts_at",System.currentTimeMillis());put("timezone_id","Asia/Jakarta");put("status","SCHEDULED")
+                put("details","Double-elimination bracket reset");put("created_at",System.currentTimeMillis())
+            })
+        }
         val children=mutableListOf<String>()
         db.rawQuery("SELECT id FROM national_event_bracket_nodes WHERE event_id=? AND (home_source_node=? OR away_source_node=?)",arrayOf(row[0],nodeId,nodeId)).use{c->while(c.moveToNext())children+=c.getString(0)}
         children.forEach{child->

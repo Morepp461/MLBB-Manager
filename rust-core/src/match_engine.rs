@@ -586,9 +586,11 @@ pub fn simulate_game(
         if tick >= 30 && tick % 3 == 0 {
             if home_stats.gold + home_lord as u32 * 3000 > away_stats.gold + away_lord as u32 * 3000
             {
-                away_base = (away_base - 12).max(0);
+                let siege_damage = 12 + i32::from(home_lord) * 5;
+                away_base = (away_base - siege_damage).max(0);
             } else {
-                home_base = (home_base - 12).max(0);
+                let siege_damage = 12 + i32::from(away_lord) * 5;
+                home_base = (home_base - siege_damage).max(0);
             }
             if home_base == 0 || away_base == 0 {
                 break;

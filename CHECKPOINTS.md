@@ -203,6 +203,8 @@ PR #6 telah menambahkan sebagian besar layar dan operasi domain Tahap 4, tetapi 
 - Penyelesaian scrim memvalidasi career, organisasi dan status scrim; pembatalan scrim juga tersedia di store.
 - Transfer/loan memverifikasi bahwa team sumber benar-benar milik organisasi pemegang kontrak.
 - Staff dapat dipindahkan antar tim dalam organisasi dan kontraknya dapat diakhiri; UI menyediakan kontrol assignment/release.
+- Negosiasi kontrak pemain memiliki inbox offer pending dengan aksi accept/reject; offer dibatasi pada career pemilik.
+- Training plan aktif ditutup saat pemain dilepas, dipromosikan, ditransfer atau dipinjamkan; loan tidak boleh melampaui sisa kontrak parent club.
 - Acceptance tests diperluas untuk loan history, kepemilikan recovery/scrim, dan siklus assignment/terminasi staf.
 
 #### Verifikasi yang masih wajib

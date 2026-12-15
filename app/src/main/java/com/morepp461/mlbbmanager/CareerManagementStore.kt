@@ -131,8 +131,11 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             require(options.initialSalaryUsd>0 && options.initialContractSeasons in 1..6) { "An employed career requires a salary and a 1–6 season GM contract." }
             require(options.initialSigningBonusUsd>=0 && options.initialPerformanceBonusUsd>=0 && options.initialDismissalCompensationUsd>=0) { "Contract bonuses and compensation cannot be negative." }
         }
-        require(options.birthDate == null || runCatching { java.time.LocalDate.parse(options.birthDate) }.isSuccess) { "Birth date must use YYYY-MM-DD." }
-        require(options.countryId == null || exists(readableDatabase,"SELECT 1 FROM countries WHERE id=?",arrayOf(options.countryId))) { "Unknown GM country." }
+        val gmBirthDate=requireNotNull(options.birthDate) { "GM birth date is required." }
+        val parsedBirthDate=runCatching { java.time.LocalDate.parse(gmBirthDate) }.getOrElse { throw IllegalArgumentException("Birth date must use YYYY-MM-DD.") }
+        require(!parsedBirthDate.isAfter(java.time.LocalDate.now())) { "GM birth date cannot be in the future." }
+        val gmCountry=requireNotNull(options.countryId) { "GM nationality is required." }
+        require(exists(readableDatabase,"SELECT 1 FROM countries WHERE id=?",arrayOf(gmCountry))) { "Unknown GM country." }
         val db=writableDatabase
         db.beginTransaction()
         try {

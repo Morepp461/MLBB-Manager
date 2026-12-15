@@ -35,7 +35,7 @@ class Stage4ManagementTest {
         val now=System.currentTimeMillis()
         val org="foreign-org-$id";val team="foreign-team-$id";val player="foreign-player-$id";val contract="foreign-contract-$id"
         db.insertOrThrow("organizations",null,ContentValues().apply{put("id",org);put("name","Foreign $id");put("is_fictional",1)})
-        db.insertOrThrow("teams",null,ContentValues().apply{put("id",team);put("organization_id",org);put("name","Foreign Team $id");put("team_type","FIRST");put("is_active",1);put("is_fictional",1)})
+        db.insertOrThrow("teams",null,ContentValues().apply{put("id",team);put("organization_id",org);put("name","Foreign Team $id");put("team_type","FIRST");put("is_active",1)})
         db.insertOrThrow("players",null,ContentValues().apply{put("id",player);put("display_name","Foreign Player $id");put("is_active",1);put("is_fictional",1)})
         db.insertOrThrow("player_development_profiles",null,ContentValues().apply{put("player_id",player);put("potential",80);put("updated_at",now)})
         db.insertOrThrow("player_attributes",null,ContentValues().apply{put("player_id",player);put("attribute_key","micro");put("value",70)})

@@ -14,11 +14,11 @@
     "game_roles": 5,
     "organizations": 76,
     "teams": 76,
-    "players": 364,
+    "players": 363,
     "staff": 21,
     "competitions": 12,
     "competition_seasons": 20,
-    "roster_registrations": 364,
+    "roster_registrations": 363,
     "historical_awards": 18
   },
   "bundled_packs": [
@@ -56,9 +56,9 @@
       "record_counts": {
         "organizations": 44,
         "teams": 44,
-        "players": 300,
+        "players": 299,
         "staff": 0,
-        "roster_registrations": 300
+        "roster_registrations": 299
       },
       "snapshot_date": "2026-12-15",
       "leagues": [

@@ -223,7 +223,7 @@ private fun CreateCareerScreen(
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick={creationStep=1}){Text("BACK")}
                         Button(onClick={
-                            onCreate(CareerStartOptions(managerName=manager,birthDate=birthDate.takeIf{it.matches(Regex("\\\\d{4}-\\\\d{2}-\\\\d{2}"))},
+                            onCreate(CareerStartOptions(managerName=manager,birthDate=birthDate.takeIf{it.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))},
                                 countryId=country.takeIf{it.isNotBlank()},background=background,difficulty=difficulty,mode=mode,
                                 organizationName=orgName,competitionId=competition,slotId=slot,ownerName=owner,
                                 boardTargetType=target,boardTargetValue=target.replace('_',' ').lowercase().replaceFirstChar{it.uppercase()},

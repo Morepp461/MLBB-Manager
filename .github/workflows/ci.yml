@@ -1,19 +1,15 @@
 name: Android and Rust CI
-
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
-
 concurrency:
   group: mlbb-manager-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
-
 permissions:
   contents: read
-
 jobs:
   rust:
     name: Rust core tests
@@ -30,7 +26,6 @@ jobs:
         run: cargo test --manifest-path rust-core/Cargo.toml
       - name: Run Rust lints
         run: cargo clippy --manifest-path rust-core/Cargo.toml --all-targets -- -D warnings
-
   android:
     name: Android build and package verification
     runs-on: ubuntu-latest
@@ -57,19 +52,21 @@ jobs:
       - name: Build Android and JVM tests
         run: |
           set -o pipefail
-          gradle assembleDebug testDebugUnitTest --stacktrace --console=plain 2>&1 | tee gradle-stage6.log
+          gradle assembleDebug testDebugUnitTest --stacktrace --console=plain 2>&1 | tee gradle-stage7.log
       - name: Upload Android diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: stage6-android-diagnostics
+          name: stage7-android-diagnostics
           path: |
-            gradle-stage6.log
+            gradle-stage7.log
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
           if-no-files-found: warn
       - name: Compile Android instrumentation tests
         run: gradle compileDebugAndroidTestSources
+      - name: Build and test desktop Database Editor
+        run: gradle :editor-desktop:test :editor-desktop:build --stacktrace --console=plain
       - name: Verify packaged native libraries and JNI entry point
         shell: bash
         run: |

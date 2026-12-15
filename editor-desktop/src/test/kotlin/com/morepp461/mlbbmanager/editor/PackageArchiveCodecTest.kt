@@ -1,0 +1,39 @@
+package com.morepp461.mlbbmanager.editor
+
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import org.junit.Assert.*
+import org.junit.Test
+
+class PackageArchiveCodecTest {
+    private val valid = """{"manifest":{"package_id":"community.qa","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"CC0-1.0","source_name":"QA fixture","author":"QA"},"organizations":[],"teams":[],"players":[]}"""
+
+    @Test fun validatesManifestAndCollections() { assertTrue(PackageArchiveCodec.validate(valid).isEmpty()) }
+
+    @Test fun rejectsDuplicateIdsAndProtectedRules() {
+        val input = """{"manifest":{"package_id":"community.qa","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"CC0","source_name":"QA"},"players":[{"id":"p1"},{"id":"p1"}],"competition_rules":[]}"""
+        val issues = PackageArchiveCodec.validate(input)
+        assertTrue(issues.any { it.contains("duplicates identity") })
+        assertTrue(issues.any { it.contains("Protected competition") })
+    }
+
+    @Test fun zipRoundTripPreservesJsonAndAssets() {
+        val file = File.createTempFile("mlbb-package", ".zip")
+        val assets = mapOf("assets/logo.png" to byteArrayOf(1,2,3,4))
+        PackageArchiveCodec.write(file, valid, assets)
+        val loaded = PackageArchiveCodec.read(file)
+        assertEquals(valid, loaded.json)
+        assertArrayEquals(assets.getValue("assets/logo.png"), loaded.assets.getValue("assets/logo.png"))
+        file.delete()
+    }
+
+    @Test fun rejectsPathTraversal() {
+        val file = File.createTempFile("mlbb-malformed", ".zip")
+        ZipOutputStream(file.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("../package.json")); zip.write(valid.toByteArray()); zip.closeEntry()
+        }
+        assertThrows(IllegalArgumentException::class.java) { PackageArchiveCodec.read(file) }
+        file.delete()
+    }
+}

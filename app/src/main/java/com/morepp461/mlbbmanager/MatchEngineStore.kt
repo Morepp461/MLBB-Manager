@@ -7,6 +7,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
+data class MatchPlayerOption(val id:String,val name:String)
+data class MatchHeroOption(val id:String,val name:String,val role:String)
 data class MatchNationalOption(
     val id:String,val eventId:String,val eventName:String,val homeTeamId:String,val homeTeamName:String,
     val awayTeamId:String,val awayTeamName:String,val bestOf:Int,val status:String
@@ -247,6 +249,37 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             JOIN teams t ON t.organization_id=cc.current_organization_id AND t.team_type='FIRST' AND t.is_active=1
             WHERE cc.career_id=? AND cc.employment_status='EMPLOYED' LIMIT 1""",arrayOf(careerId.toString()))
             .use { c->if(c.moveToFirst()) c.getString(0) else null }
+
+    fun userTeamPlayers(teamId:String):List<MatchPlayerOption> {
+        val rows=mutableListOf<MatchPlayerOption>()
+        readableDatabase.rawQuery("""SELECT p.id,p.display_name FROM team_roster_memberships m
+            JOIN players p ON p.id=m.player_id WHERE m.team_id=? AND m.left_at IS NULL
+            ORDER BY p.display_name""",arrayOf(teamId)).use{c->
+            while(c.moveToNext())rows+=MatchPlayerOption(c.getString(0),c.getString(1))
+        }
+        return rows
+    }
+
+    fun heroOptions():List<MatchHeroOption> {
+        val rows=mutableListOf<MatchHeroOption>()
+        readableDatabase.rawQuery("""SELECT h.id,h.display_name,p.role_key FROM heroes h
+            JOIN hero_role_profiles p ON p.hero_id=h.id WHERE h.is_active=1
+            ORDER BY p.role_key,h.display_name""",null).use{c->
+            while(c.moveToNext())rows+=MatchHeroOption(c.getString(0),c.getString(1),c.getString(2))
+        }
+        return rows
+    }
+
+    fun heroProficiency(playerId:String,heroId:String):Int =
+        readableDatabase.rawQuery("SELECT proficiency FROM player_hero_proficiency WHERE player_id=? AND hero_id=?",
+            arrayOf(playerId,heroId)).use{c->if(c.moveToFirst())c.getInt(0) else 25}
+
+    fun setHeroProficiency(playerId:String,heroId:String,value:Int) {
+        require(value in 1..100) { "Hero proficiency harus 1-100." }
+        writableDatabase.insertWithOnConflict("player_hero_proficiency",null,ContentValues().apply {
+            put("player_id",playerId);put("hero_id",heroId);put("proficiency",value)
+        },SQLiteDatabase.CONFLICT_REPLACE)
+    }
 
     fun teamPhilosophy(teamId:String):String =
         readableDatabase.rawQuery("SELECT philosophy_key FROM team_tactics_profiles WHERE team_id=?",arrayOf(teamId))

@@ -8,6 +8,7 @@ import kotlin.math.max
 
 data class Stage7FinanceSummary(val balanceUsd: Long, val incomeUsd: Long, val expenseUsd: Long, val debtUsd: Long, val status: String)
 data class Stage7TickResult(val tickId: String, val processedOrganizations: Int, val eventsCreated: Int, val seed: Long)
+data class Stage7NewsItem(val headline: String, val body: String, val category: String, val occurredAt: Long)
 data class Stage7ValidationIssue(val path: String, val message: String)
 
 /**
@@ -17,6 +18,21 @@ data class Stage7ValidationIssue(val path: String, val message: String)
 class Stage7SystemsStore(context: Context) : AutoCloseable {
     private val helper = GameDatabase(context.applicationContext)
     private val engineVersion = "world-1"
+
+    fun careerOrganizationId(careerId: Long): String? =
+        helper.readableDatabase.rawQuery("SELECT current_organization_id FROM career_context WHERE career_id=?", arrayOf(careerId.toString())).use {
+            if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null
+        }
+
+    fun latestNews(careerId: Long, limit: Int = 20): List<Stage7NewsItem> {
+        require(limit in 1..100)
+        val items = mutableListOf<Stage7NewsItem>()
+        helper.readableDatabase.rawQuery(
+            "SELECT headline,body,category,occurred_at FROM world_news WHERE career_id=? ORDER BY occurred_at DESC LIMIT ?",
+            arrayOf(careerId.toString(), limit.toString())
+        ).use { c -> while (c.moveToNext()) items += Stage7NewsItem(c.getString(0),c.getString(1),c.getString(2),c.getLong(3)) }
+        return items
+    }
 
     fun financeSummary(organizationId: String): Stage7FinanceSummary {
         val db = helper.readableDatabase

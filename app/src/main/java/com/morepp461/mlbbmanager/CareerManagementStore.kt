@@ -17,6 +17,7 @@ data class CareerStartOptions(
     val organizationName: String? = null,
     val organizationShortName: String? = null,
     val organizationCountryId: String? = null,
+    val organizationLogoUri: String? = null,
     val competitionId: String? = null,
     val slotId: String? = null,
     val ownerName: String? = null,
@@ -178,6 +179,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     require(!options.ownerName.isNullOrBlank()) { "Owner name is required." }
                     require(options.boardTargetType in BOARD_TARGETS && options.boardTargetValue.isNotBlank() && options.boardRationale.isNotBlank()) { "A valid owner/board target is required." }
                     require(options.ownerPersonality in OWNER_PERSONALITIES && options.initialCapitalUsd>0) { "Select a valid owner personality and positive starting capital." }
+                    require(options.organizationLogoUri==null || android.net.Uri.parse(options.organizationLogoUri).scheme in setOf("content","file")) { "Organization logo must be a local image reference." }
                     require(options.firstTeamRosterTarget in 6..10 && options.academyRosterTarget in 6..10) { "First team and academy roster plans must each be 6–10 players." }
                     require(options.firstTeamStaffPlan.isNotBlank() && options.academyStaffPlan.isNotBlank()) { "Separate first-team and academy staff plans are required." }
                     val country=requireNotNull(options.organizationCountryId ?: options.countryId) { "Select the organization's country." }
@@ -223,6 +225,9 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                     })
                     db.insertOrThrow("organization_startup_profiles",null,ContentValues().apply {
                         put("organization_id",organizationId); put("initial_capital_usd",options.initialCapitalUsd); put("created_at",now)
+                    })
+                    db.insertOrThrow("organization_branding",null,ContentValues().apply {
+                        put("organization_id",organizationId); put("logo_uri",options.organizationLogoUri); put("created_at",now)
                     })
                     db.insertOrThrow("ownership_history",null,ContentValues().apply {
                         put("id",id("ownership")); put("organization_id",organizationId); put("owner_id",ownerId)

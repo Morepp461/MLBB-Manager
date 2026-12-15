@@ -1,0 +1,4911 @@
+{
+  "manifest": {
+    "package_id": "community.mpl-global-2026",
+    "version": "1.0.0",
+    "content_schema_version": 1,
+    "min_game_version": "0.1.0",
+    "license_id": "FACTUAL_REFERENCE",
+    "source_name": "MLBB professional league roster snapshot 2026 — MPL PH, MY, KH, SG and MENA",
+    "source_url": "https://liquipedia.net/mobilelegends/Main_Page",
+    "attribution": "Factual team, player and role identifiers compiled from the season roster pages. Primary source index: https://liquipedia.net/mobilelegends/Main_Page . MPL PH cross-check: https://www.dotesports.com/mobile-legends/news/mpl-ph-season-18-rosters-teams-players and https://www.joytify.com/blog/en-ph/moba-mobile-legends-mpl-philippines-season-18/ . MPL ID remains in community.mpl-id-s18-2026. MPL MY: https://liquipedia.net/mobilelegends/MPL/Malaysia/Season_18 . MPL KH: https://liquipedia.net/mobilelegends/MPL/Cambodia/Season_11 . MPL SG: https://liquipedia.net/mobilelegends/MPL/Singapore/Season_12 . MPL MENA: https://liquipedia.net/mobilelegends/MPL/MENA/Season_10 . No logos, photos, portraits, copied editorial text, or game artwork included. The roster snapshot is a factual reference; unknown attributes, dates of birth, salaries, contracts and unverified staff are omitted.",
+    "author": "MLBB Manager data pack maintainers",
+    "record_snapshot_date": "2026-12-15",
+    "roster_validation_mode": "REFERENCE_SNAPSHOT"
+  },
+  "organizations": [
+    {
+      "id": "mpl26-ph-org-ap-bren",
+      "name": "AP Bren",
+      "short_name": "AP Bren",
+      "country_id": "PH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-org-aurora-gaming",
+      "name": "Aurora Gaming",
+      "short_name": "Aurora Gamin",
+      "country_id": "PH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-org-smart-omega",
+      "name": "Smart Omega",
+      "short_name": "Smart Omega",
+      "country_id": "PH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-org-onic-philippines",
+      "name": "ONIC Philippines",
+      "short_name": "ONIC Philipp",
+      "country_id": "PH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-org-team-falcons-ph",
+      "name": "Team Falcons PH",
+      "short_name": "Team Falcons",
+      "country_id": "PH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-org-team-liquid-ph",
+      "name": "Team Liquid PH",
+      "short_name": "Team Liquid ",
+      "country_id": "PH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-org-tnc-pro-team",
+      "name": "TNC Pro Team",
+      "short_name": "TNC Pro Team",
+      "country_id": "PH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-org-twisted-minds-ph",
+      "name": "Twisted Minds PH",
+      "short_name": "Twisted Mind",
+      "country_id": "PH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-org-ac-esports",
+      "name": "AC Esports",
+      "short_name": "AC Esports",
+      "country_id": "MY",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-org-bigetron-my-by-vit",
+      "name": "Bigetron MY by VIT",
+      "short_name": "Bigetron MY ",
+      "country_id": "MY",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-org-invictus-gaming",
+      "name": "Invictus Gaming",
+      "short_name": "Invictus Gam",
+      "country_id": "MY",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-org-rrq-tora",
+      "name": "RRQ Tora",
+      "short_name": "RRQ Tora",
+      "country_id": "MY",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-org-selangor-red-giants",
+      "name": "Selangor Red Giants",
+      "short_name": "Selangor Red",
+      "country_id": "MY",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-org-team-flash",
+      "name": "Team Flash",
+      "short_name": "Team Flash",
+      "country_id": "MY",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-org-team-rey",
+      "name": "Team Rey",
+      "short_name": "Team Rey",
+      "country_id": "MY",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-org-team-vamos",
+      "name": "Team Vamos",
+      "short_name": "Team Vamos",
+      "country_id": "MY",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-org-pro-esports",
+      "name": "PRO Esports",
+      "short_name": "PRO Esports",
+      "country_id": "KH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-org-galaxy-legends",
+      "name": "Galaxy Legends",
+      "short_name": "Galaxy Legen",
+      "country_id": "KH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-org-vigor-apex",
+      "name": "Vigor Apex",
+      "short_name": "Vigor Apex",
+      "country_id": "KH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-org-team-flash-kh",
+      "name": "Team Flash KH",
+      "short_name": "Team Flash K",
+      "country_id": "KH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-org-valhalla",
+      "name": "Valhalla",
+      "short_name": "Valhalla",
+      "country_id": "KH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-org-team-rvz",
+      "name": "Team RVZ",
+      "short_name": "Team RVZ",
+      "country_id": "KH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-org-see-you-soon",
+      "name": "See You Soon",
+      "short_name": "See You Soon",
+      "country_id": "KH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-org-tnr-esports",
+      "name": "TNR Esports",
+      "short_name": "TNR Esports",
+      "country_id": "KH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-org-evil-eye-esports",
+      "name": "Evil Eye Esports",
+      "short_name": "Evil Eye Esp",
+      "country_id": "KH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-org-galaxy-phoenix",
+      "name": "Galaxy Phoenix",
+      "short_name": "Galaxy Phoen",
+      "country_id": "KH",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-org-ignite-gaming",
+      "name": "IGNITE Gaming",
+      "short_name": "IGNITE Gamin",
+      "country_id": "SG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-org-evil",
+      "name": "Evil",
+      "short_name": "Evil",
+      "country_id": "SG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-org-lefaucheux-esports",
+      "name": "Lefaucheux Esports",
+      "short_name": "Lefaucheux E",
+      "country_id": "SG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-org-sindicate-esports",
+      "name": "Sindicate Esports",
+      "short_name": "Sindicate Es",
+      "country_id": "SG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-org-kingdom-esports",
+      "name": "Kingdom Esports",
+      "short_name": "Kingdom Espo",
+      "country_id": "SG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-org-absolute-zero",
+      "name": "Absolute Zero",
+      "short_name": "Absolute Zer",
+      "country_id": "SG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-org-wisp-inc",
+      "name": "Wisp Inc",
+      "short_name": "Wisp Inc",
+      "country_id": "SG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-org-nexora",
+      "name": "Nexora",
+      "short_name": "Nexora",
+      "country_id": "SG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-org-ex-factor",
+      "name": "EX FACTOR",
+      "short_name": "EX FACTOR",
+      "country_id": "SG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-org-evergarden",
+      "name": "EverGarden",
+      "short_name": "EverGarden",
+      "country_id": "SG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-org-team-falcons",
+      "name": "Team Falcons",
+      "short_name": "Team Falcons",
+      "country_id": "EG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-org-titan-esports-club-ar",
+      "name": "Titan Esports Club AR",
+      "short_name": "Titan Esport",
+      "country_id": "EG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-org-xprojekt",
+      "name": "xProjekt",
+      "short_name": "xProjekt",
+      "country_id": "EG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-org-geekay-esports",
+      "name": "Geekay Esports",
+      "short_name": "Geekay Espor",
+      "country_id": "EG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-org-gs-team",
+      "name": "Gs Team",
+      "short_name": "Gs Team",
+      "country_id": "EG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-org-twisted-minds",
+      "name": "Twisted Minds",
+      "short_name": "Twisted Mind",
+      "country_id": "EG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-org-will-of-d",
+      "name": "Will of D",
+      "short_name": "Will of D",
+      "country_id": "EG",
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-org-axe-okami",
+      "name": "Axe Okami",
+      "short_name": "Axe Okami",
+      "country_id": "EG",
+      "is_fictional": false
+    }
+  ],
+  "teams": [
+    {
+      "id": "mpl26-ph-team-ap-bren",
+      "organization_id": "mpl26-ph-org-ap-bren",
+      "name": "AP Bren",
+      "team_type": "FIRST",
+      "country_id": "PH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-ph-team-aurora-gaming",
+      "organization_id": "mpl26-ph-org-aurora-gaming",
+      "name": "Aurora Gaming",
+      "team_type": "FIRST",
+      "country_id": "PH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-ph-team-smart-omega",
+      "organization_id": "mpl26-ph-org-smart-omega",
+      "name": "Smart Omega",
+      "team_type": "FIRST",
+      "country_id": "PH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-ph-team-onic-philippines",
+      "organization_id": "mpl26-ph-org-onic-philippines",
+      "name": "ONIC Philippines",
+      "team_type": "FIRST",
+      "country_id": "PH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-ph-team-team-falcons-ph",
+      "organization_id": "mpl26-ph-org-team-falcons-ph",
+      "name": "Team Falcons PH",
+      "team_type": "FIRST",
+      "country_id": "PH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-ph-team-team-liquid-ph",
+      "organization_id": "mpl26-ph-org-team-liquid-ph",
+      "name": "Team Liquid PH",
+      "team_type": "FIRST",
+      "country_id": "PH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-ph-team-tnc-pro-team",
+      "organization_id": "mpl26-ph-org-tnc-pro-team",
+      "name": "TNC Pro Team",
+      "team_type": "FIRST",
+      "country_id": "PH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-ph-team-twisted-minds-ph",
+      "organization_id": "mpl26-ph-org-twisted-minds-ph",
+      "name": "Twisted Minds PH",
+      "team_type": "FIRST",
+      "country_id": "PH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-my-team-ac-esports",
+      "organization_id": "mpl26-my-org-ac-esports",
+      "name": "AC Esports",
+      "team_type": "FIRST",
+      "country_id": "MY",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-my-team-bigetron-my-by-vit",
+      "organization_id": "mpl26-my-org-bigetron-my-by-vit",
+      "name": "Bigetron MY by VIT",
+      "team_type": "FIRST",
+      "country_id": "MY",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-my-team-invictus-gaming",
+      "organization_id": "mpl26-my-org-invictus-gaming",
+      "name": "Invictus Gaming",
+      "team_type": "FIRST",
+      "country_id": "MY",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-my-team-rrq-tora",
+      "organization_id": "mpl26-my-org-rrq-tora",
+      "name": "RRQ Tora",
+      "team_type": "FIRST",
+      "country_id": "MY",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-my-team-selangor-red-giants",
+      "organization_id": "mpl26-my-org-selangor-red-giants",
+      "name": "Selangor Red Giants",
+      "team_type": "FIRST",
+      "country_id": "MY",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-my-team-team-flash",
+      "organization_id": "mpl26-my-org-team-flash",
+      "name": "Team Flash",
+      "team_type": "FIRST",
+      "country_id": "MY",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-my-team-team-rey",
+      "organization_id": "mpl26-my-org-team-rey",
+      "name": "Team Rey",
+      "team_type": "FIRST",
+      "country_id": "MY",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-my-team-team-vamos",
+      "organization_id": "mpl26-my-org-team-vamos",
+      "name": "Team Vamos",
+      "team_type": "FIRST",
+      "country_id": "MY",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-kh-team-pro-esports",
+      "organization_id": "mpl26-kh-org-pro-esports",
+      "name": "PRO Esports",
+      "team_type": "FIRST",
+      "country_id": "KH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-kh-team-galaxy-legends",
+      "organization_id": "mpl26-kh-org-galaxy-legends",
+      "name": "Galaxy Legends",
+      "team_type": "FIRST",
+      "country_id": "KH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-kh-team-vigor-apex",
+      "organization_id": "mpl26-kh-org-vigor-apex",
+      "name": "Vigor Apex",
+      "team_type": "FIRST",
+      "country_id": "KH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-kh-team-team-flash-kh",
+      "organization_id": "mpl26-kh-org-team-flash-kh",
+      "name": "Team Flash KH",
+      "team_type": "FIRST",
+      "country_id": "KH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-kh-team-valhalla",
+      "organization_id": "mpl26-kh-org-valhalla",
+      "name": "Valhalla",
+      "team_type": "FIRST",
+      "country_id": "KH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-kh-team-team-rvz",
+      "organization_id": "mpl26-kh-org-team-rvz",
+      "name": "Team RVZ",
+      "team_type": "FIRST",
+      "country_id": "KH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-kh-team-see-you-soon",
+      "organization_id": "mpl26-kh-org-see-you-soon",
+      "name": "See You Soon",
+      "team_type": "FIRST",
+      "country_id": "KH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-kh-team-tnr-esports",
+      "organization_id": "mpl26-kh-org-tnr-esports",
+      "name": "TNR Esports",
+      "team_type": "FIRST",
+      "country_id": "KH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-kh-team-evil-eye-esports",
+      "organization_id": "mpl26-kh-org-evil-eye-esports",
+      "name": "Evil Eye Esports",
+      "team_type": "FIRST",
+      "country_id": "KH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-kh-team-galaxy-phoenix",
+      "organization_id": "mpl26-kh-org-galaxy-phoenix",
+      "name": "Galaxy Phoenix",
+      "team_type": "FIRST",
+      "country_id": "KH",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-sg-team-ignite-gaming",
+      "organization_id": "mpl26-sg-org-ignite-gaming",
+      "name": "IGNITE Gaming",
+      "team_type": "FIRST",
+      "country_id": "SG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-sg-team-evil",
+      "organization_id": "mpl26-sg-org-evil",
+      "name": "Evil",
+      "team_type": "FIRST",
+      "country_id": "SG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-sg-team-lefaucheux-esports",
+      "organization_id": "mpl26-sg-org-lefaucheux-esports",
+      "name": "Lefaucheux Esports",
+      "team_type": "FIRST",
+      "country_id": "SG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-sg-team-sindicate-esports",
+      "organization_id": "mpl26-sg-org-sindicate-esports",
+      "name": "Sindicate Esports",
+      "team_type": "FIRST",
+      "country_id": "SG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-sg-team-kingdom-esports",
+      "organization_id": "mpl26-sg-org-kingdom-esports",
+      "name": "Kingdom Esports",
+      "team_type": "FIRST",
+      "country_id": "SG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-sg-team-absolute-zero",
+      "organization_id": "mpl26-sg-org-absolute-zero",
+      "name": "Absolute Zero",
+      "team_type": "FIRST",
+      "country_id": "SG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-sg-team-wisp-inc",
+      "organization_id": "mpl26-sg-org-wisp-inc",
+      "name": "Wisp Inc",
+      "team_type": "FIRST",
+      "country_id": "SG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-sg-team-nexora",
+      "organization_id": "mpl26-sg-org-nexora",
+      "name": "Nexora",
+      "team_type": "FIRST",
+      "country_id": "SG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-sg-team-ex-factor",
+      "organization_id": "mpl26-sg-org-ex-factor",
+      "name": "EX FACTOR",
+      "team_type": "FIRST",
+      "country_id": "SG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-sg-team-evergarden",
+      "organization_id": "mpl26-sg-org-evergarden",
+      "name": "EverGarden",
+      "team_type": "FIRST",
+      "country_id": "SG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-mena-team-team-falcons",
+      "organization_id": "mpl26-mena-org-team-falcons",
+      "name": "Team Falcons",
+      "team_type": "FIRST",
+      "country_id": "EG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-mena-team-titan-esports-club-ar",
+      "organization_id": "mpl26-mena-org-titan-esports-club-ar",
+      "name": "Titan Esports Club AR",
+      "team_type": "FIRST",
+      "country_id": "EG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-mena-team-xprojekt",
+      "organization_id": "mpl26-mena-org-xprojekt",
+      "name": "xProjekt",
+      "team_type": "FIRST",
+      "country_id": "EG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-mena-team-geekay-esports",
+      "organization_id": "mpl26-mena-org-geekay-esports",
+      "name": "Geekay Esports",
+      "team_type": "FIRST",
+      "country_id": "EG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-mena-team-gs-team",
+      "organization_id": "mpl26-mena-org-gs-team",
+      "name": "Gs Team",
+      "team_type": "FIRST",
+      "country_id": "EG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-mena-team-twisted-minds",
+      "organization_id": "mpl26-mena-org-twisted-minds",
+      "name": "Twisted Minds",
+      "team_type": "FIRST",
+      "country_id": "EG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-mena-team-will-of-d",
+      "organization_id": "mpl26-mena-org-will-of-d",
+      "name": "Will of D",
+      "team_type": "FIRST",
+      "country_id": "EG",
+      "is_active": true
+    },
+    {
+      "id": "mpl26-mena-team-axe-okami",
+      "organization_id": "mpl26-mena-org-axe-okami",
+      "name": "Axe Okami",
+      "team_type": "FIRST",
+      "country_id": "EG",
+      "is_active": true
+    }
+  ],
+  "players": [
+    {
+      "id": "mpl26-ph-ap-bren-player-jmpinkman",
+      "display_name": "JMPINKMAN",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-ap-bren-player-jamespangks",
+      "display_name": "Jamespangks",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-ap-bren-player-lancecy",
+      "display_name": "LanceCy",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-ap-bren-player-shizou",
+      "display_name": "Shizou",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-ap-bren-player-spidermilez",
+      "display_name": "SpiderMilez",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-ap-bren-player-allen",
+      "display_name": "Allen",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-ap-bren-player-escalera",
+      "display_name": "Escalera",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-aurora-gaming-player-nathzz",
+      "display_name": "Nathzz",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-aurora-gaming-player-koyl",
+      "display_name": "Koyl",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-aurora-gaming-player-yue",
+      "display_name": "Yue",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-aurora-gaming-player-domeng",
+      "display_name": "Domeng",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-aurora-gaming-player-light",
+      "display_name": "Light",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-aurora-gaming-player-yecs",
+      "display_name": "Yecs",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-smart-omega-player-louis",
+      "display_name": "Louis",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-smart-omega-player-raizen",
+      "display_name": "Raizen",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-smart-omega-player-minguin",
+      "display_name": "Minguin",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-smart-omega-player-cull",
+      "display_name": "Cull",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-smart-omega-player-perkziva",
+      "display_name": "Perkziva",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-smart-omega-player-peuder",
+      "display_name": "Peuder",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-onic-philippines-player-kirk",
+      "display_name": "Kirk",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-onic-philippines-player-k1ngkong",
+      "display_name": "K1NGKONG",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-onic-philippines-player-super-frince",
+      "display_name": "Super Frince",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-onic-philippines-player-savero",
+      "display_name": "Savero",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-onic-philippines-player-super-yoshi",
+      "display_name": "Super Yoshi",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-onic-philippines-player-dan",
+      "display_name": "Dan",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-onic-philippines-player-brusko",
+      "display_name": "Brusko",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-team-falcons-ph-player-flap",
+      "display_name": "Flap",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-team-falcons-ph-player-kyle",
+      "display_name": "Kyle",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-team-falcons-ph-player-hadji",
+      "display_name": "Hadji",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-team-falcons-ph-player-super-marco",
+      "display_name": "Super Marco",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-team-falcons-ph-player-owgwen",
+      "display_name": "Owgwen",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-team-falcons-ph-player-ferdz",
+      "display_name": "Ferdz",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-team-liquid-ph-player-sanford",
+      "display_name": "Sanford",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-team-liquid-ph-player-karltzy",
+      "display_name": "KarlTzy",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-team-liquid-ph-player-sanji",
+      "display_name": "Sanji",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-team-liquid-ph-player-teddy",
+      "display_name": "Teddy",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-team-liquid-ph-player-jaypee",
+      "display_name": "Jaypee",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-team-liquid-ph-player-daiki",
+      "display_name": "Daiki",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-tnc-pro-team-player-ryota",
+      "display_name": "Ryota",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-tnc-pro-team-player-zaida",
+      "display_name": "Zaida",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-tnc-pro-team-player-vin",
+      "display_name": "Vin",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-tnc-pro-team-player-jowm",
+      "display_name": "Jowm",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-tnc-pro-team-player-zehn",
+      "display_name": "Zehn",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-tnc-pro-team-player-yeyeniya",
+      "display_name": "Yeyeniya",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-twisted-minds-ph-player-lansu",
+      "display_name": "Lansu",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-twisted-minds-ph-player-kayn",
+      "display_name": "Kayn",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-twisted-minds-ph-player-sionnn",
+      "display_name": "Sionnn",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-twisted-minds-ph-player-bennyqt",
+      "display_name": "Bennyqt",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-twisted-minds-ph-player-tracy",
+      "display_name": "Tracy",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-ph-twisted-minds-ph-player-kurt",
+      "display_name": "KURT",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-ac-esports-player-momo",
+      "display_name": "Momo",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-ac-esports-player-zahyed",
+      "display_name": "Zahyed",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-ac-esports-player-izanami",
+      "display_name": "Izanami",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-ac-esports-player-nets",
+      "display_name": "Nets",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-ac-esports-player-reyzar",
+      "display_name": "Reyzar",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-ac-esports-player-syaf",
+      "display_name": "SyaF",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-ac-esports-player-martzy",
+      "display_name": "Martzy",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-ac-esports-player-deku",
+      "display_name": "Deku",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-ac-esports-player-sora",
+      "display_name": "Sora",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-bigetron-my-by-vit-player-jeymz",
+      "display_name": "Jeymz",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-bigetron-my-by-vit-player-chibi",
+      "display_name": "Chibi",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-bigetron-my-by-vit-player-zieyy",
+      "display_name": "Zieyy",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-bigetron-my-by-vit-player-ciku",
+      "display_name": "Ciku",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-bigetron-my-by-vit-player-grboy",
+      "display_name": "GRBoy",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-bigetron-my-by-vit-player-amzziq",
+      "display_name": "Amzziq",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-bigetron-my-by-vit-player-kenji",
+      "display_name": "Kenji",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-invictus-gaming-player-ye3",
+      "display_name": "Ye3",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-invictus-gaming-player-lunnn",
+      "display_name": "Lunnn",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-invictus-gaming-player-treacky",
+      "display_name": "Treacky",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-invictus-gaming-player-rokji",
+      "display_name": "Rokji",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-invictus-gaming-player-atannn",
+      "display_name": "Atannn",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-invictus-gaming-player-rezza",
+      "display_name": "Rezza",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-invictus-gaming-player-bam",
+      "display_name": "Bam",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-rrq-tora-player-smooth",
+      "display_name": "Smooth",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-rrq-tora-player-super-kenn",
+      "display_name": "Super Kenn",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-rrq-tora-player-yehezkiel",
+      "display_name": "Yehezkiel",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-rrq-tora-player-loleal",
+      "display_name": "Loleal",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-rrq-tora-player-jinzhao",
+      "display_name": "JinZhao",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-rrq-tora-player-aj",
+      "display_name": "AJ",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-rrq-tora-player-izzshiki",
+      "display_name": "Izzshiki",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-rrq-tora-player-lehtzy",
+      "display_name": "LEHTzy",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-selangor-red-giants-player-kramm",
+      "display_name": "Kramm",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-selangor-red-giants-player-sekysss",
+      "display_name": "Sekysss",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-selangor-red-giants-player-stormie",
+      "display_name": "Stormie",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-selangor-red-giants-player-innocent",
+      "display_name": "Innocent",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-selangor-red-giants-player-yums",
+      "display_name": "Yums",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-selangor-red-giants-player-unii",
+      "display_name": "Unii",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-selangor-red-giants-player-arcadia",
+      "display_name": "Arcadia",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-flash-player-3mar",
+      "display_name": "3Mar",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-flash-player-garyy",
+      "display_name": "Garyy",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-flash-player-uk1r",
+      "display_name": "UK1R",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-flash-player-vanix",
+      "display_name": "Vanix",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-flash-player-xorn",
+      "display_name": "Xorn",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-flash-player-osker",
+      "display_name": "Osker",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-flash-player-pabz",
+      "display_name": "Pabz",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-rey-player-sepat",
+      "display_name": "Sepat",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-rey-player-dolynn",
+      "display_name": "Dolynn",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-rey-player-kyym",
+      "display_name": "Kyym",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-rey-player-cliveee",
+      "display_name": "Cliveee",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-rey-player-novaxcobar",
+      "display_name": "NovaXcobar",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-rey-player-jwen",
+      "display_name": "JWen",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-vamos-player-sizkaa",
+      "display_name": "Sizkaa",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-vamos-player-error-404",
+      "display_name": "Error 404",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-vamos-player-claw-kun",
+      "display_name": "Claw Kun",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-vamos-player-natco",
+      "display_name": "Natco",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-vamos-player-zqeef",
+      "display_name": "Zqeef",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-vamos-player-eyymal",
+      "display_name": "EyyMal",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-pro-esports-player-sryimfelix",
+      "display_name": "SryImFelix",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-pro-esports-player-mp-the-king",
+      "display_name": "MP the King",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-pro-esports-player-saa",
+      "display_name": "SAA",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-pro-esports-player-outplayed",
+      "display_name": "Outplayed",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-pro-esports-player-ppppp",
+      "display_name": "PPPPP",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-pro-esports-player-ez",
+      "display_name": "EZ",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-pro-esports-player-catgod",
+      "display_name": "CatGod",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-galaxy-legends-player-ayzen",
+      "display_name": "Ayzen",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-galaxy-legends-player-linnn",
+      "display_name": "Linnn",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-galaxy-legends-player-runnn",
+      "display_name": "Runnn",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-galaxy-legends-player-wickyyy",
+      "display_name": "Wickyyy",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-galaxy-legends-player-darkside",
+      "display_name": "Darkside",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-galaxy-legends-player-eldraa",
+      "display_name": "Eldraa",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-galaxy-legends-player-bun-long",
+      "display_name": "Bun Long",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-vigor-apex-player-shadoww",
+      "display_name": "Shadoww",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-vigor-apex-player-detective",
+      "display_name": "Detective",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-vigor-apex-player-raa",
+      "display_name": "Raa",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-vigor-apex-player-vincen",
+      "display_name": "Vincen",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-vigor-apex-player-boxi",
+      "display_name": "BOXI",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-vigor-apex-player-chheop",
+      "display_name": "Chheop",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-vigor-apex-player-erlan",
+      "display_name": "Erlan",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-vigor-apex-player-d7",
+      "display_name": "D7",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-team-flash-kh-player-aries",
+      "display_name": "Aries",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-team-flash-kh-player-sakzuuu",
+      "display_name": "Sakzuuu",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-team-flash-kh-player-oppi",
+      "display_name": "Oppi",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-team-flash-kh-player-layy",
+      "display_name": "Layy",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-team-flash-kh-player-cypher",
+      "display_name": "Cypher",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-team-flash-kh-player-ravenn",
+      "display_name": "Ravenn",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-team-flash-kh-player-seobabe",
+      "display_name": "SeoBabe",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-valhalla-player-wadu",
+      "display_name": "Wadu",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-valhalla-player-flick",
+      "display_name": "Flick",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-valhalla-player-zee-x3",
+      "display_name": "Zee x3",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-valhalla-player-xingg",
+      "display_name": "Xingg",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-valhalla-player-secret",
+      "display_name": "SECRET",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-valhalla-player-naja",
+      "display_name": "Naja",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-valhalla-player-nelson",
+      "display_name": "Nelson",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-team-rvz-player-nero",
+      "display_name": "Nero",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-team-rvz-player-vben",
+      "display_name": "VBEN",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-team-rvz-player-souur",
+      "display_name": "Souur",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-team-rvz-player-kwayne",
+      "display_name": "Kwayne",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-team-rvz-player-virgil",
+      "display_name": "Virgil",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-team-rvz-player-kanhori",
+      "display_name": "Kanhori",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-team-rvz-player-hero",
+      "display_name": "Hero",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-team-rvz-player-superrtx",
+      "display_name": "SuperRTX",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-see-you-soon-player-cyann",
+      "display_name": "Cyann",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-see-you-soon-player-chma",
+      "display_name": "CHMA",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-see-you-soon-player-biimo-the-key",
+      "display_name": "BiiMo The Key",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-see-you-soon-player-nhazz1",
+      "display_name": "Nhazz1",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-see-you-soon-player-sugar",
+      "display_name": "Sugar",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-see-you-soon-player-aiden",
+      "display_name": "Aiden",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-see-you-soon-player-nezy",
+      "display_name": "Nezy",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-tnr-esports-player-mercyy",
+      "display_name": "Mercyy",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-tnr-esports-player-alfonso",
+      "display_name": "Alfonso",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-tnr-esports-player-remy",
+      "display_name": "Remy",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-tnr-esports-player-sivetzy",
+      "display_name": "SiveTzy",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-tnr-esports-player-tyyy",
+      "display_name": "Tyyy",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-tnr-esports-player-romeooo",
+      "display_name": "Romeooo",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-tnr-esports-player-haruki",
+      "display_name": "Haruki",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-tnr-esports-player-nether",
+      "display_name": "Nether",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-evil-eye-esports-player-atmmm",
+      "display_name": "ATMMM",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-evil-eye-esports-player-hyunn",
+      "display_name": "Hyunn",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-evil-eye-esports-player-crimson",
+      "display_name": "Crimson",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-evil-eye-esports-player-venlyy",
+      "display_name": "Venlyy",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-evil-eye-esports-player-ktank-socute",
+      "display_name": "KTANK SOCUTE",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-evil-eye-esports-player-ruku",
+      "display_name": "Ruku",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-evil-eye-esports-player-xeno",
+      "display_name": "Xeno",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-galaxy-phoenix-player-lingg",
+      "display_name": "Lingg",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-galaxy-phoenix-player-fahh",
+      "display_name": "Fahh",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-galaxy-phoenix-player-sofia",
+      "display_name": "Sofia",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-galaxy-phoenix-player-winnie",
+      "display_name": "Winnie",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-galaxy-phoenix-player-lemaa",
+      "display_name": "Lemaa",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-galaxy-phoenix-player-yingg",
+      "display_name": "Yingg",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-galaxy-phoenix-player-chincaaw",
+      "display_name": "Chincaaw",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-kh-galaxy-phoenix-player-ririth",
+      "display_name": "RiRith",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-ignite-gaming-player-diablo",
+      "display_name": "Diablo",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-ignite-gaming-player-kelvin",
+      "display_name": "Kelvin",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-ignite-gaming-player-jayy",
+      "display_name": "Jayy",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-ignite-gaming-player-hynnie",
+      "display_name": "Hynnie",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-ignite-gaming-player-hadess",
+      "display_name": "Hadess",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-ignite-gaming-player-drinn",
+      "display_name": "DRINN",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-evil-player-gear",
+      "display_name": "Gear",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-evil-player-brayyy",
+      "display_name": "BRAYYY",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-evil-player-stowm",
+      "display_name": "Stowm",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-evil-player-venn",
+      "display_name": "Venn",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-evil-player-powerful",
+      "display_name": "PoWerFuL",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-evil-player-brock",
+      "display_name": "Brock",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-evil-player-ridakk",
+      "display_name": "Ridakk",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-lefaucheux-esports-player-saiko",
+      "display_name": "Saiko",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-lefaucheux-esports-player-nixie",
+      "display_name": "Nixie",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-lefaucheux-esports-player-peko",
+      "display_name": "PEKO",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-lefaucheux-esports-player-caanz",
+      "display_name": "Caanz",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-lefaucheux-esports-player-xswaypear",
+      "display_name": "xSwaypear",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-sindicate-esports-player-xeron",
+      "display_name": "Xeron",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-sindicate-esports-player-eori",
+      "display_name": "Eori",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-sindicate-esports-player-slowly",
+      "display_name": "Slowly",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-sindicate-esports-player-shadowz",
+      "display_name": "shadowz",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-sindicate-esports-player-j3rry",
+      "display_name": "J3RRY",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-sindicate-esports-player-bunboireborn",
+      "display_name": "BunBoiReborn",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-sindicate-esports-player-albird",
+      "display_name": "Albird",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-kingdom-esports-player-yuta",
+      "display_name": "Yuta",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-kingdom-esports-player-decay",
+      "display_name": "Decay",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-kingdom-esports-player-ryzenn",
+      "display_name": "Ryzenn",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-kingdom-esports-player-marcussqt",
+      "display_name": "marcussqt",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-kingdom-esports-player-javskiee",
+      "display_name": "Javskiee",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-kingdom-esports-player-murphies",
+      "display_name": "Murphies",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-kingdom-esports-player-shoku",
+      "display_name": "Shoku",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-absolute-zero-player-lehm",
+      "display_name": "Lehm",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-absolute-zero-player-rayyan",
+      "display_name": "Rayyan",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-absolute-zero-player-xm",
+      "display_name": "XM",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-absolute-zero-player-crayon",
+      "display_name": "crayon",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-absolute-zero-player-jjh",
+      "display_name": "jjh",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-absolute-zero-player-jeremy",
+      "display_name": "Jeremy",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-absolute-zero-player-gabrielll",
+      "display_name": "Gabrielll",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-absolute-zero-player-chasexl",
+      "display_name": "ChaseXL",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-wisp-inc-player-bunboireborn",
+      "display_name": "BunBoiReborn",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-wisp-inc-player-bust",
+      "display_name": "Bust",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-wisp-inc-player-twirl",
+      "display_name": "TWIRL",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-wisp-inc-player-zyoskiee",
+      "display_name": "zyoskiee",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-wisp-inc-player-leno",
+      "display_name": "Leno",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-wisp-inc-player-banana-cake",
+      "display_name": "banana cake",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-wisp-inc-player-katsuya",
+      "display_name": "katsuya",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-nexora-player-bian",
+      "display_name": "Bian",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-nexora-player-i-guess-bro",
+      "display_name": "I Guess Bro",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-nexora-player-raynnn",
+      "display_name": "Raynnn",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-nexora-player-domj",
+      "display_name": "DomJ",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-nexora-player-silent",
+      "display_name": "Silent",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-nexora-player-crypt",
+      "display_name": "Crypt",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-nexora-player-asheee",
+      "display_name": "Asheee",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-ex-factor-player-reze",
+      "display_name": "Reze",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-ex-factor-player-fateqt",
+      "display_name": "Fateqt",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-ex-factor-player-ronnn",
+      "display_name": "ronnn",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-ex-factor-player-naako",
+      "display_name": "Naako",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-ex-factor-player-finnskie",
+      "display_name": "FINNSKIE",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-ex-factor-player-kayz",
+      "display_name": "Kayz",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-ex-factor-player-stuffqt",
+      "display_name": "Stuffqt",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-evergarden-player-king-kaori",
+      "display_name": "KING KAORI",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-evergarden-player-aress",
+      "display_name": "ARESS",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-evergarden-player-zaphh",
+      "display_name": "ZAPHH",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-evergarden-player-bingsu",
+      "display_name": "Bingsu",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-evergarden-player-maxinee",
+      "display_name": "MAXINEE",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-evergarden-player-paultzy",
+      "display_name": "paultzy",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-sg-evergarden-player-boeyyy",
+      "display_name": "Boeyyy",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-team-falcons-player-mumu",
+      "display_name": "mumu",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-team-falcons-player-xeno",
+      "display_name": "Xeno",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-team-falcons-player-cuffin",
+      "display_name": "Cuffin",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-team-falcons-player-saano",
+      "display_name": "Saano",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-team-falcons-player-trolll",
+      "display_name": "Trolll",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-team-falcons-player-koba",
+      "display_name": "Koba",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-titan-esports-club-ar-player-ammar",
+      "display_name": "AMMAR",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-titan-esports-club-ar-player-throwboy",
+      "display_name": "Throwboy",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-titan-esports-club-ar-player-quanok",
+      "display_name": "Quanok",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-titan-esports-club-ar-player-carvi",
+      "display_name": "Carvi",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-titan-esports-club-ar-player-boro",
+      "display_name": "Boro",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-titan-esports-club-ar-player-alpho",
+      "display_name": "Alpho",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-titan-esports-club-ar-player-sanz",
+      "display_name": "Sanz",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-titan-esports-club-ar-player-venox",
+      "display_name": "Venox",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-xprojekt-player-wega",
+      "display_name": "Wega",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-xprojekt-player-super-rival",
+      "display_name": "Super Rival",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-xprojekt-player-after-dark",
+      "display_name": "After Dark",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-xprojekt-player-xyve",
+      "display_name": "Xyve",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-xprojekt-player-maro",
+      "display_name": "Maro",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-geekay-esports-player-lighto",
+      "display_name": "Lighto",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-geekay-esports-player-aether",
+      "display_name": "Aether",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-geekay-esports-player-kurttzy",
+      "display_name": "KurtTzy",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-geekay-esports-player-speedy",
+      "display_name": "Speedy",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-geekay-esports-player-shen",
+      "display_name": "Shen",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-geekay-esports-player-seven",
+      "display_name": "Seven",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-geekay-esports-player-aody",
+      "display_name": "Aody",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-gs-team-player-heads",
+      "display_name": "HEADS",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-gs-team-player-bazo",
+      "display_name": "Bazo",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-gs-team-player-mio",
+      "display_name": "Mio",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-gs-team-player-acezu",
+      "display_name": "Acezu",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-gs-team-player-risecrim",
+      "display_name": "RiseCrim",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-gs-team-player-kenji",
+      "display_name": "Kenji",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-twisted-minds-player-k7",
+      "display_name": "K7",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-twisted-minds-player-supermohaa",
+      "display_name": "SuperMohaa",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-twisted-minds-player-xavy",
+      "display_name": "Xavy",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-twisted-minds-player-bader",
+      "display_name": "Bader",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-twisted-minds-player-heroshi",
+      "display_name": "Heroshi",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-twisted-minds-player-shido",
+      "display_name": "Shido",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-twisted-minds-player-tiger",
+      "display_name": "Tiger",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-will-of-d-player-dark-lord",
+      "display_name": "DARK LORD",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-will-of-d-player-swagger",
+      "display_name": "Swagger",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-will-of-d-player-shizu",
+      "display_name": "Shizu",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-will-of-d-player-pharaoh",
+      "display_name": "Pharaoh",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-will-of-d-player-super1or",
+      "display_name": "SUPER1OR",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-will-of-d-player-akashanks",
+      "display_name": "AkaShanks",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-will-of-d-player-lorenzo",
+      "display_name": "Lorenzo",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-will-of-d-player-gamba",
+      "display_name": "Gamba",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-axe-okami-player-soloboyy",
+      "display_name": "Soloboyy",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-axe-okami-player-ninjakoo",
+      "display_name": "Ninjakoo",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-axe-okami-player-salamanca",
+      "display_name": "Salamanca",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-axe-okami-player-rudo",
+      "display_name": "Rudo",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-axe-okami-player-shadowlord",
+      "display_name": "ShadowLord",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": false
+    },
+    {
+      "id": "mpl26-mena-axe-okami-player-randy",
+      "display_name": "Randy",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
+    }
+  ],
+  "roster_registrations": [
+    {
+      "id": "reg-ph-ap-bren-1",
+      "team_id": "mpl26-ph-team-ap-bren",
+      "player_id": "mpl26-ph-ap-bren-player-jmpinkman",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-ap-bren-2",
+      "team_id": "mpl26-ph-team-ap-bren",
+      "player_id": "mpl26-ph-ap-bren-player-jamespangks",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-ap-bren-3",
+      "team_id": "mpl26-ph-team-ap-bren",
+      "player_id": "mpl26-ph-ap-bren-player-lancecy",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-ap-bren-4",
+      "team_id": "mpl26-ph-team-ap-bren",
+      "player_id": "mpl26-ph-ap-bren-player-shizou",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-ap-bren-5",
+      "team_id": "mpl26-ph-team-ap-bren",
+      "player_id": "mpl26-ph-ap-bren-player-spidermilez",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-ap-bren-6",
+      "team_id": "mpl26-ph-team-ap-bren",
+      "player_id": "mpl26-ph-ap-bren-player-allen",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-ap-bren-7",
+      "team_id": "mpl26-ph-team-ap-bren",
+      "player_id": "mpl26-ph-ap-bren-player-escalera",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-aurora-gaming-1",
+      "team_id": "mpl26-ph-team-aurora-gaming",
+      "player_id": "mpl26-ph-aurora-gaming-player-nathzz",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-aurora-gaming-2",
+      "team_id": "mpl26-ph-team-aurora-gaming",
+      "player_id": "mpl26-ph-aurora-gaming-player-koyl",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-aurora-gaming-3",
+      "team_id": "mpl26-ph-team-aurora-gaming",
+      "player_id": "mpl26-ph-aurora-gaming-player-yue",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-aurora-gaming-4",
+      "team_id": "mpl26-ph-team-aurora-gaming",
+      "player_id": "mpl26-ph-aurora-gaming-player-domeng",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-aurora-gaming-5",
+      "team_id": "mpl26-ph-team-aurora-gaming",
+      "player_id": "mpl26-ph-aurora-gaming-player-light",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-aurora-gaming-6",
+      "team_id": "mpl26-ph-team-aurora-gaming",
+      "player_id": "mpl26-ph-aurora-gaming-player-yecs",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-smart-omega-1",
+      "team_id": "mpl26-ph-team-smart-omega",
+      "player_id": "mpl26-ph-smart-omega-player-louis",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-smart-omega-2",
+      "team_id": "mpl26-ph-team-smart-omega",
+      "player_id": "mpl26-ph-smart-omega-player-raizen",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-smart-omega-3",
+      "team_id": "mpl26-ph-team-smart-omega",
+      "player_id": "mpl26-ph-smart-omega-player-minguin",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-smart-omega-4",
+      "team_id": "mpl26-ph-team-smart-omega",
+      "player_id": "mpl26-ph-smart-omega-player-cull",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-smart-omega-5",
+      "team_id": "mpl26-ph-team-smart-omega",
+      "player_id": "mpl26-ph-smart-omega-player-perkziva",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-smart-omega-6",
+      "team_id": "mpl26-ph-team-smart-omega",
+      "player_id": "mpl26-ph-smart-omega-player-peuder",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-onic-philippines-1",
+      "team_id": "mpl26-ph-team-onic-philippines",
+      "player_id": "mpl26-ph-onic-philippines-player-kirk",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-onic-philippines-2",
+      "team_id": "mpl26-ph-team-onic-philippines",
+      "player_id": "mpl26-ph-onic-philippines-player-k1ngkong",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-onic-philippines-3",
+      "team_id": "mpl26-ph-team-onic-philippines",
+      "player_id": "mpl26-ph-onic-philippines-player-super-frince",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-onic-philippines-4",
+      "team_id": "mpl26-ph-team-onic-philippines",
+      "player_id": "mpl26-ph-onic-philippines-player-savero",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-onic-philippines-5",
+      "team_id": "mpl26-ph-team-onic-philippines",
+      "player_id": "mpl26-ph-onic-philippines-player-super-yoshi",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-onic-philippines-6",
+      "team_id": "mpl26-ph-team-onic-philippines",
+      "player_id": "mpl26-ph-onic-philippines-player-dan",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-onic-philippines-7",
+      "team_id": "mpl26-ph-team-onic-philippines",
+      "player_id": "mpl26-ph-onic-philippines-player-brusko",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-team-falcons-ph-1",
+      "team_id": "mpl26-ph-team-team-falcons-ph",
+      "player_id": "mpl26-ph-team-falcons-ph-player-flap",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-team-falcons-ph-2",
+      "team_id": "mpl26-ph-team-team-falcons-ph",
+      "player_id": "mpl26-ph-team-falcons-ph-player-kyle",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-team-falcons-ph-3",
+      "team_id": "mpl26-ph-team-team-falcons-ph",
+      "player_id": "mpl26-ph-team-falcons-ph-player-hadji",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-team-falcons-ph-4",
+      "team_id": "mpl26-ph-team-team-falcons-ph",
+      "player_id": "mpl26-ph-team-falcons-ph-player-super-marco",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-team-falcons-ph-5",
+      "team_id": "mpl26-ph-team-team-falcons-ph",
+      "player_id": "mpl26-ph-team-falcons-ph-player-owgwen",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-team-falcons-ph-6",
+      "team_id": "mpl26-ph-team-team-falcons-ph",
+      "player_id": "mpl26-ph-team-falcons-ph-player-ferdz",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-team-liquid-ph-1",
+      "team_id": "mpl26-ph-team-team-liquid-ph",
+      "player_id": "mpl26-ph-team-liquid-ph-player-sanford",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-team-liquid-ph-2",
+      "team_id": "mpl26-ph-team-team-liquid-ph",
+      "player_id": "mpl26-ph-team-liquid-ph-player-karltzy",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-team-liquid-ph-3",
+      "team_id": "mpl26-ph-team-team-liquid-ph",
+      "player_id": "mpl26-ph-team-liquid-ph-player-sanji",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-team-liquid-ph-4",
+      "team_id": "mpl26-ph-team-team-liquid-ph",
+      "player_id": "mpl26-ph-team-liquid-ph-player-teddy",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-team-liquid-ph-5",
+      "team_id": "mpl26-ph-team-team-liquid-ph",
+      "player_id": "mpl26-ph-team-liquid-ph-player-jaypee",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-team-liquid-ph-6",
+      "team_id": "mpl26-ph-team-team-liquid-ph",
+      "player_id": "mpl26-ph-team-liquid-ph-player-daiki",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-tnc-pro-team-1",
+      "team_id": "mpl26-ph-team-tnc-pro-team",
+      "player_id": "mpl26-ph-tnc-pro-team-player-ryota",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-tnc-pro-team-2",
+      "team_id": "mpl26-ph-team-tnc-pro-team",
+      "player_id": "mpl26-ph-tnc-pro-team-player-zaida",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-tnc-pro-team-3",
+      "team_id": "mpl26-ph-team-tnc-pro-team",
+      "player_id": "mpl26-ph-tnc-pro-team-player-vin",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-tnc-pro-team-4",
+      "team_id": "mpl26-ph-team-tnc-pro-team",
+      "player_id": "mpl26-ph-tnc-pro-team-player-jowm",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-tnc-pro-team-5",
+      "team_id": "mpl26-ph-team-tnc-pro-team",
+      "player_id": "mpl26-ph-tnc-pro-team-player-zehn",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-tnc-pro-team-6",
+      "team_id": "mpl26-ph-team-tnc-pro-team",
+      "player_id": "mpl26-ph-tnc-pro-team-player-yeyeniya",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-twisted-minds-ph-1",
+      "team_id": "mpl26-ph-team-twisted-minds-ph",
+      "player_id": "mpl26-ph-twisted-minds-ph-player-lansu",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-twisted-minds-ph-2",
+      "team_id": "mpl26-ph-team-twisted-minds-ph",
+      "player_id": "mpl26-ph-twisted-minds-ph-player-kayn",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-twisted-minds-ph-3",
+      "team_id": "mpl26-ph-team-twisted-minds-ph",
+      "player_id": "mpl26-ph-twisted-minds-ph-player-sionnn",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-twisted-minds-ph-4",
+      "team_id": "mpl26-ph-team-twisted-minds-ph",
+      "player_id": "mpl26-ph-twisted-minds-ph-player-bennyqt",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-twisted-minds-ph-5",
+      "team_id": "mpl26-ph-team-twisted-minds-ph",
+      "player_id": "mpl26-ph-twisted-minds-ph-player-tracy",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-ph-twisted-minds-ph-6",
+      "team_id": "mpl26-ph-team-twisted-minds-ph",
+      "player_id": "mpl26-ph-twisted-minds-ph-player-kurt",
+      "competition_season_id": "mpl-ph-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-ac-esports-1",
+      "team_id": "mpl26-my-team-ac-esports",
+      "player_id": "mpl26-my-ac-esports-player-momo",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-ac-esports-2",
+      "team_id": "mpl26-my-team-ac-esports",
+      "player_id": "mpl26-my-ac-esports-player-zahyed",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-ac-esports-3",
+      "team_id": "mpl26-my-team-ac-esports",
+      "player_id": "mpl26-my-ac-esports-player-izanami",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-ac-esports-4",
+      "team_id": "mpl26-my-team-ac-esports",
+      "player_id": "mpl26-my-ac-esports-player-nets",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-ac-esports-5",
+      "team_id": "mpl26-my-team-ac-esports",
+      "player_id": "mpl26-my-ac-esports-player-reyzar",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-ac-esports-6",
+      "team_id": "mpl26-my-team-ac-esports",
+      "player_id": "mpl26-my-ac-esports-player-syaf",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-ac-esports-7",
+      "team_id": "mpl26-my-team-ac-esports",
+      "player_id": "mpl26-my-ac-esports-player-martzy",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-ac-esports-8",
+      "team_id": "mpl26-my-team-ac-esports",
+      "player_id": "mpl26-my-ac-esports-player-deku",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-ac-esports-9",
+      "team_id": "mpl26-my-team-ac-esports",
+      "player_id": "mpl26-my-ac-esports-player-sora",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-bigetron-my-by-vit-1",
+      "team_id": "mpl26-my-team-bigetron-my-by-vit",
+      "player_id": "mpl26-my-bigetron-my-by-vit-player-jeymz",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-bigetron-my-by-vit-2",
+      "team_id": "mpl26-my-team-bigetron-my-by-vit",
+      "player_id": "mpl26-my-bigetron-my-by-vit-player-chibi",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-bigetron-my-by-vit-3",
+      "team_id": "mpl26-my-team-bigetron-my-by-vit",
+      "player_id": "mpl26-my-bigetron-my-by-vit-player-zieyy",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-bigetron-my-by-vit-4",
+      "team_id": "mpl26-my-team-bigetron-my-by-vit",
+      "player_id": "mpl26-my-bigetron-my-by-vit-player-ciku",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-bigetron-my-by-vit-5",
+      "team_id": "mpl26-my-team-bigetron-my-by-vit",
+      "player_id": "mpl26-my-bigetron-my-by-vit-player-grboy",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-bigetron-my-by-vit-6",
+      "team_id": "mpl26-my-team-bigetron-my-by-vit",
+      "player_id": "mpl26-my-bigetron-my-by-vit-player-amzziq",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-bigetron-my-by-vit-7",
+      "team_id": "mpl26-my-team-bigetron-my-by-vit",
+      "player_id": "mpl26-my-bigetron-my-by-vit-player-kenji",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-invictus-gaming-1",
+      "team_id": "mpl26-my-team-invictus-gaming",
+      "player_id": "mpl26-my-invictus-gaming-player-ye3",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-invictus-gaming-2",
+      "team_id": "mpl26-my-team-invictus-gaming",
+      "player_id": "mpl26-my-invictus-gaming-player-lunnn",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-invictus-gaming-3",
+      "team_id": "mpl26-my-team-invictus-gaming",
+      "player_id": "mpl26-my-invictus-gaming-player-treacky",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-invictus-gaming-4",
+      "team_id": "mpl26-my-team-invictus-gaming",
+      "player_id": "mpl26-my-invictus-gaming-player-rokji",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-invictus-gaming-5",
+      "team_id": "mpl26-my-team-invictus-gaming",
+      "player_id": "mpl26-my-invictus-gaming-player-atannn",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-invictus-gaming-6",
+      "team_id": "mpl26-my-team-invictus-gaming",
+      "player_id": "mpl26-my-invictus-gaming-player-rezza",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-invictus-gaming-7",
+      "team_id": "mpl26-my-team-invictus-gaming",
+      "player_id": "mpl26-my-invictus-gaming-player-bam",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-rrq-tora-1",
+      "team_id": "mpl26-my-team-rrq-tora",
+      "player_id": "mpl26-my-rrq-tora-player-smooth",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-rrq-tora-2",
+      "team_id": "mpl26-my-team-rrq-tora",
+      "player_id": "mpl26-my-rrq-tora-player-super-kenn",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-rrq-tora-3",
+      "team_id": "mpl26-my-team-rrq-tora",
+      "player_id": "mpl26-my-rrq-tora-player-yehezkiel",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-rrq-tora-4",
+      "team_id": "mpl26-my-team-rrq-tora",
+      "player_id": "mpl26-my-rrq-tora-player-loleal",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-rrq-tora-5",
+      "team_id": "mpl26-my-team-rrq-tora",
+      "player_id": "mpl26-my-rrq-tora-player-jinzhao",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-rrq-tora-6",
+      "team_id": "mpl26-my-team-rrq-tora",
+      "player_id": "mpl26-my-rrq-tora-player-aj",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-rrq-tora-7",
+      "team_id": "mpl26-my-team-rrq-tora",
+      "player_id": "mpl26-my-rrq-tora-player-izzshiki",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-rrq-tora-8",
+      "team_id": "mpl26-my-team-rrq-tora",
+      "player_id": "mpl26-my-rrq-tora-player-lehtzy",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-selangor-red-giants-1",
+      "team_id": "mpl26-my-team-selangor-red-giants",
+      "player_id": "mpl26-my-selangor-red-giants-player-kramm",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-selangor-red-giants-2",
+      "team_id": "mpl26-my-team-selangor-red-giants",
+      "player_id": "mpl26-my-selangor-red-giants-player-sekysss",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-selangor-red-giants-3",
+      "team_id": "mpl26-my-team-selangor-red-giants",
+      "player_id": "mpl26-my-selangor-red-giants-player-stormie",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-selangor-red-giants-4",
+      "team_id": "mpl26-my-team-selangor-red-giants",
+      "player_id": "mpl26-my-selangor-red-giants-player-innocent",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-selangor-red-giants-5",
+      "team_id": "mpl26-my-team-selangor-red-giants",
+      "player_id": "mpl26-my-selangor-red-giants-player-yums",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-selangor-red-giants-6",
+      "team_id": "mpl26-my-team-selangor-red-giants",
+      "player_id": "mpl26-my-selangor-red-giants-player-unii",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-selangor-red-giants-7",
+      "team_id": "mpl26-my-team-selangor-red-giants",
+      "player_id": "mpl26-my-selangor-red-giants-player-arcadia",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-flash-1",
+      "team_id": "mpl26-my-team-team-flash",
+      "player_id": "mpl26-my-team-flash-player-3mar",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-flash-2",
+      "team_id": "mpl26-my-team-team-flash",
+      "player_id": "mpl26-my-team-flash-player-garyy",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-flash-3",
+      "team_id": "mpl26-my-team-team-flash",
+      "player_id": "mpl26-my-team-flash-player-uk1r",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-flash-4",
+      "team_id": "mpl26-my-team-team-flash",
+      "player_id": "mpl26-my-team-flash-player-vanix",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-flash-5",
+      "team_id": "mpl26-my-team-team-flash",
+      "player_id": "mpl26-my-team-flash-player-xorn",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-flash-6",
+      "team_id": "mpl26-my-team-team-flash",
+      "player_id": "mpl26-my-team-flash-player-osker",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-flash-7",
+      "team_id": "mpl26-my-team-team-flash",
+      "player_id": "mpl26-my-team-flash-player-pabz",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-rey-1",
+      "team_id": "mpl26-my-team-team-rey",
+      "player_id": "mpl26-my-team-rey-player-sepat",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-rey-2",
+      "team_id": "mpl26-my-team-team-rey",
+      "player_id": "mpl26-my-team-rey-player-dolynn",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-rey-3",
+      "team_id": "mpl26-my-team-team-rey",
+      "player_id": "mpl26-my-team-rey-player-kyym",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-rey-4",
+      "team_id": "mpl26-my-team-team-rey",
+      "player_id": "mpl26-my-team-rey-player-cliveee",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-rey-5",
+      "team_id": "mpl26-my-team-team-rey",
+      "player_id": "mpl26-my-team-rey-player-novaxcobar",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-rey-6",
+      "team_id": "mpl26-my-team-team-rey",
+      "player_id": "mpl26-my-team-rey-player-jwen",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-vamos-1",
+      "team_id": "mpl26-my-team-team-vamos",
+      "player_id": "mpl26-my-team-vamos-player-sizkaa",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-vamos-2",
+      "team_id": "mpl26-my-team-team-vamos",
+      "player_id": "mpl26-my-team-vamos-player-error-404",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-vamos-3",
+      "team_id": "mpl26-my-team-team-vamos",
+      "player_id": "mpl26-my-team-vamos-player-claw-kun",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-vamos-4",
+      "team_id": "mpl26-my-team-team-vamos",
+      "player_id": "mpl26-my-team-vamos-player-natco",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-vamos-5",
+      "team_id": "mpl26-my-team-team-vamos",
+      "player_id": "mpl26-my-team-vamos-player-zqeef",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-vamos-6",
+      "team_id": "mpl26-my-team-team-vamos",
+      "player_id": "mpl26-my-team-vamos-player-eyymal",
+      "competition_season_id": "mpl-my-season-18-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-pro-esports-1",
+      "team_id": "mpl26-kh-team-pro-esports",
+      "player_id": "mpl26-kh-pro-esports-player-sryimfelix",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-pro-esports-2",
+      "team_id": "mpl26-kh-team-pro-esports",
+      "player_id": "mpl26-kh-pro-esports-player-mp-the-king",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-pro-esports-3",
+      "team_id": "mpl26-kh-team-pro-esports",
+      "player_id": "mpl26-kh-pro-esports-player-saa",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-pro-esports-4",
+      "team_id": "mpl26-kh-team-pro-esports",
+      "player_id": "mpl26-kh-pro-esports-player-outplayed",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-pro-esports-5",
+      "team_id": "mpl26-kh-team-pro-esports",
+      "player_id": "mpl26-kh-pro-esports-player-ppppp",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-pro-esports-6",
+      "team_id": "mpl26-kh-team-pro-esports",
+      "player_id": "mpl26-kh-pro-esports-player-ez",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-pro-esports-7",
+      "team_id": "mpl26-kh-team-pro-esports",
+      "player_id": "mpl26-kh-pro-esports-player-catgod",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-galaxy-legends-1",
+      "team_id": "mpl26-kh-team-galaxy-legends",
+      "player_id": "mpl26-kh-galaxy-legends-player-ayzen",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-galaxy-legends-2",
+      "team_id": "mpl26-kh-team-galaxy-legends",
+      "player_id": "mpl26-kh-galaxy-legends-player-linnn",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-galaxy-legends-3",
+      "team_id": "mpl26-kh-team-galaxy-legends",
+      "player_id": "mpl26-kh-galaxy-legends-player-runnn",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-galaxy-legends-4",
+      "team_id": "mpl26-kh-team-galaxy-legends",
+      "player_id": "mpl26-kh-galaxy-legends-player-wickyyy",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-galaxy-legends-5",
+      "team_id": "mpl26-kh-team-galaxy-legends",
+      "player_id": "mpl26-kh-galaxy-legends-player-darkside",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-galaxy-legends-6",
+      "team_id": "mpl26-kh-team-galaxy-legends",
+      "player_id": "mpl26-kh-galaxy-legends-player-eldraa",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-galaxy-legends-7",
+      "team_id": "mpl26-kh-team-galaxy-legends",
+      "player_id": "mpl26-kh-galaxy-legends-player-bun-long",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-vigor-apex-1",
+      "team_id": "mpl26-kh-team-vigor-apex",
+      "player_id": "mpl26-kh-vigor-apex-player-shadoww",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-vigor-apex-2",
+      "team_id": "mpl26-kh-team-vigor-apex",
+      "player_id": "mpl26-kh-vigor-apex-player-detective",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-vigor-apex-3",
+      "team_id": "mpl26-kh-team-vigor-apex",
+      "player_id": "mpl26-kh-vigor-apex-player-raa",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-vigor-apex-4",
+      "team_id": "mpl26-kh-team-vigor-apex",
+      "player_id": "mpl26-kh-vigor-apex-player-vincen",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-vigor-apex-5",
+      "team_id": "mpl26-kh-team-vigor-apex",
+      "player_id": "mpl26-kh-vigor-apex-player-boxi",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-vigor-apex-6",
+      "team_id": "mpl26-kh-team-vigor-apex",
+      "player_id": "mpl26-kh-vigor-apex-player-chheop",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-vigor-apex-7",
+      "team_id": "mpl26-kh-team-vigor-apex",
+      "player_id": "mpl26-kh-vigor-apex-player-erlan",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-vigor-apex-8",
+      "team_id": "mpl26-kh-team-vigor-apex",
+      "player_id": "mpl26-kh-vigor-apex-player-d7",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-team-flash-kh-1",
+      "team_id": "mpl26-kh-team-team-flash-kh",
+      "player_id": "mpl26-kh-team-flash-kh-player-aries",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-team-flash-kh-2",
+      "team_id": "mpl26-kh-team-team-flash-kh",
+      "player_id": "mpl26-kh-team-flash-kh-player-sakzuuu",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-team-flash-kh-3",
+      "team_id": "mpl26-kh-team-team-flash-kh",
+      "player_id": "mpl26-kh-team-flash-kh-player-oppi",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-team-flash-kh-4",
+      "team_id": "mpl26-kh-team-team-flash-kh",
+      "player_id": "mpl26-kh-team-flash-kh-player-layy",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-team-flash-kh-5",
+      "team_id": "mpl26-kh-team-team-flash-kh",
+      "player_id": "mpl26-kh-team-flash-kh-player-cypher",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-team-flash-kh-6",
+      "team_id": "mpl26-kh-team-team-flash-kh",
+      "player_id": "mpl26-kh-team-flash-kh-player-ravenn",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-team-flash-kh-7",
+      "team_id": "mpl26-kh-team-team-flash-kh",
+      "player_id": "mpl26-kh-team-flash-kh-player-seobabe",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-valhalla-1",
+      "team_id": "mpl26-kh-team-valhalla",
+      "player_id": "mpl26-kh-valhalla-player-wadu",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-valhalla-2",
+      "team_id": "mpl26-kh-team-valhalla",
+      "player_id": "mpl26-kh-valhalla-player-flick",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-valhalla-3",
+      "team_id": "mpl26-kh-team-valhalla",
+      "player_id": "mpl26-kh-valhalla-player-zee-x3",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-valhalla-4",
+      "team_id": "mpl26-kh-team-valhalla",
+      "player_id": "mpl26-kh-valhalla-player-xingg",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-valhalla-5",
+      "team_id": "mpl26-kh-team-valhalla",
+      "player_id": "mpl26-kh-valhalla-player-secret",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-valhalla-6",
+      "team_id": "mpl26-kh-team-valhalla",
+      "player_id": "mpl26-kh-valhalla-player-naja",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-valhalla-7",
+      "team_id": "mpl26-kh-team-valhalla",
+      "player_id": "mpl26-kh-valhalla-player-nelson",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-team-rvz-1",
+      "team_id": "mpl26-kh-team-team-rvz",
+      "player_id": "mpl26-kh-team-rvz-player-nero",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-team-rvz-2",
+      "team_id": "mpl26-kh-team-team-rvz",
+      "player_id": "mpl26-kh-team-rvz-player-vben",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-team-rvz-3",
+      "team_id": "mpl26-kh-team-team-rvz",
+      "player_id": "mpl26-kh-team-rvz-player-souur",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-team-rvz-4",
+      "team_id": "mpl26-kh-team-team-rvz",
+      "player_id": "mpl26-kh-team-rvz-player-kwayne",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-team-rvz-5",
+      "team_id": "mpl26-kh-team-team-rvz",
+      "player_id": "mpl26-kh-team-rvz-player-virgil",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-team-rvz-6",
+      "team_id": "mpl26-kh-team-team-rvz",
+      "player_id": "mpl26-kh-team-rvz-player-kanhori",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-team-rvz-7",
+      "team_id": "mpl26-kh-team-team-rvz",
+      "player_id": "mpl26-kh-team-rvz-player-hero",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-team-rvz-8",
+      "team_id": "mpl26-kh-team-team-rvz",
+      "player_id": "mpl26-kh-team-rvz-player-superrtx",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-see-you-soon-1",
+      "team_id": "mpl26-kh-team-see-you-soon",
+      "player_id": "mpl26-kh-see-you-soon-player-cyann",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-see-you-soon-2",
+      "team_id": "mpl26-kh-team-see-you-soon",
+      "player_id": "mpl26-kh-see-you-soon-player-chma",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-see-you-soon-3",
+      "team_id": "mpl26-kh-team-see-you-soon",
+      "player_id": "mpl26-kh-see-you-soon-player-biimo-the-key",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-see-you-soon-4",
+      "team_id": "mpl26-kh-team-see-you-soon",
+      "player_id": "mpl26-kh-see-you-soon-player-nhazz1",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-see-you-soon-5",
+      "team_id": "mpl26-kh-team-see-you-soon",
+      "player_id": "mpl26-kh-see-you-soon-player-sugar",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-see-you-soon-6",
+      "team_id": "mpl26-kh-team-see-you-soon",
+      "player_id": "mpl26-kh-see-you-soon-player-aiden",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-see-you-soon-7",
+      "team_id": "mpl26-kh-team-see-you-soon",
+      "player_id": "mpl26-kh-see-you-soon-player-nezy",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-tnr-esports-1",
+      "team_id": "mpl26-kh-team-tnr-esports",
+      "player_id": "mpl26-kh-tnr-esports-player-mercyy",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-tnr-esports-2",
+      "team_id": "mpl26-kh-team-tnr-esports",
+      "player_id": "mpl26-kh-tnr-esports-player-alfonso",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-tnr-esports-3",
+      "team_id": "mpl26-kh-team-tnr-esports",
+      "player_id": "mpl26-kh-tnr-esports-player-remy",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-tnr-esports-4",
+      "team_id": "mpl26-kh-team-tnr-esports",
+      "player_id": "mpl26-kh-tnr-esports-player-sivetzy",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-tnr-esports-5",
+      "team_id": "mpl26-kh-team-tnr-esports",
+      "player_id": "mpl26-kh-tnr-esports-player-tyyy",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-tnr-esports-6",
+      "team_id": "mpl26-kh-team-tnr-esports",
+      "player_id": "mpl26-kh-tnr-esports-player-romeooo",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-tnr-esports-7",
+      "team_id": "mpl26-kh-team-tnr-esports",
+      "player_id": "mpl26-kh-tnr-esports-player-haruki",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-tnr-esports-8",
+      "team_id": "mpl26-kh-team-tnr-esports",
+      "player_id": "mpl26-kh-tnr-esports-player-nether",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-evil-eye-esports-1",
+      "team_id": "mpl26-kh-team-evil-eye-esports",
+      "player_id": "mpl26-kh-evil-eye-esports-player-atmmm",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-evil-eye-esports-2",
+      "team_id": "mpl26-kh-team-evil-eye-esports",
+      "player_id": "mpl26-kh-evil-eye-esports-player-hyunn",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-evil-eye-esports-3",
+      "team_id": "mpl26-kh-team-evil-eye-esports",
+      "player_id": "mpl26-kh-evil-eye-esports-player-crimson",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-evil-eye-esports-4",
+      "team_id": "mpl26-kh-team-evil-eye-esports",
+      "player_id": "mpl26-kh-evil-eye-esports-player-venlyy",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-evil-eye-esports-5",
+      "team_id": "mpl26-kh-team-evil-eye-esports",
+      "player_id": "mpl26-kh-evil-eye-esports-player-ktank-socute",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-evil-eye-esports-6",
+      "team_id": "mpl26-kh-team-evil-eye-esports",
+      "player_id": "mpl26-kh-evil-eye-esports-player-ruku",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-evil-eye-esports-7",
+      "team_id": "mpl26-kh-team-evil-eye-esports",
+      "player_id": "mpl26-kh-evil-eye-esports-player-xeno",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-galaxy-phoenix-1",
+      "team_id": "mpl26-kh-team-galaxy-phoenix",
+      "player_id": "mpl26-kh-galaxy-phoenix-player-lingg",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-galaxy-phoenix-2",
+      "team_id": "mpl26-kh-team-galaxy-phoenix",
+      "player_id": "mpl26-kh-galaxy-phoenix-player-fahh",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-galaxy-phoenix-3",
+      "team_id": "mpl26-kh-team-galaxy-phoenix",
+      "player_id": "mpl26-kh-galaxy-phoenix-player-sofia",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-galaxy-phoenix-4",
+      "team_id": "mpl26-kh-team-galaxy-phoenix",
+      "player_id": "mpl26-kh-galaxy-phoenix-player-winnie",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-galaxy-phoenix-5",
+      "team_id": "mpl26-kh-team-galaxy-phoenix",
+      "player_id": "mpl26-kh-galaxy-phoenix-player-lemaa",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-galaxy-phoenix-6",
+      "team_id": "mpl26-kh-team-galaxy-phoenix",
+      "player_id": "mpl26-kh-galaxy-phoenix-player-yingg",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-galaxy-phoenix-7",
+      "team_id": "mpl26-kh-team-galaxy-phoenix",
+      "player_id": "mpl26-kh-galaxy-phoenix-player-chincaaw",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-kh-galaxy-phoenix-8",
+      "team_id": "mpl26-kh-team-galaxy-phoenix",
+      "player_id": "mpl26-kh-galaxy-phoenix-player-ririth",
+      "competition_season_id": "mpl-kh-season-11-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-ignite-gaming-1",
+      "team_id": "mpl26-sg-team-ignite-gaming",
+      "player_id": "mpl26-sg-ignite-gaming-player-diablo",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-ignite-gaming-2",
+      "team_id": "mpl26-sg-team-ignite-gaming",
+      "player_id": "mpl26-sg-ignite-gaming-player-kelvin",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-ignite-gaming-3",
+      "team_id": "mpl26-sg-team-ignite-gaming",
+      "player_id": "mpl26-sg-ignite-gaming-player-jayy",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-ignite-gaming-4",
+      "team_id": "mpl26-sg-team-ignite-gaming",
+      "player_id": "mpl26-sg-ignite-gaming-player-hynnie",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-ignite-gaming-5",
+      "team_id": "mpl26-sg-team-ignite-gaming",
+      "player_id": "mpl26-sg-ignite-gaming-player-hadess",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-ignite-gaming-6",
+      "team_id": "mpl26-sg-team-ignite-gaming",
+      "player_id": "mpl26-sg-ignite-gaming-player-drinn",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evil-1",
+      "team_id": "mpl26-sg-team-evil",
+      "player_id": "mpl26-sg-evil-player-gear",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evil-2",
+      "team_id": "mpl26-sg-team-evil",
+      "player_id": "mpl26-sg-evil-player-brayyy",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evil-3",
+      "team_id": "mpl26-sg-team-evil",
+      "player_id": "mpl26-sg-evil-player-stowm",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evil-4",
+      "team_id": "mpl26-sg-team-evil",
+      "player_id": "mpl26-sg-evil-player-venn",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evil-5",
+      "team_id": "mpl26-sg-team-evil",
+      "player_id": "mpl26-sg-evil-player-powerful",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evil-6",
+      "team_id": "mpl26-sg-team-evil",
+      "player_id": "mpl26-sg-evil-player-brock",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evil-7",
+      "team_id": "mpl26-sg-team-evil",
+      "player_id": "mpl26-sg-evil-player-ridakk",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-lefaucheux-esports-1",
+      "team_id": "mpl26-sg-team-lefaucheux-esports",
+      "player_id": "mpl26-sg-lefaucheux-esports-player-saiko",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-lefaucheux-esports-2",
+      "team_id": "mpl26-sg-team-lefaucheux-esports",
+      "player_id": "mpl26-sg-lefaucheux-esports-player-nixie",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-lefaucheux-esports-3",
+      "team_id": "mpl26-sg-team-lefaucheux-esports",
+      "player_id": "mpl26-sg-lefaucheux-esports-player-peko",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-lefaucheux-esports-4",
+      "team_id": "mpl26-sg-team-lefaucheux-esports",
+      "player_id": "mpl26-sg-lefaucheux-esports-player-caanz",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-lefaucheux-esports-5",
+      "team_id": "mpl26-sg-team-lefaucheux-esports",
+      "player_id": "mpl26-sg-lefaucheux-esports-player-xswaypear",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-sindicate-esports-1",
+      "team_id": "mpl26-sg-team-sindicate-esports",
+      "player_id": "mpl26-sg-sindicate-esports-player-xeron",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-sindicate-esports-2",
+      "team_id": "mpl26-sg-team-sindicate-esports",
+      "player_id": "mpl26-sg-sindicate-esports-player-eori",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-sindicate-esports-3",
+      "team_id": "mpl26-sg-team-sindicate-esports",
+      "player_id": "mpl26-sg-sindicate-esports-player-slowly",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-sindicate-esports-4",
+      "team_id": "mpl26-sg-team-sindicate-esports",
+      "player_id": "mpl26-sg-sindicate-esports-player-shadowz",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-sindicate-esports-5",
+      "team_id": "mpl26-sg-team-sindicate-esports",
+      "player_id": "mpl26-sg-sindicate-esports-player-j3rry",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-sindicate-esports-6",
+      "team_id": "mpl26-sg-team-sindicate-esports",
+      "player_id": "mpl26-sg-sindicate-esports-player-bunboireborn",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-sindicate-esports-7",
+      "team_id": "mpl26-sg-team-sindicate-esports",
+      "player_id": "mpl26-sg-sindicate-esports-player-albird",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-kingdom-esports-1",
+      "team_id": "mpl26-sg-team-kingdom-esports",
+      "player_id": "mpl26-sg-kingdom-esports-player-yuta",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-kingdom-esports-2",
+      "team_id": "mpl26-sg-team-kingdom-esports",
+      "player_id": "mpl26-sg-kingdom-esports-player-decay",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-kingdom-esports-3",
+      "team_id": "mpl26-sg-team-kingdom-esports",
+      "player_id": "mpl26-sg-kingdom-esports-player-ryzenn",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-kingdom-esports-4",
+      "team_id": "mpl26-sg-team-kingdom-esports",
+      "player_id": "mpl26-sg-kingdom-esports-player-marcussqt",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-kingdom-esports-5",
+      "team_id": "mpl26-sg-team-kingdom-esports",
+      "player_id": "mpl26-sg-kingdom-esports-player-javskiee",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-kingdom-esports-6",
+      "team_id": "mpl26-sg-team-kingdom-esports",
+      "player_id": "mpl26-sg-kingdom-esports-player-murphies",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-kingdom-esports-7",
+      "team_id": "mpl26-sg-team-kingdom-esports",
+      "player_id": "mpl26-sg-kingdom-esports-player-shoku",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-absolute-zero-1",
+      "team_id": "mpl26-sg-team-absolute-zero",
+      "player_id": "mpl26-sg-absolute-zero-player-lehm",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-absolute-zero-2",
+      "team_id": "mpl26-sg-team-absolute-zero",
+      "player_id": "mpl26-sg-absolute-zero-player-rayyan",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-absolute-zero-3",
+      "team_id": "mpl26-sg-team-absolute-zero",
+      "player_id": "mpl26-sg-absolute-zero-player-xm",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-absolute-zero-4",
+      "team_id": "mpl26-sg-team-absolute-zero",
+      "player_id": "mpl26-sg-absolute-zero-player-crayon",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-absolute-zero-5",
+      "team_id": "mpl26-sg-team-absolute-zero",
+      "player_id": "mpl26-sg-absolute-zero-player-jjh",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-absolute-zero-6",
+      "team_id": "mpl26-sg-team-absolute-zero",
+      "player_id": "mpl26-sg-absolute-zero-player-jeremy",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-absolute-zero-7",
+      "team_id": "mpl26-sg-team-absolute-zero",
+      "player_id": "mpl26-sg-absolute-zero-player-gabrielll",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-absolute-zero-8",
+      "team_id": "mpl26-sg-team-absolute-zero",
+      "player_id": "mpl26-sg-absolute-zero-player-chasexl",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-wisp-inc-1",
+      "team_id": "mpl26-sg-team-wisp-inc",
+      "player_id": "mpl26-sg-wisp-inc-player-bunboireborn",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-wisp-inc-2",
+      "team_id": "mpl26-sg-team-wisp-inc",
+      "player_id": "mpl26-sg-wisp-inc-player-bust",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-wisp-inc-3",
+      "team_id": "mpl26-sg-team-wisp-inc",
+      "player_id": "mpl26-sg-wisp-inc-player-twirl",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-wisp-inc-4",
+      "team_id": "mpl26-sg-team-wisp-inc",
+      "player_id": "mpl26-sg-wisp-inc-player-zyoskiee",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-wisp-inc-5",
+      "team_id": "mpl26-sg-team-wisp-inc",
+      "player_id": "mpl26-sg-wisp-inc-player-leno",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-wisp-inc-6",
+      "team_id": "mpl26-sg-team-wisp-inc",
+      "player_id": "mpl26-sg-wisp-inc-player-banana-cake",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-wisp-inc-7",
+      "team_id": "mpl26-sg-team-wisp-inc",
+      "player_id": "mpl26-sg-wisp-inc-player-katsuya",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-nexora-1",
+      "team_id": "mpl26-sg-team-nexora",
+      "player_id": "mpl26-sg-nexora-player-bian",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-nexora-2",
+      "team_id": "mpl26-sg-team-nexora",
+      "player_id": "mpl26-sg-nexora-player-i-guess-bro",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-nexora-3",
+      "team_id": "mpl26-sg-team-nexora",
+      "player_id": "mpl26-sg-nexora-player-raynnn",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-nexora-4",
+      "team_id": "mpl26-sg-team-nexora",
+      "player_id": "mpl26-sg-nexora-player-domj",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-nexora-5",
+      "team_id": "mpl26-sg-team-nexora",
+      "player_id": "mpl26-sg-nexora-player-silent",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-nexora-6",
+      "team_id": "mpl26-sg-team-nexora",
+      "player_id": "mpl26-sg-nexora-player-crypt",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-nexora-7",
+      "team_id": "mpl26-sg-team-nexora",
+      "player_id": "mpl26-sg-nexora-player-asheee",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-ex-factor-1",
+      "team_id": "mpl26-sg-team-ex-factor",
+      "player_id": "mpl26-sg-ex-factor-player-reze",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-ex-factor-2",
+      "team_id": "mpl26-sg-team-ex-factor",
+      "player_id": "mpl26-sg-ex-factor-player-fateqt",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-ex-factor-3",
+      "team_id": "mpl26-sg-team-ex-factor",
+      "player_id": "mpl26-sg-ex-factor-player-ronnn",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-ex-factor-4",
+      "team_id": "mpl26-sg-team-ex-factor",
+      "player_id": "mpl26-sg-ex-factor-player-naako",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-ex-factor-5",
+      "team_id": "mpl26-sg-team-ex-factor",
+      "player_id": "mpl26-sg-ex-factor-player-finnskie",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-ex-factor-6",
+      "team_id": "mpl26-sg-team-ex-factor",
+      "player_id": "mpl26-sg-ex-factor-player-kayz",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-ex-factor-7",
+      "team_id": "mpl26-sg-team-ex-factor",
+      "player_id": "mpl26-sg-ex-factor-player-stuffqt",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evergarden-1",
+      "team_id": "mpl26-sg-team-evergarden",
+      "player_id": "mpl26-sg-evergarden-player-king-kaori",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evergarden-2",
+      "team_id": "mpl26-sg-team-evergarden",
+      "player_id": "mpl26-sg-evergarden-player-aress",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evergarden-3",
+      "team_id": "mpl26-sg-team-evergarden",
+      "player_id": "mpl26-sg-evergarden-player-zaphh",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evergarden-4",
+      "team_id": "mpl26-sg-team-evergarden",
+      "player_id": "mpl26-sg-evergarden-player-bingsu",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evergarden-5",
+      "team_id": "mpl26-sg-team-evergarden",
+      "player_id": "mpl26-sg-evergarden-player-maxinee",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evergarden-6",
+      "team_id": "mpl26-sg-team-evergarden",
+      "player_id": "mpl26-sg-evergarden-player-paultzy",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-sg-evergarden-7",
+      "team_id": "mpl26-sg-team-evergarden",
+      "player_id": "mpl26-sg-evergarden-player-boeyyy",
+      "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-team-falcons-1",
+      "team_id": "mpl26-mena-team-team-falcons",
+      "player_id": "mpl26-mena-team-falcons-player-mumu",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-team-falcons-2",
+      "team_id": "mpl26-mena-team-team-falcons",
+      "player_id": "mpl26-mena-team-falcons-player-xeno",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-team-falcons-3",
+      "team_id": "mpl26-mena-team-team-falcons",
+      "player_id": "mpl26-mena-team-falcons-player-cuffin",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-team-falcons-4",
+      "team_id": "mpl26-mena-team-team-falcons",
+      "player_id": "mpl26-mena-team-falcons-player-saano",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-team-falcons-5",
+      "team_id": "mpl26-mena-team-team-falcons",
+      "player_id": "mpl26-mena-team-falcons-player-trolll",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-team-falcons-6",
+      "team_id": "mpl26-mena-team-team-falcons",
+      "player_id": "mpl26-mena-team-falcons-player-koba",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-titan-esports-club-ar-1",
+      "team_id": "mpl26-mena-team-titan-esports-club-ar",
+      "player_id": "mpl26-mena-titan-esports-club-ar-player-ammar",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-titan-esports-club-ar-2",
+      "team_id": "mpl26-mena-team-titan-esports-club-ar",
+      "player_id": "mpl26-mena-titan-esports-club-ar-player-throwboy",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-titan-esports-club-ar-3",
+      "team_id": "mpl26-mena-team-titan-esports-club-ar",
+      "player_id": "mpl26-mena-titan-esports-club-ar-player-quanok",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-titan-esports-club-ar-4",
+      "team_id": "mpl26-mena-team-titan-esports-club-ar",
+      "player_id": "mpl26-mena-titan-esports-club-ar-player-carvi",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-titan-esports-club-ar-5",
+      "team_id": "mpl26-mena-team-titan-esports-club-ar",
+      "player_id": "mpl26-mena-titan-esports-club-ar-player-boro",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-titan-esports-club-ar-6",
+      "team_id": "mpl26-mena-team-titan-esports-club-ar",
+      "player_id": "mpl26-mena-titan-esports-club-ar-player-alpho",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-titan-esports-club-ar-7",
+      "team_id": "mpl26-mena-team-titan-esports-club-ar",
+      "player_id": "mpl26-mena-titan-esports-club-ar-player-sanz",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-titan-esports-club-ar-8",
+      "team_id": "mpl26-mena-team-titan-esports-club-ar",
+      "player_id": "mpl26-mena-titan-esports-club-ar-player-venox",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-xprojekt-1",
+      "team_id": "mpl26-mena-team-xprojekt",
+      "player_id": "mpl26-mena-xprojekt-player-wega",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-xprojekt-2",
+      "team_id": "mpl26-mena-team-xprojekt",
+      "player_id": "mpl26-mena-xprojekt-player-super-rival",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-xprojekt-3",
+      "team_id": "mpl26-mena-team-xprojekt",
+      "player_id": "mpl26-mena-xprojekt-player-after-dark",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-xprojekt-4",
+      "team_id": "mpl26-mena-team-xprojekt",
+      "player_id": "mpl26-mena-xprojekt-player-xyve",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-xprojekt-5",
+      "team_id": "mpl26-mena-team-xprojekt",
+      "player_id": "mpl26-mena-xprojekt-player-maro",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-geekay-esports-1",
+      "team_id": "mpl26-mena-team-geekay-esports",
+      "player_id": "mpl26-mena-geekay-esports-player-lighto",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-geekay-esports-2",
+      "team_id": "mpl26-mena-team-geekay-esports",
+      "player_id": "mpl26-mena-geekay-esports-player-aether",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-geekay-esports-3",
+      "team_id": "mpl26-mena-team-geekay-esports",
+      "player_id": "mpl26-mena-geekay-esports-player-kurttzy",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-geekay-esports-4",
+      "team_id": "mpl26-mena-team-geekay-esports",
+      "player_id": "mpl26-mena-geekay-esports-player-speedy",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-geekay-esports-5",
+      "team_id": "mpl26-mena-team-geekay-esports",
+      "player_id": "mpl26-mena-geekay-esports-player-shen",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-geekay-esports-6",
+      "team_id": "mpl26-mena-team-geekay-esports",
+      "player_id": "mpl26-mena-geekay-esports-player-seven",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-geekay-esports-7",
+      "team_id": "mpl26-mena-team-geekay-esports",
+      "player_id": "mpl26-mena-geekay-esports-player-aody",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-gs-team-1",
+      "team_id": "mpl26-mena-team-gs-team",
+      "player_id": "mpl26-mena-gs-team-player-heads",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-gs-team-2",
+      "team_id": "mpl26-mena-team-gs-team",
+      "player_id": "mpl26-mena-gs-team-player-bazo",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-gs-team-3",
+      "team_id": "mpl26-mena-team-gs-team",
+      "player_id": "mpl26-mena-gs-team-player-mio",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-gs-team-4",
+      "team_id": "mpl26-mena-team-gs-team",
+      "player_id": "mpl26-mena-gs-team-player-acezu",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-gs-team-5",
+      "team_id": "mpl26-mena-team-gs-team",
+      "player_id": "mpl26-mena-gs-team-player-risecrim",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-gs-team-6",
+      "team_id": "mpl26-mena-team-gs-team",
+      "player_id": "mpl26-mena-gs-team-player-kenji",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-twisted-minds-1",
+      "team_id": "mpl26-mena-team-twisted-minds",
+      "player_id": "mpl26-mena-twisted-minds-player-k7",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-twisted-minds-2",
+      "team_id": "mpl26-mena-team-twisted-minds",
+      "player_id": "mpl26-mena-twisted-minds-player-supermohaa",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-twisted-minds-3",
+      "team_id": "mpl26-mena-team-twisted-minds",
+      "player_id": "mpl26-mena-twisted-minds-player-xavy",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-twisted-minds-4",
+      "team_id": "mpl26-mena-team-twisted-minds",
+      "player_id": "mpl26-mena-twisted-minds-player-bader",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-twisted-minds-5",
+      "team_id": "mpl26-mena-team-twisted-minds",
+      "player_id": "mpl26-mena-twisted-minds-player-heroshi",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-twisted-minds-6",
+      "team_id": "mpl26-mena-team-twisted-minds",
+      "player_id": "mpl26-mena-twisted-minds-player-shido",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-twisted-minds-7",
+      "team_id": "mpl26-mena-team-twisted-minds",
+      "player_id": "mpl26-mena-twisted-minds-player-tiger",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-will-of-d-1",
+      "team_id": "mpl26-mena-team-will-of-d",
+      "player_id": "mpl26-mena-will-of-d-player-dark-lord",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-will-of-d-2",
+      "team_id": "mpl26-mena-team-will-of-d",
+      "player_id": "mpl26-mena-will-of-d-player-swagger",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-will-of-d-3",
+      "team_id": "mpl26-mena-team-will-of-d",
+      "player_id": "mpl26-mena-will-of-d-player-shizu",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-will-of-d-4",
+      "team_id": "mpl26-mena-team-will-of-d",
+      "player_id": "mpl26-mena-will-of-d-player-pharaoh",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-will-of-d-5",
+      "team_id": "mpl26-mena-team-will-of-d",
+      "player_id": "mpl26-mena-will-of-d-player-super1or",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-will-of-d-6",
+      "team_id": "mpl26-mena-team-will-of-d",
+      "player_id": "mpl26-mena-will-of-d-player-akashanks",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-will-of-d-7",
+      "team_id": "mpl26-mena-team-will-of-d",
+      "player_id": "mpl26-mena-will-of-d-player-lorenzo",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-will-of-d-8",
+      "team_id": "mpl26-mena-team-will-of-d",
+      "player_id": "mpl26-mena-will-of-d-player-gamba",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-axe-okami-1",
+      "team_id": "mpl26-mena-team-axe-okami",
+      "player_id": "mpl26-mena-axe-okami-player-soloboyy",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-axe-okami-2",
+      "team_id": "mpl26-mena-team-axe-okami",
+      "player_id": "mpl26-mena-axe-okami-player-ninjakoo",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-axe-okami-3",
+      "team_id": "mpl26-mena-team-axe-okami",
+      "player_id": "mpl26-mena-axe-okami-player-salamanca",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-axe-okami-4",
+      "team_id": "mpl26-mena-team-axe-okami",
+      "player_id": "mpl26-mena-axe-okami-player-rudo",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-axe-okami-5",
+      "team_id": "mpl26-mena-team-axe-okami",
+      "player_id": "mpl26-mena-axe-okami-player-shadowlord",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-mena-axe-okami-6",
+      "team_id": "mpl26-mena-team-axe-okami",
+      "player_id": "mpl26-mena-axe-okami-player-randy",
+      "competition_season_id": "mpl-mena-season-10-2026",
+      "registered_at": 1790000000000
+    }
+  ]
+}

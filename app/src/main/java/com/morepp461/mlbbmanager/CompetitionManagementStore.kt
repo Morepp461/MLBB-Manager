@@ -553,6 +553,105 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         return id
     }
 
+    fun createCommunityCompetition(name:String,countryId:String,startsAt:Long,endsAt:Long,legs:Int=1,bestOf:Int=3):String {
+        require(name.trim().length in 3..80){"Nama kompetisi harus 3-80 karakter."}
+        require(legs in 1..2 && bestOf in setOf(1,2,3,5,7,9) && endsAt>=startsAt){"Format atau tanggal kompetisi komunitas tidak valid."}
+        val db=writableDatabase
+        val region=q(db,"SELECT region_id FROM countries WHERE id=?",arrayOf(countryId)) ?: error("Negara tidak ditemukan.")
+        val competitionId="community:${UUID.randomUUID()}"
+        val seasonId="$competitionId:season-1"
+        val rulesId="$competitionId:rules-v1"
+        val rulesVersion="community-v1"
+        val rulesJson="""{"format_key":"COMMUNITY_ROUND_ROBIN","legs":$legs,"best_of":$bestOf,"win_points":1,"draw_points":0,"loss_points":0,"playoff_teams":0,"regional_qualification":false,"source":"game-generated"}"""
+        val hash=MessageDigest.getInstance("SHA-256").digest(rulesJson.toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it)}
+        db.beginTransaction()
+        try {
+            db.insertWithOnConflict("data_sources",null,ContentValues().apply {
+                put("source_id","source:stage5-community");put("source_name","MLBB Manager generated community competition")
+                put("source_url","game://community-competition");put("license_id","CC0-1.0")
+                put("retrieved_at",System.currentTimeMillis());put("notes","Original in-game generated competition format. Not an official regional qualification path.")
+            },SQLiteDatabase.CONFLICT_IGNORE)
+            db.insertOrThrow("competitions",null,ContentValues().apply {
+                put("id",competitionId);put("name",name.trim());put("region_id",region);put("country_id",countryId)
+                put("tier","COMMUNITY");put("is_active",1);put("source_id","source:stage5-community")
+            })
+            db.insertOrThrow("competition_rules",null,ContentValues().apply {
+                put("id",rulesId);put("competition_id",competitionId);put("rules_version",rulesVersion)
+                put("rules_json",rulesJson);put("content_hash",hash);put("is_official",0)
+            })
+            db.insertOrThrow("competition_seasons",null,ContentValues().apply {
+                put("id",seasonId);put("competition_id",competitionId);put("season_label","Community Season 1")
+                put("starts_at",java.time.Instant.ofEpochMilli(startsAt).atZone(ZoneId.of("Asia/Jakarta")).toLocalDate().toString())
+                put("ends_at",java.time.Instant.ofEpochMilli(endsAt).atZone(ZoneId.of("Asia/Jakarta")).toLocalDate().toString())
+                put("rule_snapshot_id",rulesId)
+            })
+            db.insertOrThrow("stages",null,ContentValues().apply {
+                put("id","stage:$seasonId:regular");put("season_id",seasonId);put("name","Community League")
+                put("stage_order",1);put("format_key","COMMUNITY_ROUND_ROBIN")
+            })
+            db.insertOrThrow("competition_format_profiles",null,ContentValues().apply {
+                put("competition_id",competitionId);put("format_key","COMMUNITY_ROUND_ROBIN")
+                put("regular_legs",legs);put("regular_best_of",bestOf);put("win_points",1);put("draw_points",0)
+                put("loss_points",0);put("close_loss_points",0);put("playoff_teams",0);put("playoff_format","NONE")
+                put("playoff_early_best_of",bestOf);put("group_count",0);put("verified",1)
+                put("source_url","game://community-competition");put("source_note","Generated in-game community event; no regional qualification.")
+                put("rules_version",rulesVersion);put("updated_at",System.currentTimeMillis())
+            })
+            db.insertOrThrow("calendar_events",null,ContentValues().apply {
+                put("id","cal:season:$seasonId");put("event_type","COMPETITION");put("title",name.trim())
+                put("starts_at",startsAt);put("ends_at",endsAt);put("timezone_id","Asia/Jakarta")
+                put("competition_season_id",seasonId);put("status","SCHEDULED");put("created_at",System.currentTimeMillis())
+            })
+            db.setTransactionSuccessful()
+            return seasonId
+        } finally { db.endTransaction() }
+    }
+
+    fun eligibleCommunityTeams(seasonId:String):List<Stage5TeamOption> {
+        val db=readableDatabase
+        val rule=db.rawQuery("SELECT c.country_id FROM competition_seasons s JOIN competitions c ON c.id=s.competition_id WHERE s.id=? AND c.tier IN ('COMMUNITY','SEMI_PRO')",arrayOf(seasonId)).use { c ->
+            require(c.moveToFirst()){"Bukan kompetisi komunitas/semi-pro."};c.getString(0)
+        }
+        val rows=mutableListOf<Stage5TeamOption>()
+        db.rawQuery("""SELECT t.id,t.name,o.name,COALESCE(t.country_id,o.country_id),COUNT(m.player_id)
+            FROM teams t JOIN organizations o ON o.id=t.organization_id
+            LEFT JOIN team_roster_memberships m ON m.team_id=t.id AND m.left_at IS NULL
+            WHERE t.is_active=1 AND NOT EXISTS(SELECT 1 FROM competition_entries e WHERE e.season_id=? AND e.team_id=t.id)
+            GROUP BY t.id,t.name,o.name,COALESCE(t.country_id,o.country_id) HAVING COUNT(m.player_id)>=5 ORDER BY o.name,t.name""",
+            arrayOf(seasonId)).use { c ->
+            while(c.moveToNext()) {
+                val country=if(c.isNull(3))"" else c.getString(3)
+                if(country==rule) rows+=Stage5TeamOption(c.getString(0),c.getString(1),c.getString(2),country,c.getInt(4),"")
+            }
+        }
+        return rows
+    }
+
+    fun registerCommunityTeam(seasonId:String,teamId:String) {
+        val db=writableDatabase
+        val country=q(db,"SELECT c.country_id FROM competition_seasons s JOIN competitions c ON c.id=s.competition_id WHERE s.id=? AND c.tier IN ('COMMUNITY','SEMI_PRO')",arrayOf(seasonId))
+            ?: error("Kompetisi komunitas tidak ditemukan.")
+        val team=db.rawQuery("""SELECT t.team_type,COALESCE(t.country_id,o.country_id),t.organization_id
+            FROM teams t JOIN organizations o ON o.id=t.organization_id WHERE t.id=? AND t.is_active=1""",arrayOf(teamId)).use { c ->
+            require(c.moveToFirst()){"Tim tidak ditemukan."};arrayOf(c.getString(0),c.getString(1),c.getString(2))
+        }
+        require(team[1]==country){"Tim harus berasal dari negara kompetisi komunitas."}
+        val roster=mutableListOf<String>()
+        db.rawQuery("SELECT player_id FROM team_roster_memberships WHERE team_id=? AND left_at IS NULL",arrayOf(teamId)).use { c -> while(c.moveToNext())roster+=c.getString(0) }
+        require(roster.size>=5){"Minimal lima pemain aktif diperlukan."}
+        val now=System.currentTimeMillis()
+        roster.forEach { playerId ->
+            if(q(db,"SELECT 1 FROM roster_registrations WHERE team_id=? AND player_id=? AND competition_season_id=? AND released_at IS NULL",arrayOf(teamId,playerId,seasonId))==null)
+                db.insertOrThrow("roster_registrations",null,ContentValues().apply {
+                    put("id","community:$seasonId:$teamId:$playerId");put("team_id",teamId);put("player_id",playerId)
+                    put("competition_season_id",seasonId);put("registered_at",now)
+                })
+        }
+        db.insertOrThrow("competition_entries",null,ContentValues().apply {
+            put("season_id",seasonId);put("team_id",teamId);put("seed",0);put("registered_at",now)
+        })
+    }
+
     fun eligibleTeams(seasonId:String,careerId:Long):List<Stage5TeamOption> {
         val db=readableDatabase
         val rule=db.rawQuery("""SELECT s.competition_id,p.rules_version,c.tier FROM competition_seasons s

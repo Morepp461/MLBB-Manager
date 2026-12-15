@@ -20,6 +20,7 @@ internal object Stage5Schema {
                 win_points INTEGER NOT NULL DEFAULT 1 CHECK(win_points BETWEEN 0 AND 10),
                 draw_points INTEGER NOT NULL DEFAULT 0 CHECK(draw_points BETWEEN 0 AND 10),
                 loss_points INTEGER NOT NULL DEFAULT 0 CHECK(loss_points BETWEEN 0 AND 10),
+                close_loss_points INTEGER NOT NULL DEFAULT 0 CHECK(close_loss_points BETWEEN 0 AND 10),
                 playoff_teams INTEGER NOT NULL DEFAULT 0 CHECK(playoff_teams BETWEEN 0 AND 32),
                 playoff_format TEXT NOT NULL DEFAULT 'NONE',
                 group_count INTEGER NOT NULL DEFAULT 0 CHECK(group_count BETWEEN 0 AND 16),
@@ -104,6 +105,8 @@ internal object Stage5Schema {
                 away_team_id TEXT,
                 home_source_node TEXT,
                 away_source_node TEXT,
+                home_source_outcome TEXT CHECK(home_source_outcome IS NULL OR home_source_outcome IN ('WINNER','LOSER')),
+                away_source_outcome TEXT CHECK(away_source_outcome IS NULL OR away_source_outcome IN ('WINNER','LOSER')),
                 winner_team_id TEXT,
                 loser_team_id TEXT,
                 best_of INTEGER NOT NULL CHECK(best_of BETWEEN 1 AND 9 AND best_of%2=1 OR best_of=2),
@@ -207,21 +210,21 @@ internal object Stage5Schema {
 
     private fun seedFormatProfiles(db: SQLiteDatabase) {
         val profiles = listOf(
-            Profile("mpl-id","MPL_DOUBLE_RR_HYBRID",2,3,1,0,0,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/Indonesia/Season_18","Double round robin BO3; one point per match win; top six advance; seeds 1-2 receive a bye; lower final and grand final BO7."),
-            Profile("mpl-ph","MPL_DOUBLE_RR_HYBRID",2,3,1,0,0,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/Philippines/Season_18","Double round robin BO3; top six advance; hybrid playoffs."),
-            Profile("mpl-my","MPL_DOUBLE_RR_HYBRID",2,3,1,0,0,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/Malaysia/Season_18","Double round robin BO3; top six advance; hybrid playoffs."),
-            Profile("mpl-mena","MPL_SINGLE_RR_HYBRID",1,3,3,0,0,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/MENA/Season_10","Single round robin BO3; match points 3/2/1/0 for 2-0 win, 2-1 win, 1-2 loss, 0-2 loss; top six advance."),
-            Profile("mpl-sg","MPL_GROUP_RR",2,2,3,1,0,6,"DOUBLE_ELIMINATION",2,true,"https://liquipedia.net/mobilelegends/MPL/Singapore/Season_12","Two groups of five; double round robin BO2; top three per group advance to six-team double-elimination playoffs."),
-            Profile("mpl-kh","MPL_FORMAT_PENDING",1,3,1,0,0,0,"NONE",0,false,"https://liquipedia.net/mobilelegends/MPL/Cambodia/Season_11","Format requires additional source verification; schedule generation remains fail-closed."),
-            Profile("mdl-id","DEVELOPMENT_ROUND_ROBIN",1,3,1,0,0,0,"NONE",0,true,"https://liquipedia.net/mobilelegends/MDL/Indonesia/Season_13","Development competition uses a single round robin; no regional qualification."),
-            Profile("mdl-ph","DEVELOPMENT_ROUND_ROBIN",1,3,1,0,0,0,"NONE",0,true,"https://liquipedia.net/mobilelegends/MDL/Philippines/Season_8","Development competition uses a single round robin; no regional qualification."),
-            Profile("mal-my","DEVELOPMENT_ROUND_ROBIN",1,3,1,0,0,0,"NONE",0,true,"https://liquipedia.net/mobilelegends/MLBB_Academy_League/Season_6","Development competition uses a single round robin; no regional qualification.")
+            Profile("mpl-id","MPL_DOUBLE_RR_HYBRID",2,3,1,0,0,0,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/Indonesia/Season_18","Double round robin BO3; one point per match win; top six advance; seeds 1-2 receive a bye; lower final and grand final BO7."),
+            Profile("mpl-ph","MPL_DOUBLE_RR_HYBRID",2,3,1,0,0,0,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/Philippines/Season_18","Double round robin BO3; top six advance; hybrid playoffs."),
+            Profile("mpl-my","MPL_DOUBLE_RR_HYBRID",2,3,1,0,0,0,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/Malaysia/Season_18","Double round robin BO3; top six advance; hybrid playoffs."),
+            Profile("mpl-mena","MPL_SINGLE_RR_HYBRID",1,3,3,0,0,1,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/MENA/Season_10","Single round robin BO3; match points 3/2/1/0 for 2-0 win, 2-1 win, 1-2 loss, 0-2 loss; top six advance."),
+            Profile("mpl-sg","MPL_GROUP_RR",2,2,3,1,0,0,6,"DOUBLE_ELIMINATION",2,true,"https://liquipedia.net/mobilelegends/MPL/Singapore/Season_12","Two groups of five; double round robin BO2; top three per group advance to six-team double-elimination playoffs."),
+            Profile("mpl-kh","MPL_FORMAT_PENDING",1,3,1,0,0,0,0,"NONE",0,false,"https://liquipedia.net/mobilelegends/MPL/Cambodia/Season_11","Format requires additional source verification; schedule generation remains fail-closed."),
+            Profile("mdl-id","DEVELOPMENT_ROUND_ROBIN",1,3,1,0,0,0,0,"NONE",0,true,"https://liquipedia.net/mobilelegends/MDL/Indonesia/Season_13","Development competition uses a single round robin; no regional qualification."),
+            Profile("mdl-ph","DEVELOPMENT_ROUND_ROBIN",1,3,1,0,0,0,0,"NONE",0,true,"https://liquipedia.net/mobilelegends/MDL/Philippines/Season_8","Development competition uses a single round robin; no regional qualification."),
+            Profile("mal-my","DEVELOPMENT_ROUND_ROBIN",1,3,1,0,0,0,0,"NONE",0,true,"https://liquipedia.net/mobilelegends/MLBB_Academy_League/Season_6","Development competition uses a single round robin; no regional qualification.")
         )
         profiles.forEach { p ->
             db.insertWithOnConflict("competition_format_profiles",null,ContentValues().apply {
                 put("competition_id",p.id); put("format_key",p.key); put("regular_legs",p.legs)
                 put("regular_best_of",p.bo); put("win_points",p.win); put("draw_points",p.draw)
-                put("loss_points",p.loss); put("playoff_teams",p.playoffTeams)
+                put("loss_points",p.loss); put("close_loss_points",p.closeLoss); put("playoff_teams",p.playoffTeams)
                 put("playoff_format",p.playoff); put("group_count",p.groups)
                 put("verified",if(p.verified) 1 else 0); put("source_url",p.url)
                 put("source_note",p.note); put("rules_version","stage5-2026-v1")
@@ -232,7 +235,7 @@ internal object Stage5Schema {
 
     private data class Profile(
         val id:String,val key:String,val legs:Int,val bo:Int,val win:Int,val draw:Int,
-        val loss:Int,val playoffTeams:Int,val playoff:String,val groups:Int,val verified:Boolean,
+        val loss:Int,val closeLoss:Int,val playoffTeams:Int,val playoff:String,val groups:Int,val verified:Boolean,
         val url:String,val note:String
     )
 }

@@ -29,7 +29,7 @@ A UTF-8 JSON document has a `manifest` object containing `package_id`, semantic 
 
 Supported record arrays: `organizations`, `owners`, `ownership_history`, `teams`, `players`, `player_citizenships`, `player_attributes`, `heroes`, `player_hero_proficiency`, `staff`, `staff_attributes`, `team_staff`, `roster_registrations`, `sponsors`, and `competitions`.
 
-Required fields and stable IDs are validated before insertion. Foreign keys and SQL CHECK constraints provide a second validation layer. A package is limited to 20 MiB and 50,000 rows per entity. The importer validates game-version compatibility, records SHA-256 in import history, and leaves user-imported packages inactive until explicit activation. Only one package can be active at a time.
+Required fields and stable IDs are validated before insertion. Foreign keys and SQL CHECK constraints provide a second validation layer. A package is limited to 20 MiB and 50,000 rows per entity. The importer validates game-version compatibility, enforces 6–10 active player registrations per team and season whenever a roster is supplied, records SHA-256 in import history, and leaves user-imported packages inactive until explicit activation. Only one package can be active at a time.
 
 Import is atomic: malformed, incompatible, duplicate, or relationally invalid content rolls back package metadata and every inserted record. Importer never updates existing records silently. It explicitly rejects `competition_rules`, `team_slots`, and `slot_configuration`. Official game updates alone own competition rules and team-slot counts. Package activation is transactional.
 

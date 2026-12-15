@@ -239,11 +239,33 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 "INSERT INTO import_history(package_id,package_version,checksum_sha256,imported_at,result) VALUES(?,?,?,?,?)",
                 arrayOf(packageId, version, checksum, System.currentTimeMillis(), "SUCCESS")
             )
+            validateActiveRosterSizes()
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
         }
         return PackageImportResult(packageId, version, counts, checksum)
+    }
+
+    private fun validateActiveRosterSizes() {
+        db.rawQuery(
+            """
+            SELECT team_id, competition_season_id, COUNT(DISTINCT player_id)
+            FROM roster_registrations
+            WHERE released_at IS NULL
+            GROUP BY team_id, competition_season_id
+            HAVING COUNT(DISTINCT player_id) < 6 OR COUNT(DISTINCT player_id) > 10
+            LIMIT 1
+            """.trimIndent(),
+            null
+        ).use { cursor ->
+            if (cursor.moveToFirst()) {
+                throw IllegalArgumentException(
+                    "Active roster for team ${cursor.getString(0)} in season ${cursor.getString(1)} " +
+                        "must contain 6–10 players; found ${cursor.getInt(2)}"
+                )
+            }
+        }
     }
 
     private fun rows(

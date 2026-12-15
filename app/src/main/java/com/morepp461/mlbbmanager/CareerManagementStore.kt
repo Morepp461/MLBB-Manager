@@ -335,12 +335,17 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         val db=writableDatabase; db.beginTransaction()
         try {
             val org=queryString(db,"SELECT current_organization_id FROM career_context WHERE career_id=? AND employment_status='EMPLOYED'",arrayOf(careerId.toString()))
-                ?: error("An employed GM is required to update a board target.")
+                ?: error("A board directive requires an active organization.")
             db.execSQL("UPDATE organization_board_targets SET status='SUPERSEDED',updated_at=? WHERE career_id=? AND status='ACTIVE'",arrayOf(System.currentTimeMillis(),careerId))
             db.insertOrThrow("organization_board_targets",null,ContentValues().apply {
                 put("id",id("target")); put("career_id",careerId); put("organization_id",org)
                 put("season_number",1); put("target_type",targetType); put("target_value",targetValue)
                 put("rationale",rationale); put("status","ACTIVE"); put("created_at",System.currentTimeMillis()); put("updated_at",System.currentTimeMillis())
+            })
+            db.insertOrThrow("career_events",null,ContentValues().apply {
+                put("id",id("event")); put("career_id",careerId); put("event_type","BOARD_TARGET_CHANGED")
+                put("occurred_at",System.currentTimeMillis())
+                put("payload_json","""{"target_type":"$targetType","target_value":"$targetValue","rationale":"$rationale"}""")
             })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }

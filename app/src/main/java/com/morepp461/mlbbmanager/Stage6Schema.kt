@@ -57,7 +57,7 @@ internal object Stage6Schema {
                 career_id INTEGER,
                 home_team_id TEXT NOT NULL,
                 away_team_id TEXT NOT NULL,
-                winner_team_id TEXT NOT NULL,
+                winner_team_id TEXT,
                 best_of INTEGER NOT NULL CHECK(best_of BETWEEN 1 AND 9 AND best_of%2=1),
                 home_wins INTEGER NOT NULL CHECK(home_wins BETWEEN 0 AND 5),
                 away_wins INTEGER NOT NULL CHECK(away_wins BETWEEN 0 AND 5),
@@ -143,6 +143,13 @@ internal object Stage6Schema {
                 UNIQUE(game_id,event_order),
                 FOREIGN KEY(game_id) REFERENCES match_games(id) ON DELETE CASCADE
             )""",
+            """CREATE TABLE IF NOT EXISTS team_tactics_profiles(
+                team_id TEXT PRIMARY KEY,
+                philosophy_key TEXT NOT NULL DEFAULT 'OBJECTIVE_CONTROL'
+                    CHECK(philosophy_key IN ('EARLY_AGGRESSION','LATE_SCALING','PICK_OFF','TEAMFIGHT','SPLIT_PUSH','OBJECTIVE_CONTROL')),
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY(team_id) REFERENCES teams(id) ON DELETE CASCADE
+            )""",
             "CREATE INDEX IF NOT EXISTS idx_match_series_career ON match_series(career_id,created_at)",
             "CREATE INDEX IF NOT EXISTS idx_match_games_series ON match_games(series_id,game_number)",
             "CREATE INDEX IF NOT EXISTS idx_match_events_timeline ON match_events(game_id,minute,event_order)",
@@ -150,6 +157,10 @@ internal object Stage6Schema {
             "CREATE INDEX IF NOT EXISTS idx_match_series_teams ON match_series(home_team_id,away_team_id,created_at)"
         )
         statements.forEach(db::execSQL)
+        db.execSQL(
+            "INSERT OR IGNORE INTO team_tactics_profiles(team_id,philosophy_key,updated_at) SELECT id,'OBJECTIVE_CONTROL',? FROM teams WHERE is_active=1",
+            arrayOf(System.currentTimeMillis())
+        )
         db.insertWithOnConflict("data_sources",null,ContentValues().apply {
             put("source_id","source:stage6-hero-reference")
             put("source_name","Official MLBB hero reference and competitive lane profile snapshot")

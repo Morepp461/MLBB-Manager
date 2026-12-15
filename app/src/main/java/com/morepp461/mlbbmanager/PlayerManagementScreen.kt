@@ -37,6 +37,7 @@ fun PlayerManagementScreen(home:CareerHome,store:PlayerManagementStore) {
     players.forEach{p->Card(Modifier.fillMaxWidth()){Row(Modifier.padding(8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){Column(Modifier.weight(1f)){Text(p.name,fontWeight=FontWeight.Bold);Text(p.role+" • Age "+(p.age?.toString()?: "?")+" • OVR "+p.overall+" • POT "+p.potential+" • Fatigue "+p.fatigue,fontSize=10.sp)}
      TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.training(home.careerId,team!!.id,p.id)}}.onSuccess{note="Training completed; attribute gain +"+it;refresh()}.onFailure{error=it.message}}}){Text("TRAIN")}
      TextButton(onClick={scope.launch{withContext(Dispatchers.IO){store.recover(p.id)};note="Recovery applied.";refresh()}}){Text("RECOVER")}
+     TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.renewPlayerContract(home.careerId,p.id,salary.toLongOrNull()?:0,duration.toIntOrNull()?:1)}}.onSuccess{note="Contract renewed.";refresh()}.onFailure{error=it.message}}}){Text("RENEW")}
      if(team?.type=="ACADEMY")TextButton(onClick={scope.launch{val first=teams.firstOrNull{it.type=="FIRST"};runCatching{withContext(Dispatchers.IO){require(first!=null){"First team not found."};store.promote(home.careerId,p.id,first.id)}}.onSuccess{note="Player promoted.";refresh()}.onFailure{error=it.message}}}){Text("PROMOTE")}
     }}}
     if(players.isEmpty())Text("Roster masih kosong. Buat pemain atau rekrut pemain bebas.",color=Color.LightGray)

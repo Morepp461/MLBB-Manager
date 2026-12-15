@@ -1,9 +1,12 @@
 package com.morepp461.mlbbmanager
 
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -15,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -165,6 +169,14 @@ private fun CreateCareerScreen(
     var organization by remember { mutableStateOf<String?>(null) }
     var orgName by remember { mutableStateOf("") }
     var owner by remember { mutableStateOf("") }
+    var organizationLogoUri by remember { mutableStateOf<String?>(null) }
+    val context=LocalContext.current
+    val logoPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if(uri!=null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            organizationLogoUri=uri.toString()
+        }
+    }
     var ownerPersonality by remember { mutableStateOf("BALANCED") }
     var initialCapital by remember { mutableStateOf("") }
     var competition by remember { mutableStateOf<String?>(null) }
@@ -221,6 +233,10 @@ private fun CreateCareerScreen(
                 if(creationStep==1) {
                     Text("Tahap 1 dari 2 • Identitas, liga, dan slot",color=White,fontWeight=FontWeight.SemiBold)
                     OutlinedTextField(orgName,{orgName=it},label={Text("Organization name")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                        Button(onClick={logoPicker.launch(arrayOf("image/*"))}){Text(if(organizationLogoUri==null) "CHOOSE LOGO" else "CHANGE LOGO")}
+                        Text(if(organizationLogoUri==null) "No custom logo selected" else "Custom logo selected",color=Muted,fontSize=11.sp)
+                    }
                     Text("Organization country",color=Muted,fontSize=11.sp)
                     ChoiceRow(countries.map{it.second to it.first},organizationCountry){organizationCountry=it}
                     Text("Competition",color=Muted,fontSize=11.sp)
@@ -255,7 +271,7 @@ private fun CreateCareerScreen(
                         Button(onClick={
                             onCreate(CareerStartOptions(managerName=manager,birthDate=birthDate.takeIf{it.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))},
                                 countryId=country.takeIf{it.isNotBlank()},background=background,difficulty=difficulty,mode=mode,
-                                organizationName=orgName,organizationCountryId=organizationCountry.takeIf{it.isNotBlank()},competitionId=competition,slotId=slot,ownerName=owner,ownerPersonality=ownerPersonality,initialCapitalUsd=initialCapital.toLongOrNull() ?: 0,
+                                organizationName=orgName,organizationCountryId=organizationCountry.takeIf{it.isNotBlank()},organizationLogoUri=organizationLogoUri,competitionId=competition,slotId=slot,ownerName=owner,ownerPersonality=ownerPersonality,initialCapitalUsd=initialCapital.toLongOrNull() ?: 0,
                                 boardTargetType=target,boardTargetValue=target.replace('_',' ').lowercase().replaceFirstChar{it.uppercase()},
                                 firstTeamRosterTarget=firstRoster,academyRosterTarget=academyRoster,
                                 firstTeamStaffPlan=firstStaffPlan,academyStaffPlan=academyStaffPlan,

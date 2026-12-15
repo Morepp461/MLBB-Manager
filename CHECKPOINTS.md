@@ -132,7 +132,7 @@ Setiap checkpoint berikutnya harus menambahkan satu entri final dengan bukti com
 
 ## Checkpoint Tahap 3 — GM Career & Organization Management
 
-<badge color="success">COMPLETE</badge>
+**Status: COMPLETE**
 
 - Branch: `feat/gm-career-organization-management`.
 - Tanggal selesai: 15 Desember 2026.

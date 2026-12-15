@@ -156,6 +156,11 @@ private fun CreateCareerScreen(
     var competition by remember { mutableStateOf<String?>(null) }
     var slot by remember { mutableStateOf<String?>(null) }
     var target by remember { mutableStateOf("TOP_HALF") }
+    var creationStep by remember { mutableStateOf(1) }
+    var firstRoster by remember { mutableStateOf(6) }
+    var academyRoster by remember { mutableStateOf(6) }
+    var firstStaff by remember { mutableStateOf("Head coach and analyst to be appointed in Stage 4") }
+    var academyStaff by remember { mutableStateOf("Dedicated academy coach and support staff to be appointed in Stage 4") }
 
     PanelCard {
         Text("CREATE NEW CAREER",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
@@ -173,7 +178,7 @@ private fun CreateCareerScreen(
     }
     PanelCard {
         Text("CAREER START",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
-        ChoiceRow(listOf("Take a Job" to "TAKE_JOB","Create Organization" to "CREATE_ORGANIZATION","Unemployed" to "UNEMPLOYED"),mode){mode=it}
+        ChoiceRow(listOf("Take a Job" to "TAKE_JOB","Create Organization" to "CREATE_ORGANIZATION","Unemployed" to "UNEMPLOYED"),mode){mode=it; creationStep=1}
         when(mode) {
             "TAKE_JOB" -> {
                 Text("Pilih organisasi aktif",color=Muted,fontSize=11.sp)
@@ -183,19 +188,40 @@ private fun CreateCareerScreen(
                 }
             }
             "CREATE_ORGANIZATION" -> {
-                Text("Tahap 1 • Identitas dan slot kompetisi",color=White,fontWeight=FontWeight.SemiBold)
-                OutlinedTextField(orgName,{orgName=it},label={Text("Organization name")},singleLine=true,modifier=Modifier.fillMaxWidth())
-                Text("Competition",color=Muted,fontSize=11.sp)
-                ChoiceRow(competitions.map{it.name to it.id},competition ?: "") { competition=it; slot=null; onCompetition(it) }
-                if(competitions.isEmpty()) Text("Belum ada kompetisi resmi aktif. Slot replacement tidak bisa dibuat tanpa konfigurasi slot resmi dari database game.",color=Color(0xFFE7B96B),fontSize=12.sp)
-                Text("Official slot",color=Muted,fontSize=11.sp)
-                if(slots.isEmpty()) Text("Tidak ada slot resmi tersedia untuk kompetisi ini.",color=Muted,fontSize=12.sp)
-                slots.forEach { item -> SelectableCard(item.label,item.currentOrganization?.let{"Menggantikan: $it"} ?: "Slot kosong",slot==item.id){slot=item.id} }
-                Text("Tahap 2 • Owner dan target board",color=White,fontWeight=FontWeight.SemiBold)
-                OutlinedTextField(owner,{owner=it},label={Text("Owner name")},singleLine=true,modifier=Modifier.fillMaxWidth())
-                Text("Target awal board",color=Muted,fontSize=11.sp)
-                ChoiceRow(listOf("Survive" to "SURVIVE","Top half" to "TOP_HALF","Playoffs" to "PLAYOFFS","Championship" to "CHAMPIONSHIP","Player development" to "DEVELOPMENT"),target){target=it}
-                Text("Roster dan staf tim utama/akademi disiapkan sebagai tahap lanjutan pada Tahap 4. Organisasi dibuat dengan dua team shell terpisah dan status setup tercatat.",color=Muted,fontSize=11.sp)
+                if(creationStep==1) {
+                    Text("Tahap 1 dari 2 • Identitas, liga, dan slot",color=White,fontWeight=FontWeight.SemiBold)
+                    OutlinedTextField(orgName,{orgName=it},label={Text("Organization name")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                    Text("Competition",color=Muted,fontSize=11.sp)
+                    ChoiceRow(competitions.map{it.name to it.id},competition ?: "") { competition=it; slot=null; onCompetition(it) }
+                    if(competitions.isEmpty()) Text("Belum ada kompetisi resmi aktif. Slot replacement hanya dapat berasal dari konfigurasi resmi game, bukan data komunitas.",color=Color(0xFFE7B96B),fontSize=12.sp)
+                    Text("Official slot",color=Muted,fontSize=11.sp)
+                    if(slots.isEmpty()) Text("Tidak ada slot resmi tersedia untuk kompetisi ini.",color=Muted,fontSize=12.sp)
+                    slots.forEach { item -> SelectableCard(item.label,item.currentOrganization?.let{"Menggantikan: $it"} ?: "Slot kosong",slot==item.id){slot=item.id} }
+                    Button(onClick={creationStep=2},enabled=orgName.length>=2 && competition!=null && slot!=null,colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("NEXT: ROSTER & STAFF")}
+                } else {
+                    Text("Tahap 2 dari 2 • Rencana roster dan staf",color=White,fontWeight=FontWeight.SemiBold)
+                    Text("Tim utama dan akademi dibuat terpisah. Roster aktual dan perekrutan staf akan diisi pada Tahap 4, tetapi kebutuhan organisasi dicatat sekarang.",color=Muted,fontSize=11.sp)
+                    Text("Target roster tim utama: $firstRoster",color=Muted,fontSize=11.sp)
+                    ChoiceRow((6..10).map{it.toString() to it.toString()},firstRoster.toString()){firstRoster=it.toInt()}
+                    Text("Target roster akademi: $academyRoster",color=Muted,fontSize=11.sp)
+                    ChoiceRow((6..10).map{it.toString() to it.toString()},academyRoster.toString()){academyRoster=it.toInt()}
+                    OutlinedTextField(firstStaff,{firstStaff=it},label={Text("First-team staff plan")},modifier=Modifier.fillMaxWidth())
+                    OutlinedTextField(academyStaff,{academyStaff=it},label={Text("Academy staff plan")},modifier=Modifier.fillMaxWidth())
+                    Text("Owner dan target board",color=White,fontWeight=FontWeight.SemiBold)
+                    OutlinedTextField(owner,{owner=it},label={Text("Owner name")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                    ChoiceRow(listOf("Survive" to "SURVIVE","Top half" to "TOP_HALF","Playoffs" to "PLAYOFFS","Championship" to "CHAMPIONSHIP","Player development" to "DEVELOPMENT"),target){target=it}
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick={creationStep=1}){Text("BACK")}
+                        Button(onClick={
+                            onCreate(CareerStartOptions(managerName=manager,birthDate=birthDate.takeIf{it.matches(Regex("\\\\d{4}-\\\\d{2}-\\\\d{2}"))},
+                                countryId=country.takeIf{it.isNotBlank()},background=background,difficulty=difficulty,mode=mode,
+                                organizationName=orgName,competitionId=competition,slotId=slot,ownerName=owner,
+                                boardTargetType=target,boardTargetValue=target.replace('_',' ').lowercase().replaceFirstChar{it.uppercase()},
+                                firstTeamRosterTarget=firstRoster,academyRosterTarget=academyRoster,
+                                firstTeamStaffPlan=firstStaff,academyStaffPlan=academyStaff))
+                        },enabled=owner.isNotBlank() && firstStaff.isNotBlank() && academyStaff.isNotBlank(),colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("CREATE ORGANIZATION")}
+                    }
+                }
             }
             "UNEMPLOYED" -> Text("Mulai tanpa pekerjaan. Kalender dan dunia akan tetap berjalan ketika sistem simulasi tersedia. GM dapat melamar lowongan organisasi.",color=Muted,fontSize=12.sp)
         }

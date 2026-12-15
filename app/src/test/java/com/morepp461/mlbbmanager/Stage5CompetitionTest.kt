@@ -53,6 +53,10 @@ class Stage5CompetitionTest {
         }
         val eligible=store.eligibleNationalPlayers("ID")
         assertTrue("Seeded Indonesian nationality pool should be discoverable",eligible.isNotEmpty())
+        val staffId=store.readableDatabase.rawQuery("SELECT id FROM staff ORDER BY id LIMIT 1",null).use{assertTrue(it.moveToFirst());it.getString(0)}
+        store.assignNationalStaff("ID",staffId,"HEAD_COACH")
+        assertTrue(store.nationalTeamStaff("ID").any{it.id==staffId && it.role=="HEAD_COACH"})
+        assertFalse(store.availableNationalStaff("PH").any{it.id==staffId})
         val db=store.writableDatabase
         val careerId=db.insertOrThrow("careers",null,ContentValues().apply {
             put("manager_name","Stage Five QA");put("organization_name","QA Career")

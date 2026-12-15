@@ -1,0 +1,72 @@
+package com.morepp461.mlbbmanager
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [29])
+class Stage7SchemaTest {
+    private fun context(): Context = ApplicationProvider.getApplicationContext<Context>().also {
+        it.deleteDatabase(GameDatabase.DATABASE_NAME)
+    }
+
+    @Test
+    fun createsStage7TablesAndPreservesImmutableCompetitionTables() {
+        val database = GameDatabase(context())
+        val db = database.writableDatabase
+        val required = listOf(
+            "organization_ai_profiles", "world_ticks", "finance_ledger", "organization_debts",
+            "debt_payments", "sponsor_deals", "organization_financial_status", "world_news",
+            "world_rivalries", "world_history_events", "world_awards", "world_hall_of_fame",
+            "world_records", "player_retirements", "regen_generation_log", "save_slots",
+            "save_snapshots", "save_event_log", "editor_package_revisions"
+        )
+        required.forEach { table ->
+            assertTrue("missing Stage 7 table $table", db.rawQuery(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", arrayOf(table)
+            ).use { it.moveToFirst() })
+        }
+        assertEquals(13, db.version)
+        assertTrue(database.verifyIntegrity().isEmpty())
+        val officialSlotColumns = mutableSetOf<String>()
+        db.rawQuery("PRAGMA table_info(official_competition_slots)", null).use { c ->
+            while (c.moveToNext()) officialSlotColumns += c.getString(1)
+        }
+        assertTrue(officialSlotColumns.containsAll(listOf("competition_id", "slot_key", "rules_version", "source_hash", "is_active")))
+        assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=13", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        database.close()
+    }
+
+    @Test
+    fun stage7SchemaEnsureIsIdempotent() {
+        val database = GameDatabase(context())
+        val db = database.writableDatabase
+        Stage7Schema.ensure(db)
+        Stage7Schema.ensure(db)
+        assertEquals(13, db.version)
+        assertTrue(database.verifyIntegrity().isEmpty())
+        database.close()
+    }
+
+    @Test
+    fun editorValidationRejectsDuplicateIdsAndProtectedCompetitionFields() {
+        val store = Stage7SystemsStore(context())
+        val issues = store.validateEditorRecords(listOf(
+            mapOf("id" to "hero:one", "display_name" to "Hero"),
+            mapOf("id" to "hero:one", "competition_rule_snapshot" to "{}"),
+            mapOf("id" to "", "slot_count" to "10")
+        ))
+        assertTrue(issues.any { it.message.contains("Duplicate id") })
+        assertTrue(issues.any { it.message.contains("immutable") })
+        assertTrue(issues.any { it.message.contains("Stable id") })
+        store.close()
+    }
+}

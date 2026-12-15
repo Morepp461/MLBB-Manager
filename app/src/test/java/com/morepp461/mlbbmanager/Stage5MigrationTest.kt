@@ -25,9 +25,10 @@ class Stage5MigrationTest {
             put("created_at",System.currentTimeMillis())
         })
 
-        // Reconstruct the Stage 4/v10 shape: Stage 5 tables and generated snapshots
-        // do not exist, while all pre-existing career/world rows remain untouched.
-        oldDb.execSQL("UPDATE competition_seasons SET rule_snapshot_id=NULL")
+        // Reconstruct the Stage 4/v10 shape: temporarily disable FK enforcement while
+        // removing Stage 5 snapshots, because v10 has not generated those snapshot rows.
+        // The migration must recreate the referenced immutable rule rows before FK checks resume.
+        oldDb.execSQL("PRAGMA foreign_keys=OFF")
         oldDb.execSQL("DELETE FROM official_competition_slots WHERE id LIKE 'st5-slot:%'")
         oldDb.execSQL("DELETE FROM competition_rules WHERE id LIKE '%-stage5-2026-v1'")
         oldDb.execSQL("DELETE FROM calendar_events")
@@ -50,6 +51,7 @@ class Stage5MigrationTest {
             "competition_format_profiles"
         ).forEach { oldDb.execSQL("DROP TABLE IF EXISTS $it") }
         oldDb.execSQL("DELETE FROM migration_history WHERE version=11")
+        oldDb.execSQL("PRAGMA foreign_keys=ON")
         oldDb.execSQL("PRAGMA user_version=10")
         initial.close()
 

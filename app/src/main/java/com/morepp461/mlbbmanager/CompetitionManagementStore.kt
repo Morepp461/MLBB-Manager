@@ -8,9 +8,10 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.UUID
+import org.json.JSONObject
 
 data class Stage5Season(val seasonId:String,val competitionId:String,val competitionName:String,val seasonLabel:String,val startsAt:String?,val endsAt:String?,val formatKey:String,val verified:Boolean,val tier:String)
-data class Stage5TeamOption(val id:String,val name:String,val organization:String,val country:String,val rosterCount:Int)
+data class Stage5TeamOption(val id:String,val name:String,val organization:String,val country:String,val rosterCount:Int,val slotId:String)
 data class Stage5Standing(val teamId:String,val teamName:String,val played:Int,val wins:Int,val draws:Int,val losses:Int,val gameFor:Int,val gameAgainst:Int,val points:Int,val rank:Int,val groupKey:String?=null)
 data class Stage5Fixture(val id:String,val stageName:String,val homeTeam:String,val awayTeam:String,val scheduledAt:Long,val status:String,val homeGames:Int?,val awayGames:Int?,val bestOf:Int,val roundLabel:String)
 data class Stage5CalendarEvent(val id:String,val title:String,val eventType:String,val startsAt:Long,val endsAt:Long?,val timezone:String,val status:String)
@@ -549,61 +550,74 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         return id
     }
 
-    fun eligibleTeams(seasonId:String):List<Stage5TeamOption> {
+    fun eligibleTeams(seasonId:String,careerId:Long):List<Stage5TeamOption> {
         val db=readableDatabase
-        val rule=db.rawQuery("""SELECT c.country_id,c.region_id,c.tier,p.verified FROM competition_seasons s
+        val rule=db.rawQuery("""SELECT s.competition_id,p.rules_version,c.tier FROM competition_seasons s
             JOIN competitions c ON c.id=s.competition_id JOIN competition_format_profiles p ON p.competition_id=c.id
-            WHERE s.id=?""",arrayOf(seasonId)).use { c ->
-            require(c.moveToFirst()&&c.getInt(3)==1){"Aturan eligibility season belum terverifikasi."}
-            arrayOf(if(c.isNull(0))null else c.getString(0),if(c.isNull(1))null else c.getString(1),c.getString(2))
+            WHERE s.id=? AND p.verified=1""",arrayOf(seasonId)).use { c ->
+            require(c.moveToFirst()){"Aturan eligibility season belum terverifikasi."}
+            arrayOf(c.getString(0),c.getString(1),c.getString(2))
         }
         val rows=mutableListOf<Stage5TeamOption>()
-        db.rawQuery("""SELECT t.id,t.name,o.name,COALESCE(t.country_id,o.country_id),COUNT(m.player_id)
-            FROM teams t JOIN organizations o ON o.id=t.organization_id
+        db.rawQuery("""SELECT t.id,t.name,o.name,COALESCE(t.country_id,o.country_id),COUNT(m.player_id),s.id,s.eligibility_json,t.team_type
+            FROM official_competition_slots s
+            JOIN competition_rules r ON r.competition_id=s.competition_id AND r.rules_version=s.rules_version AND r.is_official=1
+            JOIN organizations o ON (o.id=s.organization_id OR EXISTS(
+                SELECT 1 FROM career_slot_replacements csr WHERE csr.slot_id=s.id AND csr.career_id=? AND csr.new_organization_id=o.id))
+            JOIN teams t ON t.organization_id=o.id
             LEFT JOIN team_roster_memberships m ON m.team_id=t.id AND m.left_at IS NULL
-            WHERE t.is_active=1 AND t.team_type IN ('FIRST','ACADEMY')
+            WHERE s.competition_id=? AND s.rules_version=? AND s.is_active=1 AND t.is_active=1
             AND NOT EXISTS(SELECT 1 FROM competition_entries e WHERE e.season_id=? AND e.team_id=t.id)
-            GROUP BY t.id,t.name,o.name,COALESCE(t.country_id,o.country_id)
-            HAVING COUNT(m.player_id)>=5 ORDER BY o.name,t.name""",arrayOf(seasonId)).use { c ->
+            GROUP BY t.id,t.name,o.name,COALESCE(t.country_id,o.country_id),s.id,s.eligibility_json,t.team_type
+            HAVING COUNT(m.player_id)>=5 ORDER BY o.name,t.name""",
+            arrayOf(careerId.toString(),rule[0],rule[1],seasonId)).use { c ->
             while(c.moveToNext()) {
                 val country=if(c.isNull(3))"" else c.getString(3)
-                val type=q(db,"SELECT team_type FROM teams WHERE id=?",arrayOf(c.getString(0))) ?: "FIRST"
-                val eligibleType=rule[2]=="DEVELOPMENT" || type=="FIRST"
-                val eligibleCountry=when {
-                    rule[0]!=null -> country==rule[0]
-                    rule[1]!=null -> q(db,"SELECT region_id FROM countries WHERE id=?",arrayOf(country))==rule[1]
+                val eligibility=JSONObject(c.getString(6))
+                val requiredCountry=eligibility.optString("country_id").takeIf{it.isNotBlank()&&it!="null"}
+                val requiredRegion=eligibility.optString("region_id").takeIf{it.isNotBlank()&&it!="null"}
+                val countryEligible=when {
+                    requiredCountry!=null -> country==requiredCountry
+                    requiredRegion!=null -> q(db,"SELECT region_id FROM countries WHERE id=?",arrayOf(country))==requiredRegion
                     else -> true
                 }
-                if(eligibleType&&eligibleCountry) rows+=Stage5TeamOption(c.getString(0),c.getString(1),c.getString(2),country,c.getInt(4))
+                val typeEligible=rule[2]=="DEVELOPMENT" || c.getString(7)=="FIRST"
+                if(countryEligible&&typeEligible) rows+=Stage5TeamOption(c.getString(0),c.getString(1),c.getString(2),country,c.getInt(4),c.getString(5))
             }
         }
         return rows
     }
 
-    fun registerTeamForSeason(seasonId:String,teamId:String) {
+    fun registerTeamForSeason(seasonId:String,teamId:String,careerId:Long,slotId:String) {
         val db=writableDatabase
-        val rule=db.rawQuery("""SELECT c.country_id,c.region_id,c.tier,p.verified,w.opens_at,w.closes_at
-            FROM competition_seasons s JOIN competitions c ON c.id=s.competition_id
-            JOIN competition_format_profiles p ON p.competition_id=c.id
-            LEFT JOIN competition_registration_windows w ON w.season_id=s.id WHERE s.id=?""",arrayOf(seasonId)).use { c ->
-            require(c.moveToFirst() && c.getInt(3)==1){"Season belum memiliki aturan eligibility terverifikasi."}
-            arrayOf(if(c.isNull(0))null else c.getString(0),if(c.isNull(1))null else c.getString(1),c.getString(2),
-                if(c.isNull(4))null else c.getLong(4).toString(),if(c.isNull(5))null else c.getLong(5).toString())
+        val slot=db.rawQuery("""SELECT s.competition_id,s.rules_version,s.eligibility_json,s.organization_id
+            FROM official_competition_slots s JOIN competition_seasons cs ON cs.competition_id=s.competition_id
+            JOIN competition_rules r ON r.competition_id=s.competition_id AND r.rules_version=s.rules_version AND r.is_official=1
+            WHERE cs.id=? AND s.id=? AND s.is_active=1""",arrayOf(seasonId,slotId)).use { c ->
+            require(c.moveToFirst()){"Slot kompetisi resmi tidak ditemukan atau tidak aktif."}
+            arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getString(3))
         }
-        val team=db.rawQuery("""SELECT t.team_type,t.is_active,COALESCE(t.country_id,o.country_id) FROM teams t
-            JOIN organizations o ON o.id=t.organization_id WHERE t.id=?""",arrayOf(teamId)).use { c ->
-            require(c.moveToFirst() && c.getInt(1)==1){"Tim tidak aktif atau tidak ditemukan."}
-            arrayOf(c.getString(0),c.getString(2))
+        val team=db.rawQuery("""SELECT t.team_type,t.is_active,COALESCE(t.country_id,o.country_id),t.organization_id
+            FROM teams t JOIN organizations o ON o.id=t.organization_id WHERE t.id=?""",arrayOf(teamId)).use { c ->
+            require(c.moveToFirst()&&c.getInt(1)==1){"Tim tidak aktif atau tidak ditemukan."}
+            arrayOf(c.getString(0),c.getString(2),c.getString(3))
         }
-        require(rule[2]=="DEVELOPMENT" || team[0]=="FIRST"){"Tim akademi tidak eligible untuk kompetisi profesional."}
-        val country=team[1]
-        if(rule[0]!=null) require(country==rule[0]){"Tim tidak memenuhi eligibility negara kompetisi."}
-        else if(rule[1]!=null && country!=null) {
-            val region=q(db,"SELECT region_id FROM countries WHERE id=?",arrayOf(country))
-            require(region==rule[1]){"Tim tidak memenuhi eligibility region kompetisi."}
+        val isSlotOwner=team[2]==slot[3]
+        val isCareerReplacement=q(db,"SELECT 1 FROM career_slot_replacements WHERE career_id=? AND slot_id=? AND competition_id=? AND new_organization_id=?",
+            arrayOf(careerId.toString(),slotId,slot[0],team[2]))!=null
+        require(isSlotOwner||isCareerReplacement){"Organisasi belum memiliki slot resmi atau penggantian slot untuk karier ini."}
+        val eligibility=JSONObject(slot[2])
+        val requiredCountry=eligibility.optString("country_id").takeIf{it.isNotBlank()&&it!="null"}
+        val requiredRegion=eligibility.optString("region_id").takeIf{it.isNotBlank()&&it!="null"}
+        if(requiredCountry!=null) require(team[1]==requiredCountry){"Tim tidak memenuhi eligibility negara pada slot."}
+        else if(requiredRegion!=null) require(q(db,"SELECT region_id FROM countries WHERE id=?",arrayOf(team[1] ?: ""))==requiredRegion){"Tim tidak memenuhi eligibility region pada slot."}
+        val tier=q(db,"SELECT tier FROM competitions WHERE id=?",arrayOf(slot[0]))
+        require(tier=="DEVELOPMENT"||team[0]=="FIRST"){"Tim akademi tidak eligible untuk kompetisi profesional."}
+        val window=db.rawQuery("SELECT opens_at,closes_at FROM competition_registration_windows WHERE season_id=?",arrayOf(seasonId)).use { c ->
+            if(c.moveToFirst()) longArrayOf(c.getLong(0),c.getLong(1)) else null
         }
+        if(window!=null) require(System.currentTimeMillis() in window[0]..window[1]){"Pendaftaran kompetisi sedang ditutup."}
         val now=System.currentTimeMillis()
-        if(rule[3]!=null) require(now>=rule[3]!!.toLong() && now<=rule[4]!!.toLong()){"Pendaftaran kompetisi sedang ditutup."}
         val roster=mutableListOf<String>()
         db.rawQuery("SELECT player_id FROM team_roster_memberships WHERE team_id=? AND left_at IS NULL ORDER BY joined_at,player_id",arrayOf(teamId)).use { c ->
             while(c.moveToNext())roster+=c.getString(0)
@@ -617,207 +631,10 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
                 put("competition_season_id",seasonId);put("registered_at",now)
             })
         }
-        val org=q(db,"SELECT organization_id FROM teams WHERE id=?",arrayOf(teamId))
-        require(q(db,"SELECT 1 FROM competition_entries e JOIN teams t ON t.id=e.team_id WHERE e.season_id=? AND t.organization_id=? AND e.entry_status='ACTIVE'",arrayOf(seasonId,org ?: ""))==null){"Organisasi sudah memiliki tim aktif pada kompetisi ini."}
+        require(q(db,"SELECT 1 FROM competition_entries e JOIN teams t ON t.id=e.team_id WHERE e.season_id=? AND t.organization_id=? AND e.entry_status='ACTIVE'",arrayOf(seasonId,team[2]))==null){"Organisasi sudah memiliki tim aktif pada kompetisi ini."}
         db.insertOrThrow("competition_entries",null,ContentValues().apply {
             put("season_id",seasonId);put("team_id",teamId);put("seed",0);put("registered_at",now)
         })
     }
 
-    fun nationalEvents():List<Stage5NationalEvent> {
-        val rows=mutableListOf<Stage5NationalEvent>()
-        readableDatabase.rawQuery("SELECT id,event_name,scope_key,format_key,best_of,starts_at,ends_at FROM national_events ORDER BY starts_at DESC",null).use { c ->
-            while(c.moveToNext())rows+=Stage5NationalEvent(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getInt(4),c.getLong(5),c.getLong(6))
-        }
-        return rows
-    }
 
-    fun nationalEventMatches(eventId:String):List<Stage5NationalEventMatch> {
-        val rows=mutableListOf<Stage5NationalEventMatch>()
-        readableDatabase.rawQuery("""SELECT r.id,h.display_name,a.display_name,r.home_games,r.away_games,r.scheduled_at,r.status
-            FROM national_event_results r JOIN national_teams h ON h.id=r.home_national_team_id
-            JOIN national_teams a ON a.id=r.away_national_team_id WHERE r.event_id=? ORDER BY r.scheduled_at""",arrayOf(eventId)).use { c ->
-            while(c.moveToNext())rows+=Stage5NationalEventMatch(c.getString(0),c.getString(1),c.getString(2),c.getInt(3),c.getInt(4),c.getLong(5),c.getString(6))
-        }
-        return rows
-    }
-
-    fun nationalEventBracket(eventId:String):List<Stage5BracketNode> {
-        val rows=mutableListOf<Stage5BracketNode>()
-        readableDatabase.rawQuery("""SELECT b.id,b.round_label,h.display_name,a.display_name,w.display_name,b.status,b.best_of
-            FROM national_event_bracket_nodes b LEFT JOIN national_teams h ON h.id=b.home_team_id
-            LEFT JOIN national_teams a ON a.id=b.away_team_id LEFT JOIN national_teams w ON w.id=b.winner_team_id
-            WHERE b.event_id=? ORDER BY b.round_order,b.match_order""",arrayOf(eventId)).use { c ->
-            while(c.moveToNext())rows+=Stage5BracketNode(c.getString(0),c.getString(1),rows.size+1,
-                if(c.isNull(2))null else c.getString(2),if(c.isNull(3))null else c.getString(3),
-                if(c.isNull(4))null else c.getString(4),c.getString(5),c.getInt(6))
-        }
-        return rows
-    }
-
-    fun createNationalEvent(name:String,scope:String,format:String,bestOf:Int,startsAt:Long,endsAt:Long):String {
-        require(name.isNotBlank() && scope in setOf("GLOBAL","CONTINENTAL","REGIONAL","INVITATIONAL")){"Nama atau cakupan event tidak valid."}
-        require(format in setOf("ROUND_ROBIN","SINGLE_ELIMINATION","DOUBLE_ELIMINATION")){"Format event belum didukung oleh generator jadwal."}
-        require(bestOf in setOf(1,2,3,5,7,9) && endsAt>=startsAt){"Jadwal atau BO tidak valid."}
-        val id="nte:${UUID.randomUUID()}"
-        val db=writableDatabase
-        db.insertOrThrow("national_events",null,ContentValues().apply {
-            put("id",id);put("event_name",name.trim());put("scope_key",scope);put("format_key",format)
-            put("best_of",bestOf);put("starts_at",startsAt);put("ends_at",endsAt);put("created_at",System.currentTimeMillis())
-        })
-        db.insertOrThrow("calendar_events",null,ContentValues().apply {
-            put("id","cal:$id");put("event_type","NATIONAL_EVENT");put("title",name.trim())
-            put("starts_at",startsAt);put("ends_at",endsAt);put("timezone_id","Asia/Jakarta")
-            put("status","SCHEDULED");put("details",id);put("created_at",System.currentTimeMillis())
-        })
-        return id
-    }
-
-    fun registerNationalTeam(eventId:String,countryId:String,seed:Int=0) {
-        val db=writableDatabase
-        require(q(db,"SELECT 1 FROM national_events WHERE id=?",arrayOf(eventId))!=null){"National event tidak ditemukan."}
-        val nationalId=ensureNationalTeam(countryId)
-        db.insertOrThrow("national_event_entries",null,ContentValues().apply {
-            put("event_id",eventId);put("national_team_id",nationalId);put("seed",seed);put("status","ACTIVE")
-        })
-    }
-
-    fun generateNationalEventSchedule(eventId:String):Int {
-        val db=writableDatabase
-        val event=db.rawQuery("SELECT starts_at,best_of,format_key FROM national_events WHERE id=?",arrayOf(eventId)).use { c ->
-            require(c.moveToFirst()){"National event tidak ditemukan."}
-            arrayOf(c.getLong(0).toString(),c.getInt(1).toString(),c.getString(2))
-        }
-        val teams=mutableListOf<String>()
-        db.rawQuery("SELECT national_team_id FROM national_event_entries WHERE event_id=? AND status='ACTIVE' ORDER BY seed,national_team_id",arrayOf(eventId)).use { c -> while(c.moveToNext())teams+=c.getString(0) }
-        require(teams.size>=2){"Minimal dua tim nasional diperlukan."}
-        require(q(db,"SELECT COUNT(*) FROM national_event_results WHERE event_id=?",arrayOf(eventId))?.toIntOrNull()==0 &&
-            q(db,"SELECT COUNT(*) FROM national_event_bracket_nodes WHERE event_id=?",arrayOf(eventId))?.toIntOrNull()==0){"Jadwal event sudah dibuat."}
-        if(event[2]=="ROUND_ROBIN") {
-            val rounds=roundRobin(teams,1);var count=0
-            db.beginTransaction()
-            try {
-                rounds.forEachIndexed { round,fixtures -> fixtures.forEachIndexed { index,pair ->
-                    val id="ntef:$eventId:${round+1}:${index+1}"
-                    db.insertOrThrow("national_event_results",null,ContentValues().apply {
-                        put("id",id);put("event_id",eventId);put("home_national_team_id",pair.first);put("away_national_team_id",pair.second)
-                        put("home_games",0);put("away_games",0);put("scheduled_at",event[0].toLong()+(round*86400000L)+(index*10800000L));put("status","SCHEDULED")
-                    })
-                    db.insertOrThrow("calendar_events",null,ContentValues().apply {
-                        put("id","cal:$id");put("event_type","NATIONAL_EVENT");put("title","National match • $eventId")
-                        put("starts_at",event[0].toLong()+(round*86400000L)+(index*10800000L));put("timezone_id","Asia/Jakarta")
-                        put("status","SCHEDULED");put("details",id);put("created_at",System.currentTimeMillis())
-                    })
-                    count++
-                } }
-                db.setTransactionSuccessful()
-            } finally { db.endTransaction() }
-            return count
-        }
-        require(teams.size in setOf(4,8) && event[2] in setOf("SINGLE_ELIMINATION","DOUBLE_ELIMINATION")) {
-            "Bracket nasional saat ini mendukung empat atau delapan tim."
-        }
-        fun node(id:String,round:Int,index:Int,label:String,home:String?=null,away:String?=null,
-                 hs:String?=null,ho:String?=null,asrc:String?=null,ao:String?=null) {
-            db.insertOrThrow("national_event_bracket_nodes",null,ContentValues().apply {
-                put("id",id);put("event_id",eventId);put("round_order",round);put("match_order",index);put("round_label",label)
-                if(home!=null)put("home_team_id",home);if(away!=null)put("away_team_id",away)
-                if(hs!=null)put("home_source_node",hs);if(ho!=null)put("home_source_outcome",ho)
-                if(asrc!=null)put("away_source_node",asrc);if(ao!=null)put("away_source_outcome",ao)
-                put("best_of",event[1].toInt());put("status",if(home!=null&&away!=null)"READY" else "PENDING")
-            })
-        }
-        db.beginTransaction()
-        try {
-            val prefix="nteb:$eventId:"
-            if(event[2]=="SINGLE_ELIMINATION") {
-                val pairs=if(teams.size==4) listOf(teams[0] to teams[3],teams[1] to teams[2]) else
-                    listOf(teams[0] to teams[7],teams[3] to teams[4],teams[2] to teams[5],teams[1] to teams[6])
-                pairs.forEachIndexed { i,p -> node("$prefix:QF:${i+1}",1,i+1,if(teams.size==4)"Semifinal" else "Quarterfinal",p.first,p.second) }
-                if(teams.size==4) node("$prefix:GF:1",2,1,"Grand Final",hs="$prefix:QF:1",ho="WINNER",asrc="$prefix:QF:2",ao="WINNER")
-                else {
-                    node("$prefix:SF:1",2,1,"Semifinal",hs="$prefix:QF:1",ho="WINNER",asrc="$prefix:QF:2",ao="WINNER")
-                    node("$prefix:SF:2",2,2,"Semifinal",hs="$prefix:QF:3",ho="WINNER",asrc="$prefix:QF:4",ao="WINNER")
-                    node("$prefix:GF:1",3,1,"Grand Final",hs="$prefix:SF:1",ho="WINNER",asrc="$prefix:SF:2",ao="WINNER")
-                }
-            } else {
-                require(teams.size==4){"Double elimination nasional mendukung empat tim pada versi ini."}
-                node("$prefix:WB:1",1,1,"Upper Semifinal",teams[0],teams[3])
-                node("$prefix:WB:2",1,2,"Upper Semifinal",teams[1],teams[2])
-                node("$prefix:UF:1",2,1,"Upper Final",hs="$prefix:WB:1",ho="WINNER",asrc="$prefix:WB:2",ao="WINNER")
-                node("$prefix:LS:1",2,2,"Lower Semifinal",hs="$prefix:WB:1",ho="LOSER",asrc="$prefix:WB:2",ao="LOSER")
-                node("$prefix:LF:1",3,1,"Lower Final",hs="$prefix:UF:1",ho="LOSER",asrc="$prefix:LS:1",ao="WINNER")
-                node("$prefix:GF:1",4,1,"Grand Final",hs="$prefix:UF:1",ho="WINNER",asrc="$prefix:LF:1",ao="WINNER")
-            }
-            db.setTransactionSuccessful()
-        } finally { db.endTransaction() }
-        return q(db,"SELECT COUNT(*) FROM national_event_bracket_nodes WHERE event_id=?",arrayOf(eventId))?.toIntOrNull() ?: 0
-    }
-
-    fun recordNationalEventResult(resultId:String,homeGames:Int,awayGames:Int) {
-        val db=writableDatabase
-        val data=db.rawQuery("SELECT event_id,home_national_team_id,away_national_team_id,status FROM national_event_results WHERE id=?",arrayOf(resultId)).use { c ->
-            require(c.moveToFirst() && c.getString(3)=="SCHEDULED"){"Pertandingan tim nasional tidak tersedia."}
-            arrayOf(c.getString(0),c.getString(1),c.getString(2))
-        }
-        val bo=q(db,"SELECT best_of FROM national_events WHERE id=?",arrayOf(data[0]))?.toIntOrNull() ?: 3
-        require(homeGames in 0..bo && awayGames in 0..bo && homeGames!=awayGames && maxOf(homeGames,awayGames)==bo/2+1){"Skor pertandingan nasional tidak valid."}
-        val winner=if(homeGames>awayGames)data[1] else data[2]
-        db.execSQL("UPDATE national_event_results SET home_games=?,away_games=?,winner_national_team_id=?,status='COMPLETED' WHERE id=?",
-            arrayOf(homeGames,awayGames,winner,resultId))
-        db.execSQL("UPDATE calendar_events SET status='COMPLETED' WHERE details=?",arrayOf(resultId))
-    }
-
-    fun nationalEventStandings(eventId:String):List<Stage5NationalStanding> {
-        val rows=mutableListOf<Stage5NationalStanding>()
-        val teams=mutableListOf<Pair<String,String>>()
-        readableDatabase.rawQuery("""SELECT e.national_team_id,c.name FROM national_event_entries e
-            JOIN national_teams n ON n.id=e.national_team_id JOIN countries c ON c.id=n.country_id
-            WHERE e.event_id=? AND e.status='ACTIVE'""",arrayOf(eventId)).use { c -> while(c.moveToNext())teams+=c.getString(0) to c.getString(1) }
-        teams.forEach { team ->
-            var played=0;var wins=0;var losses=0;var points=0;var diff=0
-            readableDatabase.rawQuery("""SELECT r.home_national_team_id,r.away_national_team_id,r.home_games,r.away_games,r.winner_national_team_id
-                FROM national_event_results r WHERE r.event_id=? AND r.status='COMPLETED' AND (r.home_national_team_id=? OR r.away_national_team_id=?)""",
-                arrayOf(eventId,team.first,team.first)).use { c ->
-                while(c.moveToNext()) {
-                    val home=c.getString(0)==team.first
-                    val own=if(home)c.getInt(2) else c.getInt(3);val opp=if(home)c.getInt(3) else c.getInt(2)
-                    played++;diff+=own-opp
-                    if(c.getString(4)==team.first){wins++;points+=3}else{losses++}
-                }
-            }
-            rows+=Stage5NationalStanding(team.first,team.second,played,wins,losses,points,diff,0)
-        }
-        return rows.sortedWith(compareByDescending<Stage5NationalStanding>{it.points}.thenByDescending{it.gameDiff}.thenByDescending{it.wins}.thenBy{it.countryName})
-            .mapIndexed{i,r->r.copy(rank=i+1)}
-    }
-
-    fun recordNationalBracketResult(nodeId:String,homeGames:Int,awayGames:Int) {
-        val db=writableDatabase
-        val node=db.rawQuery("SELECT home_team_id,away_team_id,best_of,status FROM national_event_bracket_nodes WHERE id=?",arrayOf(nodeId)).use { c ->
-            require(c.moveToFirst()&&c.getString(3)=="READY"){"Bracket nasional belum siap."}
-            arrayOf(c.getString(0),c.getString(1),c.getInt(2).toString())
-        }
-        val bo=node[2].toInt()
-        require(homeGames in 0..bo && awayGames in 0..bo && homeGames!=awayGames && maxOf(homeGames,awayGames)==bo/2+1){"Skor bracket nasional tidak valid."}
-        val winner=if(homeGames>awayGames)node[0] else node[1]
-        val loser=if(homeGames>awayGames)node[1] else node[0]
-        db.beginTransaction()
-        try {
-            db.execSQL("UPDATE national_event_bracket_nodes SET winner_team_id=?,loser_team_id=?,status='COMPLETED' WHERE id=?",arrayOf(winner,loser,nodeId))
-            db.rawQuery("""SELECT id,home_source_node,home_source_outcome,away_source_node,away_source_outcome
-                FROM national_event_bracket_nodes WHERE home_source_node=? OR away_source_node=?""",arrayOf(nodeId,nodeId)).use { c ->
-                while(c.moveToNext()) {
-                    val target=c.getString(0);val home=!c.isNull(1)&&c.getString(1)==nodeId
-                    val outcome=if(home)c.getString(2) else c.getString(4)
-                    val selected=if(outcome=="LOSER")loser else winner
-                    if(home)db.execSQL("UPDATE national_event_bracket_nodes SET home_team_id=?,status=CASE WHEN away_team_id IS NOT NULL THEN 'READY' ELSE 'PENDING' END WHERE id=?",arrayOf(selected,target))
-                    else db.execSQL("UPDATE national_event_bracket_nodes SET away_team_id=?,status=CASE WHEN home_team_id IS NOT NULL THEN 'READY' ELSE 'PENDING' END WHERE id=?",arrayOf(selected,target))
-                }
-            }
-            db.setTransactionSuccessful()
-        } finally { db.endTransaction() }
-    }
-
-    override fun close() { super.close() }
-}

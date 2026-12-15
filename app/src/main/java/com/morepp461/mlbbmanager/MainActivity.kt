@@ -280,7 +280,7 @@ private fun CreateCareerScreen(
                                 initialSigningBonusUsd=signingBonus.toLongOrNull() ?: 0,
                                 initialPerformanceBonusUsd=performanceBonus.toLongOrNull() ?: 0,
                                 initialDismissalCompensationUsd=dismissalCompensation.toLongOrNull() ?: 0))
-                        },enabled=owner.isNotBlank() && firstStaffPlan.isNotBlank() && academyStaffPlan.isNotBlank() && (initialSalary.toLongOrNull() ?: 0)>0 && (initialCapital.toLongOrNull() ?: 0)>0,colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("CREATE ORGANIZATION")}
+                        },enabled=manager.isNotBlank() && birthDate.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && country.isNotBlank() && owner.isNotBlank() && firstStaffPlan.isNotBlank() && academyStaffPlan.isNotBlank() && (initialSalary.toLongOrNull() ?: 0)>0 && (initialCapital.toLongOrNull() ?: 0)>0,colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("CREATE ORGANIZATION")}
                     }
                 }
             }

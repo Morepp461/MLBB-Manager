@@ -16,7 +16,7 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 | 1 | Fondasi aplikasi dan toolchain | **SELESAI** | Checkpoint 2026-12-15 |
 | 2 | Database game dan data dunia | **SELESAI** | Checkpoint 2026-12-15 |
 | 3 | Karier GM dan manajemen organisasi | **SELESAI** | Checkpoint 2026-12-15, PR #4 merged |
-| 4 | Pemain, roster, staf, kontrak dan pengembangan | **IN PROGRESS** | PR #8/#10 merged, tetapi cakupan development league dan kelengkapan data staf global masih perlu dituntaskan; schema v8 sedang dikerjakan |
+| 4 | Pemain, roster, staf, kontrak dan pengembangan | **IN PROGRESS** | PR #8/#10 merged, tetapi cakupan development league dan kelengkapan data staf global masih perlu dituntaskan; schema v9 ditambahkan di branch koreksi; menunggu CI dan audit akhir |
 | 5 | Kompetisi, kalender dan tim nasional | **TERBLOKIR** | Menunggu Tahap 4 selesai dan lolos QA final |
 | 6 | Match engine, taktik dan pengalaman pertandingan | MENUNGGU | Belum dimulai |
 | 7 | Simulasi dunia, keuangan, sejarah, save dan Database Editor | MENUNGGU | Belum dimulai |
@@ -184,7 +184,7 @@ Setiap checkpoint berikutnya harus menambahkan satu entri final dengan bukti com
 - **Penyelesaian cakupan roster global:** [PR #10](https://github.com/Morepp461/MLBB-Manager/pull/10), merge commit `0fa6d18d5be911eb2442187412fe06c245057e62`.
 - **CI PR #10:** [Run #49514717597](https://github.com/Morepp461/MLBB-Manager/actions/runs/49514717597) — SUCCESS.
 - **CI main setelah merge:** [Run #49515330162](https://github.com/Morepp461/MLBB-Manager/actions/runs/49515330162) — SUCCESS.
-- **Database baseline sebelum koreksi:** schema v7. Branch koreksi menambahkan schema v8 dengan migrasi aditif/idempotent untuk database MDL.
+- **Database baseline sebelum koreksi:** schema v7. Branch koreksi menambahkan schema v9 dengan migrasi aditif/idempotent untuk database MDL.
 - **Debug APK artifact:** `mlbb-manager-debug-apk`, diunggah pada CI PR dan main.
 
 #### Hasil implementasi sistem
@@ -237,21 +237,38 @@ QA runtime pada perangkat Android fisik belum diklaim selesai; tetap menjadi rel
 - Match simulation, draft execution oleh head coach, dan penggunaan lineup oleh match engine terintegrasi pada Tahap 6.
 - QA perangkat Android fisik, hardening akhir, dan release APK menjadi ruang lingkup Tahap 8.
 
-**Keputusan checkpoint sebelumnya DITARIK KEMBALI:** audit menemukan bahwa MDL/development league belum ada dan data staf untuk lima region MPL belum lengkap. Karena itu Tahap 4 tetap terbuka dan Tahap 5 tidak boleh dimulai.
+**Keputusan checkpoint sebelumnya DITARIK KEMBALI:** audit menemukan bahwa MDL/development league belum ada dan cakupan staf MPL belum lengkap untuk EverGarden dan masih memerlukan audit akhir. Karena itu Tahap 4 tetap terbuka dan Tahap 5 tidak boleh dimulai.
 
 
 ---
 
-## Koreksi status Tahap 4 setelah audit kelengkapan database
+## Status Tahap 4 setelah implementasi koreksi dan audit data terbaru
 
-- **Status:** IN PROGRESS. Jangan menandai Tahap 4 selesai hanya berdasarkan kelulusan implementasi roster/career dan CI PR #10.
-- **Branch koreksi:** `feat/stage4-mdl-and-global-roster-completion`.
-- **Implementasi tambahan:** schema v8, paket roster development league, migrasi otomatis v7 → v8, serta tes seed/migrasi.
-- **Cakupan MDL yang telah ditambahkan pada branch koreksi:**
-  - MDL Indonesia Season 13: 16 tim dan 116 roster records.
-  - MDL Philippines Season 8: 12 tim dan 76 roster records.
-  - Total tambahan: 28 tim, 192 pemain/registrasi, 21 staf dan 21 penugasan staf.
-- **Status validasi:** menunggu CI pada branch koreksi. Belum ada klaim PASS untuk schema v8.
-- **Kekurangan yang masih harus ditutup sebelum final:** verifikasi dan kelengkapan staf pada seluruh enam region MPL, audit duplikasi/afiliasi pemain lintas first-team dan academy, serta pemeriksaan cakupan development league tambahan yang relevan.
-- **Tahap 5:** tetap TERBLOKIR sampai seluruh kriteria Tahap 4 dan CI final terpenuhi.
+- **Status:** IN PROGRESS. Tahap 4 belum boleh dinyatakan selesai sebelum CI, validasi migrasi, dan semua batas cakupan data diselesaikan.
+- **Branch:** `feat/stage4-mdl-and-global-roster-completion`.
+- **PR:** [PR #12 — draft](https://github.com/Morepp461/MLBB-Manager/pull/12).
+- **Schema:** v9; migrasi aditif/idempotent dari v7/v8, mempertahankan save dan data karier yang sudah ada.
+- **Total seed yang diharapkan setelah semua paket terimpor:** 90 organisasi, 107 tim, 648 pemain/registrasi, 151 staf/penugasan staf, 15 kompetisi, dan 23 competition seasons.
 
+### Cakupan kompetisi
+
+- **MPL:** seluruh enam region (ID, PH, MY, KH, SG, MENA), 53 tim dan 358 player registration records.
+- **Staf MPL tambahan:** 94 staf dan 94 penugasan pada 43 dari 44 tim di lima region tambahan. EverGarden belum memiliki identitas staf bernama yang dapat diverifikasi dari sumber season.
+- **MDL Indonesia S13:** 16 tim, 116 roster records.
+- **MDL Philippines S8:** 12 tim, 76 roster records.
+- **MAL Malaysia S6:** 12 tim main-stage, 98 roster records. Kompetisi memiliki 16 tim pada keseluruhan tournament/qualifier field, tetapi empat peserta qualifier belum dimasukkan sebagai roster lengkap.
+- **Development league total:** 40 tim, 290 player registration records, 36 staf dan 36 penugasan staf.
+- **Development teams:** sebelas tim academy menggunakan organisasi MPL induk yang sudah ada; organisasi independen memakai ID sendiri.
+- **Data nama tim Cambodia:** event memakai nama resmi Queen Phoenix, dengan Galaxy Phoenix dipertahankan sebagai alias organisasi karena perbedaan penamaan sumber.
+
+### Validasi dan batas yang masih terbuka
+
+1. CI pada PR #12 belum dinyatakan PASS. Build, JVM/Robolectric tests, migration tests, dan import tests wajib lolos.
+2. EverGarden belum memiliki staf bernama yang dapat diverifikasi. Tidak dibuatkan staf placeholder.
+3. Paket staf MPL menggunakan marker `FACTUAL_REFERENCE`; legal review diperlukan sebelum redistribusi pihak ketiga. Ini bukan open-license grant.
+4. Data MAL MY mencakup 12 peserta main-stage dengan roster yang dipublikasikan, bukan seluruh 16 peserta pada qualifier/tournament field.
+5. Nama pemain Joshua muncul pada dua roster MPL ID S18 dengan role berbeda. Keduanya dipertahankan sebagai identitas terpisah karena sumber belum membuktikan bahwa keduanya orang yang sama.
+6. Rule snapshots MDL/MAL tetap metadata-only dan tidak simulation-ready. Validasi format resmi tetap menjadi Tahap 5.
+7. QA runtime pada perangkat Android fisik tetap menjadi release gate Tahap 8.
+
+**Keputusan:** Tahap 4 tetap terbuka. Tahap 5 tetap TERBLOKIR sampai CI dan seluruh kriteria penerimaan Tahap 4 lolos.

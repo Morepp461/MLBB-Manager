@@ -100,6 +100,42 @@ class Stage7SystemsStoreTest {
     }
 
     @Test
+    fun sponsorBreachPenaltyAndRenewalArePersisted() {
+        val context = context()
+        val (careerId, orgId) = createCareer(context)
+        val store = Stage7SystemsStore(context)
+        val start = 1_800_000_000_000L
+        val first = store.addSponsorDeal(careerId, orgId, "Sponsor Lifecycle", 120_000, 5_000, "TOP_FOUR", 4, start, start + 30L * 86_400_000L, 2_000)
+        assertEquals(2_000L, store.terminateSponsorDeal(careerId, first, true, start + 10L * 86_400_000L))
+        val second = store.addSponsorDeal(careerId, orgId, "Sponsor Renewal", 120_000, 0, "PLAYOFFS", 1, start, start + 30L * 86_400_000L, 1_000)
+        val renewed = store.renewSponsorDeal(careerId, second, 180_000, "CHAMPION", 1, start + 31L * 86_400_000L, start + 396L * 86_400_000L, 5_000, 3_000)
+        val db = GameDatabase(context).readableDatabase
+        assertEquals("BREACHED", db.rawQuery("SELECT status FROM sponsor_deals WHERE id=?", arrayOf(first)).use { it.moveToFirst(); it.getString(0) })
+        assertEquals("ACTIVE", db.rawQuery("SELECT status FROM sponsor_deals WHERE id=?", arrayOf(renewed)).use { it.moveToFirst(); it.getString(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE event_type='SPONSOR_TERMINATED' AND career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
+        assertTrue(store.financeSummary(orgId).expenseUsd >= 2_000L)
+        store.close()
+    }
+
+    @Test
+    fun insolvencyAtNinetyDaysTriggersBankruptcyAndReleasesRoster() {
+        val context = context()
+        val (careerId, orgId) = createCareer(context)
+        val db = GameDatabase(context).writableDatabase
+        db.insertOrThrow("organization_financial_status", null, ContentValues().apply {
+            put("organization_id", orgId); put("cash_balance_usd", -100); put("insolvency_days", 89)
+            put("status", "WARNING"); put("last_review_at", 1_800_000_000_000L); put("updated_at", 1_800_000_000_000L)
+        })
+        val store = Stage7SystemsStore(context)
+        store.advanceWorldTick(careerId, "2026-12-16", 991_337L)
+        assertEquals("BANKRUPT", db.rawQuery("SELECT status FROM organization_financial_status WHERE organization_id=?", arrayOf(orgId)).use { it.moveToFirst(); it.getString(0) })
+        assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM teams WHERE organization_id=? AND is_active=1", arrayOf(orgId)).use { it.moveToFirst(); it.getInt(0) })
+        assertTrue(db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE event_type='ORGANIZATION_BANKRUPTCY' AND career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) } > 0)
+        assertTrue(store.verifyDatabaseIntegrity().isEmpty())
+        store.close()
+    }
+
+    @Test
     fun debtPaymentCannotOverpayPrincipal() {
         val context = context()
         val (careerId, orgId) = createCareer(context)

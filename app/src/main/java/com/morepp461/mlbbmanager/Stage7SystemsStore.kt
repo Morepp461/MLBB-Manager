@@ -56,7 +56,10 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
 
     fun financeSummary(organizationId: String): Stage7FinanceSummary {
         val db = helper.readableDatabase
-        val balance = db.rawQuery("SELECT COALESCE(SUM(CASE WHEN direction='INCOME' THEN amount_usd ELSE -amount_usd END),0) FROM finance_ledger WHERE organization_id=?", arrayOf(organizationId)).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+        val openingBalance = db.rawQuery("SELECT COALESCE(SUM(balance_usd),0) FROM finance_accounts WHERE organization_id=?", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
+        val balance = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE organization_id=?", arrayOf(organizationId)).use {
+            if (it.moveToFirst()) it.getLong(0) else openingBalance + db.rawQuery("SELECT COALESCE(SUM(CASE WHEN direction='INCOME' THEN amount_usd ELSE -amount_usd END),0) FROM finance_ledger WHERE organization_id=?", arrayOf(organizationId)).use { ledger -> ledger.moveToFirst(); ledger.getLong(0) }
+        }
         val income = db.rawQuery("SELECT COALESCE(SUM(amount_usd),0) FROM finance_ledger WHERE organization_id=? AND direction='INCOME'", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
         val expense = db.rawQuery("SELECT COALESCE(SUM(amount_usd),0) FROM finance_ledger WHERE organization_id=? AND direction='EXPENSE'", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
         val debt = db.rawQuery("SELECT COALESCE(SUM(outstanding_usd),0) FROM organization_debts WHERE organization_id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED')", arrayOf(organizationId)).use { it.moveToFirst(); it.getLong(0) }
@@ -83,7 +86,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
                 put("direction", direction); put("occurred_at", occurredAt); put("description", description)
                 put("reference_type", referenceType); put("reference_id", referenceId)
             })
-            val current = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE organization_id=?", arrayOf(organizationId)).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+            val current = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE organization_id=?", arrayOf(organizationId)).use { if (it.moveToFirst()) it.getLong(0) else db.rawQuery("SELECT COALESCE(SUM(balance_usd),0) FROM finance_accounts WHERE organization_id=?", arrayOf(organizationId)).use { accounts -> accounts.moveToFirst(); accounts.getLong(0) } }
             val next = if (direction == "INCOME") Math.addExact(current, amountUsd) else Math.subtractExact(current, amountUsd)
             db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
                 put("organization_id", organizationId); put("cash_balance_usd", next)
@@ -97,7 +100,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
     }
 
     fun createDebt(
-        organizationId: String, lenderName: String, principalUsd: Long, annualInterestBps: Int,
+        careerId: Long, organizationId: String, lenderName: String, principalUsd: Long, annualInterestBps: Int,
         paymentUsd: Long, startsAt: Long, maturityAt: Long
     ): String {
         require(lenderName.isNotBlank() && principalUsd > 0 && paymentUsd >= 0)
@@ -106,6 +109,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
         val id = UUID.randomUUID().toString()
         db.beginTransaction()
         try {
+            requireCareer(db, careerId)
             requireOrganization(db, organizationId)
             db.insertOrThrow("organization_debts", null, ContentValues().apply {
                 put("id", id); put("organization_id", organizationId); put("lender_name", lenderName)
@@ -114,16 +118,18 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
                 put("starts_at", startsAt); put("maturity_at", maturityAt); put("status", "ACTIVE")
                 put("last_interest_at", startsAt); put("created_at", System.currentTimeMillis())
             })
+            insertLedger(db, careerId, organizationId, id, "LOAN_PROCEEDS", "LOAN", principalUsd, "INCOME", "Loan principal received", startsAt)
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
         return id
     }
 
-    fun payDebt(debtId: String, amountUsd: Long, paidAt: Long = System.currentTimeMillis()): Long {
+    fun payDebt(careerId: Long, debtId: String, amountUsd: Long, paidAt: Long = System.currentTimeMillis()): Long {
         require(amountUsd > 0)
         val db = helper.writableDatabase
         db.beginTransaction()
         try {
+            requireCareer(db, careerId)
             val debt = db.rawQuery("SELECT outstanding_usd,accrued_interest_usd,organization_id FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED')", arrayOf(debtId)).use {
                 require(it.moveToFirst()) { "Debt is not active" }; Triple(it.getLong(0), it.getLong(1), it.getString(2))
             }
@@ -140,13 +146,14 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
                 put("outstanding_usd", remainingPrincipal); put("accrued_interest_usd", remainingInterest)
                 put("status", if (remainingPrincipal == 0L && remainingInterest == 0L) "PAID" else "ACTIVE")
             }, "id=?", arrayOf(debtId))
+            if (principalPaid > 0) insertLedger(db, careerId, debt.third, debtId, "DEBT_PRINCIPAL_PAYMENT", "DEBT", principalPaid, "EXPENSE", "Loan principal repayment", paidAt)
             db.setTransactionSuccessful()
             return remainingPrincipal + remainingInterest
         } finally { db.endTransaction() }
     }
 
     fun addSponsorDeal(
-        organizationId: String, sponsorName: String, annualValueUsd: Long, signingBonusUsd: Long,
+        careerId: Long, organizationId: String, sponsorName: String, annualValueUsd: Long, signingBonusUsd: Long,
         targetType: String, targetValue: Int, startsAt: Long, endsAt: Long, penaltyUsd: Long = 0
     ): String {
         require(sponsorName.isNotBlank() && targetType.isNotBlank())
@@ -155,6 +162,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
         val id = UUID.randomUUID().toString()
         db.beginTransaction()
         try {
+            requireCareer(db, careerId)
             requireOrganization(db, organizationId)
             db.insertOrThrow("sponsor_deals", null, ContentValues().apply {
                 put("id", id); put("organization_id", organizationId); put("sponsor_name", sponsorName)
@@ -335,7 +343,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
                 put("net_payment_usd", net); put("target_achieved", if (targetAchieved) 1 else 0)
                 put("settled_at", System.currentTimeMillis())
             })
-            if (net > 0) insertLedger(db, careerId, deal[0], dealId, "SPONSOR_PERIOD", "SPONSORSHIP", net, "INCOME", "Sponsor period settlement", periodEnd)
+            if (gross > 0) insertLedger(db, careerId, deal[0], dealId, "SPONSOR_PERIOD", "SPONSORSHIP", gross, "INCOME", "Sponsor gross period settlement", periodEnd)
             if (penalty > 0) insertLedger(db, careerId, deal[0], dealId, "SPONSOR_PENALTY", "SPONSORSHIP", penalty, "EXPENSE", "Sponsor target penalty", periodEnd)
             if (periodEnd >= deal[3].toLong()) db.update("sponsor_deals", ContentValues().apply { put("status", "COMPLETED") }, "id=?", arrayOf(dealId))
             db.setTransactionSuccessful()
@@ -408,12 +416,29 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val ap
         require(db.rawQuery("SELECT 1 FROM organizations WHERE id=?", arrayOf(organizationId)).use { it.moveToFirst() }) { "Organization not found" }
     }
     private fun insertLedger(db: SQLiteDatabase, careerId: Long, orgId: String, ref: String, type: String, category: String, amount: Long, direction: String, description: String, at: Long, seed: Long? = null) {
+        require(amount > 0)
         db.insertOrThrow("finance_ledger", null, ContentValues().apply {
             put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("organization_id", orgId)
             put("transaction_type", type); put("category", category); put("amount_usd", amount)
             put("direction", direction); put("occurred_at", at); put("description", description)
             put("reference_type", "WORLD_EVENT"); put("reference_id", ref); if (seed != null) put("event_seed", seed)
         })
+        val current = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE organization_id=?", arrayOf(orgId)).use {
+            if (it.moveToFirst()) it.getLong(0) else db.rawQuery("SELECT COALESCE(SUM(balance_usd),0) FROM finance_accounts WHERE organization_id=?", arrayOf(orgId)).use { accounts -> accounts.moveToFirst(); accounts.getLong(0) }
+        }
+        val next = if (direction == "INCOME") Math.addExact(current, amount) else Math.subtractExact(current, amount)
+        val old = db.rawQuery("SELECT insolvency_days,status FROM organization_financial_status WHERE organization_id=?", arrayOf(orgId)).use {
+            if (it.moveToFirst()) it.getInt(0) to it.getString(1) else 0 to "ACTIVE"
+        }
+        val nextStatus = when {
+            old.second == "BANKRUPT" || old.second == "DISSOLVED" -> old.second
+            next < 0 -> "WARNING"
+            else -> "ACTIVE"
+        }
+        db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
+            put("organization_id", orgId); put("cash_balance_usd", next); put("insolvency_days", old.first)
+            put("status", nextStatus); put("last_review_at", at); put("updated_at", at)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
     }
     private fun insertNews(db: SQLiteDatabase, careerId: Long, orgId: String, category: String, headline: String, body: String, confidence: Int, rumor: Boolean, eventId: String) {
         db.insertOrThrow("world_news", null, ContentValues().apply {

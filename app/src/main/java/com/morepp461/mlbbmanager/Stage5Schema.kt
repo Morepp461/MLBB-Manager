@@ -142,6 +142,32 @@ internal object Stage5Schema {
                 FOREIGN KEY(staff_id) REFERENCES staff(id),
                 CHECK(ends_at IS NULL OR ends_at>=starts_at)
             )""",
+            """CREATE TABLE IF NOT EXISTS national_team_job_offers(
+                id TEXT PRIMARY KEY,
+                career_id INTEGER NOT NULL,
+                national_team_id TEXT NOT NULL,
+                salary_usd INTEGER NOT NULL DEFAULT 0 CHECK(salary_usd>=0),
+                contract_seasons INTEGER NOT NULL CHECK(contract_seasons BETWEEN 1 AND 6),
+                offered_at INTEGER NOT NULL,
+                expires_at INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','ACCEPTED','DECLINED','EXPIRED')),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(national_team_id) REFERENCES national_teams(id) ON DELETE CASCADE,
+                CHECK(expires_at>offered_at)
+            )""",
+            """CREATE TABLE IF NOT EXISTS national_team_appointments(
+                id TEXT PRIMARY KEY,
+                career_id INTEGER NOT NULL,
+                national_team_id TEXT NOT NULL,
+                salary_usd INTEGER NOT NULL DEFAULT 0 CHECK(salary_usd>=0),
+                contract_seasons INTEGER NOT NULL CHECK(contract_seasons BETWEEN 1 AND 6),
+                starts_at INTEGER NOT NULL,
+                ends_at INTEGER,
+                status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK(status IN ('ACTIVE','ENDED')),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(national_team_id) REFERENCES national_teams(id) ON DELETE CASCADE,
+                CHECK(ends_at IS NULL OR ends_at>=starts_at)
+            )""",
             """CREATE TABLE IF NOT EXISTS national_team_callups(
                 id TEXT PRIMARY KEY,
                 career_id INTEGER NOT NULL,
@@ -197,10 +223,36 @@ internal object Stage5Schema {
                 FOREIGN KEY(winner_national_team_id) REFERENCES national_teams(id),
                 CHECK(home_national_team_id<>away_national_team_id)
             )""",
+            """CREATE TABLE IF NOT EXISTS national_event_bracket_nodes(
+                id TEXT PRIMARY KEY,
+                event_id TEXT NOT NULL,
+                round_order INTEGER NOT NULL,
+                match_order INTEGER NOT NULL,
+                round_label TEXT NOT NULL,
+                home_team_id TEXT,
+                away_team_id TEXT,
+                home_source_node TEXT,
+                away_source_node TEXT,
+                home_source_outcome TEXT CHECK(home_source_outcome IS NULL OR home_source_outcome IN ('WINNER','LOSER')),
+                away_source_outcome TEXT CHECK(away_source_outcome IS NULL OR away_source_outcome IN ('WINNER','LOSER')),
+                winner_team_id TEXT,
+                loser_team_id TEXT,
+                best_of INTEGER NOT NULL CHECK(best_of BETWEEN 1 AND 9 AND best_of%2=1 OR best_of=2),
+                status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','READY','COMPLETED')),
+                UNIQUE(event_id,round_order,match_order),
+                FOREIGN KEY(event_id) REFERENCES national_events(id) ON DELETE CASCADE,
+                FOREIGN KEY(home_team_id) REFERENCES national_teams(id),
+                FOREIGN KEY(away_team_id) REFERENCES national_teams(id),
+                FOREIGN KEY(home_source_node) REFERENCES national_event_bracket_nodes(id),
+                FOREIGN KEY(away_source_node) REFERENCES national_event_bracket_nodes(id),
+                FOREIGN KEY(winner_team_id) REFERENCES national_teams(id),
+                FOREIGN KEY(loser_team_id) REFERENCES national_teams(id)
+            )""",
             "CREATE INDEX IF NOT EXISTS idx_competition_entries_season ON competition_entries(season_id,entry_status,seed)",
             "CREATE INDEX IF NOT EXISTS idx_fixture_results_winner ON fixture_results(winner_team_id,recorded_at)",
             "CREATE INDEX IF NOT EXISTS idx_calendar_events_time ON calendar_events(starts_at,ends_at,event_type)",
             "CREATE INDEX IF NOT EXISTS idx_national_callups_career ON national_team_callups(career_id,national_team_id,status)",
+            "CREATE INDEX IF NOT EXISTS idx_national_job_offers_career ON national_team_job_offers(career_id,status,expires_at)",
             "CREATE INDEX IF NOT EXISTS idx_bracket_season_round ON competition_bracket_nodes(season_id,bracket_key,round_order,match_order)"
         )
         statements.forEach(db::execSQL)

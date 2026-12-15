@@ -171,7 +171,7 @@ class GameDatabaseTest {
         assertEquals(1, result.importedCounts["teams"])
         assertEquals(1, result.importedCounts["players"])
         assertEquals(1, result.importedCounts["player_attributes"])
-        assertEquals(5, db.rawQuery("SELECT COUNT(*) FROM import_history", null).use {
+        assertEquals(6, db.rawQuery("SELECT COUNT(*) FROM import_history", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertTrue(helper.verifyIntegrity().isEmpty())

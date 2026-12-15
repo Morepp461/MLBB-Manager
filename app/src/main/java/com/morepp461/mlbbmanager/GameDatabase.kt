@@ -4,13 +4,13 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-open class GameDatabase(context: Context) : SQLiteOpenHelper(context, "mlbb_manager.db", null, 2) {
+open class GameDatabase(context: Context) : SQLiteOpenHelper(context, "mlbb_manager.db", null, 3) {
     init { setWriteAheadLoggingEnabled(true) }
     override fun onConfigure(db: SQLiteDatabase) { super.onConfigure(db); db.setForeignKeyConstraintsEnabled(true) }
-    override fun onCreate(db: SQLiteDatabase) { schema.forEach(db::execSQL); extendedSchema.forEach(db::execSQL); seed(db); db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(2,?,?,?)", arrayOf("World database schema",System.currentTimeMillis(),"stage2-schema-v2")) ; db.execSQL("PRAGMA user_version=2") }
+    override fun onCreate(db: SQLiteDatabase) { schema.forEach(db::execSQL); extendedSchema.forEach(db::execSQL); seed(db); db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(2,?,?,?)", arrayOf("World database schema",System.currentTimeMillis(),"stage2-schema-v2")) ; db.execSQL("PRAGMA user_version=2"); Stage3Schema.ensure(db); db.execSQL("PRAGMA user_version=3") }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         require(oldVersion <= newVersion) { "Database downgrade is not supported" }
-        if (oldVersion < 2) { schema.forEach(db::execSQL); extendedSchema.forEach(db::execSQL); seed(db); db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(2,?,?,?)", arrayOf("World database schema",System.currentTimeMillis(),"stage2-schema-v2")); db.execSQL("PRAGMA user_version=2") }
+        if (oldVersion < 2) { schema.forEach(db::execSQL); extendedSchema.forEach(db::execSQL); seed(db); db.execSQL("INSERT OR IGNORE INTO migration_history(version,description,applied_at,checksum) VALUES(2,?,?,?)", arrayOf("World database schema",System.currentTimeMillis(),"stage2-schema-v2")); db.execSQL("PRAGMA user_version=2") }; if (oldVersion < 3) { Stage3Schema.ensure(db); db.execSQL("PRAGMA user_version=3") }
     }
     fun activatePackage(packageId: String) {
         require(packageId.isNotBlank()) { "Package id must not be blank" }
@@ -86,7 +86,7 @@ open class GameDatabase(context: Context) : SQLiteOpenHelper(context, "mlbb_mana
     }
     companion object {
         const val DATABASE_NAME="mlbb_manager.db"
-        const val DATABASE_VERSION=2
+        const val DATABASE_VERSION=3
         private val schema=listOf(
             """CREATE TABLE IF NOT EXISTS careers(id INTEGER PRIMARY KEY AUTOINCREMENT,manager_name TEXT NOT NULL CHECK(length(trim(manager_name)) BETWEEN 1 AND 80),organization_name TEXT NOT NULL CHECK(length(trim(organization_name)) BETWEEN 1 AND 100),difficulty TEXT NOT NULL CHECK(difficulty IN ('Noob','Medium','Proplayer','God')),created_at INTEGER NOT NULL)""",
             """CREATE TABLE IF NOT EXISTS data_sources(source_id TEXT PRIMARY KEY,source_name TEXT NOT NULL,source_url TEXT,license_id TEXT NOT NULL,retrieved_at INTEGER NOT NULL,notes TEXT)""",

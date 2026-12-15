@@ -150,6 +150,7 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                         }
                     }
                 }
+                selected?.let { season ->
                 Panel5 {
                     Text("LEAGUE STANDINGS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
                     if(standings.isEmpty()) Text("Belum ada klasemen. Generate jadwal dan catat hasil pertandingan untuk membangun standings.",color=Stage5Muted,fontSize=12.sp)
@@ -219,6 +220,7 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                     bracket.forEach { node ->
                         Text("${node.round} • ${node.homeTeam ?: "TBD"} vs ${node.awayTeam ?: "TBD"} • ${node.status}${node.winnerTeam?.let{" • Winner: $it"} ?: ""}",color=Stage5White,fontSize=11.sp)
                     }
+                }
                 }
                 Panel5 {
                     Text("COMMUNITY / SEMI-PRO COMPETITIONS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)

@@ -1084,13 +1084,6 @@
       "is_fictional": false
     },
     {
-      "id": "mpl26-my-ac-esports-player-sora",
-      "display_name": "Sora",
-      "primary_role_id": "exp",
-      "is_active": true,
-      "is_fictional": false
-    },
-    {
       "id": "mpl26-my-bigetron-my-by-vit-player-jeymz",
       "display_name": "Jeymz",
       "primary_role_id": "exp",
@@ -1133,13 +1126,6 @@
       "is_fictional": false
     },
     {
-      "id": "mpl26-my-bigetron-my-by-vit-player-kenji",
-      "display_name": "Kenji",
-      "primary_role_id": "jungle",
-      "is_active": true,
-      "is_fictional": false
-    },
-    {
       "id": "mpl26-my-invictus-gaming-player-ye3",
       "display_name": "Ye3",
       "primary_role_id": "exp",
@@ -1178,13 +1164,6 @@
       "id": "mpl26-my-invictus-gaming-player-rezza",
       "display_name": "Rezza",
       "primary_role_id": "exp",
-      "is_active": true,
-      "is_fictional": false
-    },
-    {
-      "id": "mpl26-my-invictus-gaming-player-bam",
-      "display_name": "Bam",
-      "primary_role_id": "gold",
       "is_active": true,
       "is_fictional": false
     },
@@ -1318,13 +1297,6 @@
       "id": "mpl26-my-team-flash-player-osker",
       "display_name": "Osker",
       "primary_role_id": "roam",
-      "is_active": true,
-      "is_fictional": false
-    },
-    {
-      "id": "mpl26-my-team-flash-player-pabz",
-      "display_name": "Pabz",
-      "primary_role_id": "gold",
       "is_active": true,
       "is_fictional": false
     },
@@ -2769,6 +2741,13 @@
       "primary_role_id": "mid",
       "is_active": true,
       "is_fictional": false
+    },
+    {
+      "id": "mpl26-my-team-vamos-player-sepat",
+      "display_name": "Sepat",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": false
     }
   ],
   "roster_registrations": [
@@ -3179,13 +3158,6 @@
       "registered_at": 1790000000000
     },
     {
-      "id": "reg-my-ac-esports-9",
-      "team_id": "mpl26-my-team-ac-esports",
-      "player_id": "mpl26-my-ac-esports-player-sora",
-      "competition_season_id": "mpl-my-season-18-2026",
-      "registered_at": 1790000000000
-    },
-    {
       "id": "reg-my-bigetron-my-by-vit-1",
       "team_id": "mpl26-my-team-bigetron-my-by-vit",
       "player_id": "mpl26-my-bigetron-my-by-vit-player-jeymz",
@@ -3228,13 +3200,6 @@
       "registered_at": 1790000000000
     },
     {
-      "id": "reg-my-bigetron-my-by-vit-7",
-      "team_id": "mpl26-my-team-bigetron-my-by-vit",
-      "player_id": "mpl26-my-bigetron-my-by-vit-player-kenji",
-      "competition_season_id": "mpl-my-season-18-2026",
-      "registered_at": 1790000000000
-    },
-    {
       "id": "reg-my-invictus-gaming-1",
       "team_id": "mpl26-my-team-invictus-gaming",
       "player_id": "mpl26-my-invictus-gaming-player-ye3",
@@ -3273,13 +3238,6 @@
       "id": "reg-my-invictus-gaming-6",
       "team_id": "mpl26-my-team-invictus-gaming",
       "player_id": "mpl26-my-invictus-gaming-player-rezza",
-      "competition_season_id": "mpl-my-season-18-2026",
-      "registered_at": 1790000000000
-    },
-    {
-      "id": "reg-my-invictus-gaming-7",
-      "team_id": "mpl26-my-team-invictus-gaming",
-      "player_id": "mpl26-my-invictus-gaming-player-bam",
       "competition_season_id": "mpl-my-season-18-2026",
       "registered_at": 1790000000000
     },
@@ -3413,13 +3371,6 @@
       "id": "reg-my-team-flash-6",
       "team_id": "mpl26-my-team-team-flash",
       "player_id": "mpl26-my-team-flash-player-osker",
-      "competition_season_id": "mpl-my-season-18-2026",
-      "registered_at": 1790000000000
-    },
-    {
-      "id": "reg-my-team-flash-7",
-      "team_id": "mpl26-my-team-team-flash",
-      "player_id": "mpl26-my-team-flash-player-pabz",
       "competition_season_id": "mpl-my-season-18-2026",
       "registered_at": 1790000000000
     },
@@ -4863,6 +4814,13 @@
       "team_id": "mpl26-sg-team-sindicate-esports",
       "player_id": "mpl26-sg-albird-player",
       "competition_season_id": "mpl-sg-season-12-2026",
+      "registered_at": 1790000000000
+    },
+    {
+      "id": "reg-my-team-vamos-sepat",
+      "team_id": "mpl26-my-team-team-vamos",
+      "player_id": "mpl26-my-team-vamos-player-sepat",
+      "competition_season_id": "mpl-my-season-18-2026",
       "registered_at": 1790000000000
     }
   ]

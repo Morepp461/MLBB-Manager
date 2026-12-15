@@ -288,9 +288,14 @@ private fun CreateCareerScreen(
                                 firstTeamRosterTarget=firstPlayers.size,academyRosterTarget=academyPlayers.size,
                                 firstTeamStaffPlan=firstStaffNames,academyStaffPlan=academyStaffNames,
                                 firstTeamPlayerIds=firstPlayers.toList(),academyPlayerIds=academyPlayers.toList(),
-                                firstTeamStaffIds=firstStaffIds.toList(),academyStaffIds=academyStaffIds.toList()))
+                                firstTeamStaffIds=firstStaffIds.toList(),academyStaffIds=academyStaffIds.toList(),
+                                initialSalaryUsd=initialSalary.toLongOrNull() ?: 0,
+                                initialContractSeasons=contractSeasons.toIntOrNull() ?: 1,
+                                initialSigningBonusUsd=signingBonus.toLongOrNull() ?: 0,
+                                initialPerformanceBonusUsd=performanceBonus.toLongOrNull() ?: 0,
+                                initialDismissalCompensationUsd=dismissalCompensation.toLongOrNull() ?: 0))
                         },enabled=owner.isNotBlank() && firstPlayers.size in 6..10 && academyPlayers.size in 6..10 &&
-                            firstStaffIds.isNotEmpty() && academyStaffIds.isNotEmpty(),colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("CREATE ORGANIZATION")}
+                            firstStaffIds.isNotEmpty() && academyStaffIds.isNotEmpty() && (initialSalary.toLongOrNull() ?: 0)>0,colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("CREATE ORGANIZATION")}
                     }
                 }
             }

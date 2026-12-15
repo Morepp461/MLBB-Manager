@@ -30,6 +30,7 @@ data class CareerStartOptions(
 data class CareerOrganizationOption(val id: String, val name: String, val countryName: String, val ownerName: String?)
 data class CareerCompetitionOption(val id: String, val name: String)
 data class CareerSlotOption(val id: String, val label: String, val currentOrganization: String?)
+data class CareerJobOffer(val id: String, val organizationName: String, val salaryUsd: Long, val expiresAt: Long)
 data class CareerHome(
     val careerId: Long,
     val managerName: String,
@@ -225,6 +226,39 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         } finally { db.endTransaction() }
     }
 
+    fun issueJobOffer(careerId: Long, applicationId: String, salaryUsd: Long, expiresAt: Long): String {
+        require(salaryUsd >= 0) { "Salary cannot be negative." }
+        require(expiresAt > System.currentTimeMillis()) { "Offer expiry must be in the future." }
+        val db=writableDatabase; db.beginTransaction()
+        try {
+            val manager=queryString(db,"SELECT manager_id FROM career_context WHERE career_id=?",arrayOf(careerId.toString()))
+                ?: error("Career not found.")
+            val organization=db.rawQuery("SELECT organization_id FROM job_applications WHERE id=? AND manager_id=? AND status='PENDING'",arrayOf(applicationId,manager))
+                .use { if(it.moveToFirst()) it.getString(0) else null } ?: error("Pending application not found.")
+            val offerId=id("job-offer")
+            db.insertOrThrow("job_offers",null,ContentValues().apply {
+                put("id",offerId); put("manager_id",manager); put("organization_id",organization)
+                put("offered_at",System.currentTimeMillis()); put("expires_at",expiresAt)
+                put("salary_usd",salaryUsd); put("status","PENDING")
+            })
+            db.execSQL("UPDATE job_applications SET status='OFFERED' WHERE id=?",arrayOf(applicationId))
+            db.setTransactionSuccessful()
+            return offerId
+        } finally { db.endTransaction() }
+    }
+
+    fun pendingJobOffers(careerId: Long): List<CareerJobOffer> {
+        val manager=queryString(readableDatabase,"SELECT manager_id FROM career_context WHERE career_id=?",arrayOf(careerId.toString())) ?: return emptyList()
+        val result=mutableListOf<CareerJobOffer>()
+        readableDatabase.rawQuery(
+            """SELECT jo.id,o.name,jo.salary_usd,jo.expires_at FROM job_offers jo
+               JOIN organizations o ON o.id=jo.organization_id
+               WHERE jo.manager_id=? AND jo.status='PENDING' AND jo.expires_at>=?
+               ORDER BY jo.offered_at DESC""",arrayOf(manager,System.currentTimeMillis().toString())
+        ).use { c -> while(c.moveToNext()) result += CareerJobOffer(c.getString(0),c.getString(1),c.getLong(2),c.getLong(3)) }
+        return result
+    }
+
     fun acceptJobOffer(careerId: Long, offerId: String) {
         val db=writableDatabase; db.beginTransaction()
         try {
@@ -238,6 +272,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             require(offer[3]=="PENDING" && offer[2]!!.toLong()>=System.currentTimeMillis()) { "Job offer has expired or is no longer active." }
             db.execSQL("UPDATE job_offers SET status='ACCEPTED' WHERE id=?",arrayOf(offerId))
             db.execSQL("UPDATE job_offers SET status='DECLINED' WHERE manager_id=? AND id<>? AND status='PENDING'",arrayOf(context.first,offerId))
+            db.execSQL("UPDATE job_applications SET status=CASE WHEN organization_id=? THEN 'ACCEPTED' ELSE 'CLOSED' END WHERE manager_id=? AND status IN ('PENDING','OFFERED')",arrayOf(offer[0],context.first))
             db.execSQL("UPDATE career_context SET current_organization_id=?,employment_status='EMPLOYED' WHERE career_id=?",arrayOf(offer[0],careerId))
             db.execSQL("UPDATE careers SET organization_name=(SELECT name FROM organizations WHERE id=?) WHERE id=?",arrayOf(offer[0],careerId))
             db.insertOrThrow("manager_contracts",null,ContentValues().apply {

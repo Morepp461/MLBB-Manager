@@ -167,6 +167,18 @@ fun MatchCenterScreen(
                                 else Text("SIMULATE MATCH",fontWeight=FontWeight.Bold,fontSize=11.sp)
                             }
                         }
+                        else if(fixture.status=="COMPLETED") {
+                            OutlinedButton(
+                                onClick={
+                                    scope.launch {
+                                        runCatching { withContext(Dispatchers.IO){store.loadResult(fixture.id)} }
+                                            .onSuccess { saved->if(saved!=null)summary=saved else onError("Match history not found.") }
+                                            .onFailure { onError(it.message ?: "Gagal memuat match history.") }
+                                    }
+                                },
+                                modifier=Modifier.fillMaxWidth()
+                            ) { Text("VIEW MATCH HISTORY",fontSize=10.sp,color=MatchGold) }
+                        }
                     }
                 }
             }

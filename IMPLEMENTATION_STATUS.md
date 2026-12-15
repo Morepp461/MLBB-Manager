@@ -1,14 +1,15 @@
 # Implementation Status
 
 Baseline: documentation v1.0  
-Active implementation branch: `feat/game-database-world-data`
+Active implementation baseline: `main`
 
 ## Overall stage status
 
 - **Stage 1 — Fondasi aplikasi dan toolchain: SELESAI**
 - **Stage 2 — Database game dan data dunia: SELESAI**
-- **Stage 3 — Karier GM dan manajemen organisasi: SIAP DIMULAI**
-- Stages 4–8 remain blocked until their immediate predecessor has a verified final checkpoint.
+- **Stage 3 — Karier GM dan manajemen organisasi: SELESAI**
+- **Stage 4 — Pemain, roster, staf, kontrak dan pengembangan: SIAP DIMULAI**
+- Stages 5–8 remain blocked until their immediate predecessor has a verified final checkpoint.
 
 ## Stage 1 delivered foundation
 
@@ -67,6 +68,29 @@ Hosted CI did not provide a compatible accelerated Android runtime; no emulator/
 - Competition rule snapshots are metadata-only and non-simulatable until official formats are verified and loaded in Stage 5.
 - Hosted CI did not provide a compatible accelerated Android runtime. Instrumentation compilation passed; real-device runtime QA remains in Stage 8.
 - The bundled dataset includes no third-party logos, portraits or other media. Generic taxonomy is CC0-1.0; roster/history data preserves source attribution and CC BY-SA 3.0 terms.
+
+## Stage 3 delivered GM career and organization management
+
+- Career start paths: Take a Job, Create Organization, and Unemployed; validated GM identity, background, difficulty, and persisted global/home-region/competition-tier reputation and specialist strengths.
+- Employment lifecycle: organization applications, multiple expiring offers with independent terms, offer acceptance and competing-offer closure, active 1–6 season contracts, resignation, dismissal, and dismissal-compensation settlement records.
+- Two-step organization creation wizard with organization identity/country/competition, optional local logo reference, official replacement slot, owner/personality, starting capital, board target, first-team and academy capacity targets, separate staff plans, ownership history, and initial GM contract.
+- Atomic final organization creation and career-scoped official slot replacement. Slot validation requires an active competition, matching official rules snapshot/version, valid SHA-256 source hash, and country/region eligibility; base competition rules remain immutable.
+- Board directive revisions retain season-aware history and superseded targets; expired offers and related applications are closed consistently.
+- Database migration version 3 → 4 preserves Stage 2 world/seed data and adds Stage 3 career schema.
+- Actual player registrations, academy age checks, staff appointments, and role-composition warnings are explicitly Stage 4 scope. Finance simulation and bonus payout evaluation remain later-stage scope.
+
+## Stage 3 verification evidence
+
+- Rust formatting, unit tests and clippy: PASS.
+- Android `assembleDebug` and JVM/Robolectric unit tests: PASS.
+- Android instrumentation test source compilation: PASS.
+- Native ABI packaging (arm64-v8a, armeabi-v7a, x86_64): PASS.
+- JNI entry point verification: PASS.
+- Debug APK artifact upload: PASS.
+- Post-merge GitHub Actions run: [49481258962](https://github.com/Morepp461/MLBB-Manager/actions/runs/49481258962), both Android and Rust jobs SUCCESS.
+- Pull request: [PR #4](https://github.com/Morepp461/MLBB-Manager/pull/4), merged at `454dba5ac32f6272781fe78009ec9b646a4eb464`.
+
+Hosted CI did not provide a compatible accelerated Android runtime; no device/emulator runtime pass is claimed. Real-device runtime QA remains a Stage 8 release gate.
 
 ## Engineering rule
 

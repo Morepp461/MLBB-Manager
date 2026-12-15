@@ -286,7 +286,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         val db=writableDatabase
         val profile=db.rawQuery("""SELECT p.playoff_teams,p.playoff_format,p.verified,p.group_count
             FROM competition_format_profiles p JOIN competition_seasons s ON s.competition_id=p.competition_id WHERE s.id=?""",arrayOf(seasonId)).use { c ->
-            require(c.moveToFirst()){"Format playoff belum tersedia."};arrayOf(c.getInt(0).toString(),c.getString(1),c.getInt(2).toString(),c.getInt(3).toString())
+            require(c.moveToFirst()){"Format playoff belum tersedia."};arrayOf(c.getInt(0).toString(),c.getString(1),c.getInt(2).toString(),c.getInt(3).toString(),c.getInt(4).toString())
         }
         require(profile[2]=="1" && profile[0].toInt()>=4) { "Format playoff belum diverifikasi atau tidak memiliki slot playoff." }
         val stageId=q(db,"SELECT id FROM stages WHERE season_id=? ORDER BY stage_order DESC LIMIT 1",arrayOf(seasonId)) ?: error("Stage playoff tidak ditemukan.")
@@ -334,16 +334,19 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             require(qualifiers.size==6 && profile[1] in setOf("HYBRID_DOUBLE_ELIMINATION","DOUBLE_ELIMINATION")) {
                 "Format bracket belum didukung untuk jumlah peserta atau tipe bracket ini."
             }
-            addNode("R1",1,1,"Play-in Round",qualifiers[2].teamId,qualifiers[5].teamId,bo=5)
-            addNode("R1",1,2,"Play-in Round",qualifiers[3].teamId,qualifiers[4].teamId,bo=5)
-            addNode("U2",2,1,"Upper Semifinal",home=qualifiers[0].teamId,awaySource="br:$seasonId:R1:2",awayOutcome="WINNER",bo=5)
-            addNode("U2",2,2,"Upper Semifinal",home=qualifiers[1].teamId,awaySource="br:$seasonId:R1:1",awayOutcome="WINNER",bo=5)
+            val earlyBo=profile[4].toInt()
+            addNode("R1",1,1,"Upper Quarterfinal",qualifiers[2].teamId,qualifiers[5].teamId,bo=earlyBo)
+            addNode("R1",1,2,"Upper Quarterfinal",qualifiers[3].teamId,qualifiers[4].teamId,bo=earlyBo)
+            addNode("U2",2,1,"Upper Semifinal",home=qualifiers[0].teamId,awaySource="br:$seasonId:R1:2",awayOutcome="WINNER",bo=earlyBo)
+            addNode("U2",2,2,"Upper Semifinal",home=qualifiers[1].teamId,awaySource="br:$seasonId:R1:1",awayOutcome="WINNER",bo=earlyBo)
             addNode("UF",3,1,"Upper Final",homeSource="br:$seasonId:U2:1",homeOutcome="WINNER",awaySource="br:$seasonId:U2:2",awayOutcome="WINNER",bo=5)
-            addNode("LS",3,1,"Lower Semifinal",homeSource="br:$seasonId:U2:1",homeOutcome="LOSER",awaySource="br:$seasonId:U2:2",awayOutcome="LOSER",bo=5)
-            addNode("LF",4,1,"Lower Final",homeSource="br:$seasonId:UF:1",homeOutcome="LOSER",awaySource="br:$seasonId:LS:1",awayOutcome="WINNER",bo=7)
-            addNode("GF",5,1,"Grand Final",homeSource="br:$seasonId:UF:1",homeOutcome="WINNER",awaySource="br:$seasonId:LF:1",awayOutcome="WINNER",bo=7)
+            addNode("L1",2,1,"Lower Quarterfinal",homeSource="br:$seasonId:R1:1",homeOutcome="LOSER",awaySource="br:$seasonId:R1:2",awayOutcome="LOSER",bo=earlyBo)
+            addNode("L2",3,1,"Lower Semifinal",homeSource="br:$seasonId:L1:1",homeOutcome="WINNER",awaySource="br:$seasonId:U2:1",awayOutcome="LOSER",bo=5)
+            addNode("L3",4,1,"Lower Semifinal",homeSource="br:$seasonId:L2:1",homeOutcome="WINNER",awaySource="br:$seasonId:U2:2",awayOutcome="LOSER",bo=5)
+            addNode("LF",5,1,"Lower Final",homeSource="br:$seasonId:L3:1",homeOutcome="WINNER",awaySource="br:$seasonId:UF:1",awayOutcome="LOSER",bo=5)
+            addNode("GF",6,1,"Grand Final",homeSource="br:$seasonId:UF:1",homeOutcome="WINNER",awaySource="br:$seasonId:LF:1",awayOutcome="WINNER",bo=7)
             db.setTransactionSuccessful()
-            return 8
+            return 9
         } finally { db.endTransaction() }
     }
 

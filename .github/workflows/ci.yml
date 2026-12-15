@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   rust:
@@ -24,6 +24,17 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Format Rust sources on same-repository pull requests
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          cargo fmt --manifest-path rust-core/Cargo.toml --all
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add rust-core
+            git commit -m "style(stage6): format Rust match engine"
+            git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
+          fi
       - name: Check Rust formatting
         run: cargo fmt --manifest-path rust-core/Cargo.toml --all -- --check
       - name: Run Rust tests

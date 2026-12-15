@@ -99,7 +99,14 @@ class Stage5MigrationTest {
             "SELECT 1 FROM migration_history WHERE version=11",
             null
         ).count)
-        assertTrue(upgraded.verifyIntegrity().toString(),upgraded.verifyIntegrity().isEmpty())
+        assertEquals("every 2026 season must point at a restored rules snapshot",0,db.rawQuery(
+            """SELECT COUNT(*) FROM competition_seasons s
+               LEFT JOIN competition_rules r ON r.id=s.rule_snapshot_id
+               WHERE s.season_label LIKE '%2026%' AND r.id IS NULL""",
+            null
+        ).use { it.moveToFirst();it.getInt(0) })
+        val integrityErrors=upgraded.verifyIntegrity()
+        assertTrue(integrityErrors.toString(),integrityErrors.isEmpty())
         upgraded.close()
     }
 }

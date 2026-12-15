@@ -1,0 +1,87 @@
+package com.morepp461.mlbbmanager
+
+import android.content.ContentValues
+import androidx.test.core.app.ApplicationProvider
+import android.content.Context
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk=[35])
+class Stage5CompetitionTest {
+    @Test fun stageFiveSchemaSchedulesFixturesRecordsResultsAndBuildsStandings() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val store=CompetitionManagementStore(context)
+        val db=store.writableDatabase
+        assertEquals(11,db.version)
+        assertTrue(store.seasons().any{it.seasonId=="mpl-id-s18-2026" && it.verified})
+        val created=store.initializeSeason("mpl-id-s18-2026")
+        assertEquals(72,created)
+        val fixtures=store.fixtures("mpl-id-s18-2026")
+        assertEquals(72,fixtures.size)
+        assertEquals("SCHEDULED",fixtures.first().status)
+        assertThrows(IllegalArgumentException::class.java) {
+            store.recordResult(fixtures.first().id,1,0)
+        }
+        store.recordResult(fixtures.first().id,2,0)
+        val table=store.standings("mpl-id-s18-2026")
+        assertEquals(9,table.size)
+        assertEquals(1,table.sumOf{it.played})
+        assertEquals(1,table.sumOf{it.wins+it.losses+it.draws})
+        assertEquals("COMPLETED",store.fixtures("mpl-id-s18-2026").first().status)
+        assertTrue(store.calendar().any{it.eventType=="MATCH"})
+        store.close()
+    }
+
+    @Test fun unverifiedCompetitionFormatsFailClosedAndNationalEligibilityUsesCitizenship() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val store=CompetitionManagementStore(context)
+        assertThrows(IllegalArgumentException::class.java) {
+            store.initializeSeason("mpl-kh-season-11-2026")
+        }
+        val eligible=store.eligibleNationalPlayers("ID")
+        assertTrue("Seeded Indonesian nationality pool should be discoverable",eligible.isNotEmpty())
+        val db=store.writableDatabase
+        val careerId=db.insertOrThrow("careers",null,ContentValues().apply {
+            put("manager_name","Stage Five QA");put("organization_name","QA Career")
+            put("difficulty","Medium");put("created_at",System.currentTimeMillis())
+        })
+        val player=eligible.first()
+        val callup=store.callUp(careerId,"ID",player.id)
+        assertEquals(1,store.nationalCallups(careerId,"ID").count{it.id==callup})
+        store.decideCallup(careerId,callup,true)
+        assertEquals("ACCEPTED",store.nationalCallups(careerId,"ID").first{it.id==callup}.status)
+        val event=store.createNationalEvent("National Team Invitational","INVITATIONAL","ROUND_ROBIN",3,1000,2000)
+        store.registerNationalTeam(event,"ID",1)
+        store.registerNationalTeam(event,"PH",2)
+        assertEquals(1,store.generateNationalEventSchedule(event))
+        store.close()
+    }
+
+    @Test fun stageFiveBracketBuildsSixTeamHybridAndAdvancesWinners() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val store=CompetitionManagementStore(context)
+        store.initializeSeason("mpl-id-s18-2026")
+        val all=store.fixtures("mpl-id-s18-2026")
+        val seen=mutableSetOf<String>()
+        all.forEach { f ->
+            if(seen.size<9) {
+                store.recordResult(f.id,2,0)
+                seen+=f.homeTeam;seen+=f.awayTeam
+            }
+        }
+        assertEquals(9,seen.size)
+        assertEquals(8,store.buildPlayoffBracket("mpl-id-s18-2026"))
+        val first=store.bracket("mpl-id-s18-2026").first{it.status=="READY"}
+        val fixtureId=first.id
+        store.recordBracketResult(fixtureId,3,1)
+        assertTrue(store.bracket("mpl-id-s18-2026").any{it.status=="READY" && it.round.contains("Upper Semifinal")})
+        store.close()
+    }
+}

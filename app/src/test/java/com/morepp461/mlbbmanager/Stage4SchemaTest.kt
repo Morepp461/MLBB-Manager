@@ -83,6 +83,12 @@ class Stage4SchemaTest {
   assertEquals(655,migrated.rawQuery("SELECT COUNT(*) FROM players",null).use{it.moveToFirst();it.getInt(0)})
   assertEquals(164,migrated.rawQuery("SELECT COUNT(*) FROM staff",null).use{it.moveToFirst();it.getInt(0)})
   assertEquals(164,migrated.rawQuery("SELECT COUNT(*) FROM team_staff",null).use{it.moveToFirst();it.getInt(0)})
+  val activeRegistrations=migrated.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE released_at IS NULL",null).use{it.moveToFirst();it.getInt(0)}
+  val activePlayers=migrated.rawQuery("SELECT COUNT(*) FROM players WHERE is_active=1",null).use{it.moveToFirst();it.getInt(0)}
+  val activeTeams=migrated.rawQuery("SELECT COUNT(*) FROM teams WHERE is_active=1",null).use{it.moveToFirst();it.getInt(0)}
+  assertEquals(activeRegistrations,migrated.rawQuery("SELECT COUNT(*) FROM team_roster_memberships WHERE left_at IS NULL",null).use{it.moveToFirst();it.getInt(0)})
+  assertEquals(activePlayers,migrated.rawQuery("SELECT COUNT(*) FROM player_development_profiles",null).use{it.moveToFirst();it.getInt(0)})
+  assertEquals(activeTeams,migrated.rawQuery("SELECT COUNT(*) FROM team_chemistry",null).use{it.moveToFirst();it.getInt(0)})
   assertEquals(1,migrated.rawQuery("SELECT 1 FROM migration_history WHERE version=8",null).count)
   assertEquals(1,migrated.rawQuery("SELECT 1 FROM migration_history WHERE version=9",null).count)
   assertTrue(upgraded.verifyIntegrity().isEmpty())

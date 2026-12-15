@@ -50,6 +50,8 @@ class Stage4SchemaTest {
    put("manager_name","V7 Migration GM");put("organization_name","V7 Migration Org");put("difficulty","Medium");put("created_at",System.currentTimeMillis())
   })
   db.execSQL("DELETE FROM roster_registrations WHERE competition_season_id IN ('mdl-id-s13-2026','mdl-ph-s8-2026','mal-my-s6-2026')")
+  // Simulate a genuine v7 database: derived Stage 4 membership rows do not exist yet.
+  db.execSQL("DELETE FROM team_roster_memberships WHERE team_id LIKE 'mdl26-%' OR team_id LIKE 'dev26-my-%'")
   db.execSQL("DELETE FROM team_staff WHERE team_id LIKE 'mdl26-%' OR team_id LIKE 'dev26-my-%' OR staff_id LIKE 'mpl26-staff-%'")
   db.execSQL("DELETE FROM players WHERE id LIKE 'mdl26-%' OR id LIKE 'dev26-my-player-%'")
   db.execSQL("DELETE FROM staff WHERE id LIKE 'mdl26-%' OR id LIKE 'dev26-my-staff-%' OR id LIKE 'mpl26-staff-%'")

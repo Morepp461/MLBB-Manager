@@ -253,6 +253,28 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   readableDatabase.rawQuery("""SELECT s.id,s.display_name,s.specialization,t.name FROM staff s JOIN team_staff ts ON ts.staff_id=s.id AND ts.ends_at IS NULL JOIN teams t ON t.id=ts.team_id WHERE t.organization_id=? ORDER BY t.team_type,s.display_name""",arrayOf(orgId)).use{c->while(c.moveToNext())result+=SquadStaff(c.getString(0),c.getString(1),c.getString(2),c.getString(3))}
   return result
  }
+ fun reassignStaff(career:Long,staffId:String,team:String) {
+  val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis()
+  db.beginTransaction()
+  try {
+   require(teamOrg(db,team,orgId)){"Tim tujuan bukan milik organisasi aktif."}
+   val specialization=db.rawQuery("""SELECT s.specialization FROM staff s JOIN staff_contract_terms c ON c.staff_id=s.id AND c.organization_id=? AND c.terminated_at IS NULL AND c.ends_at>=? WHERE s.id=? ORDER BY c.starts_at DESC LIMIT 1""",arrayOf(orgId,now.toString(),staffId)).use{c->require(c.moveToFirst()){"Staf tidak memiliki kontrak aktif di organisasi ini."};c.getString(0)}
+   db.execSQL("UPDATE team_staff SET ends_at=? WHERE staff_id=? AND ends_at IS NULL AND team_id IN (SELECT id FROM teams WHERE organization_id=?)",arrayOf(now,staffId,orgId))
+   db.insertOrThrow("team_staff",null,ContentValues().apply{put("team_id",team);put("staff_id",staffId);put("role",specialization);put("starts_at",now)})
+   db.setTransactionSuccessful()
+  } finally {db.endTransaction()}
+ }
+ fun releaseStaff(career:Long,staffId:String) {
+  val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis()
+  db.beginTransaction()
+  try {
+   val exists=db.rawQuery("SELECT 1 FROM staff_contract_terms WHERE staff_id=? AND organization_id=? AND terminated_at IS NULL AND ends_at>=? LIMIT 1",arrayOf(staffId,orgId,now.toString())).use{it.moveToFirst()}
+   require(exists){"Staf tidak memiliki kontrak aktif di organisasi ini."}
+   db.execSQL("UPDATE team_staff SET ends_at=? WHERE staff_id=? AND ends_at IS NULL AND team_id IN (SELECT id FROM teams WHERE organization_id=?)",arrayOf(now,staffId,orgId))
+   db.execSQL("UPDATE staff_contract_terms SET terminated_at=? WHERE staff_id=? AND organization_id=? AND terminated_at IS NULL",arrayOf(now,staffId,orgId))
+   db.setTransactionSuccessful()
+  } finally {db.endTransaction()}
+ }
  fun scout(career:Long,player:String):String {
   org(career);val db=writableDatabase
   val pot=db.rawQuery("SELECT potential FROM player_development_profiles WHERE player_id=?",arrayOf(player)).use{c->require(c.moveToFirst()){"Profil pemain tidak ditemukan."};c.getInt(0)}

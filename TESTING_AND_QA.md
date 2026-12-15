@@ -82,3 +82,26 @@ No release until:
 - Board target revisions retain history and accept the actual season number.
 - Version 3 → 4 migration preserves Stage 2 world/seed rows and creates the Stage 3 career schema.
 - UI and database validation agree on required identity, contract, organization, and official-slot fields.
+
+
+## Stage 4 acceptance coverage
+
+- Schema v5 creates all Stage 4 tables/indexes and retains foreign-key/integrity checks.
+- Player creation validates name, date of birth, nationality, role, and potential; player attributes and development profile are initialized atomically.
+- First-team and academy memberships are team-scoped; roster signing is capped at 10 and warns below six.
+- Academy registration enforces age 13–19; academy-to-first-team promotion enforces minimum age 16 and moves the membership atomically.
+- Separate staff hires create their own staff profile, attributes, contract term, and team assignment.
+- Scouting writes an uncertainty range rather than exposing exact potential as a report.
+- Training validates team membership, focus and intensity, applies bounded attribute gain/fatigue, and records a session; recovery updates player condition.
+- Scrim planning/completion records result and chemistry events.
+- Contract offers validate expiry/ownership/terms; acceptance creates a contract and roster membership atomically; renewal requires an active roster membership and active contract.
+- Permanent transfer terminates the parent contract, closes the previous membership, writes transfer history, and creates the destination contract/membership in one transaction.
+- Loan creates a loan record, moves active membership without terminating the parent contract, and return restores membership to the parent club.
+- Foreign-key and database integrity checks remain clean after representative Stage 4 operations.
+- Android/Rust build, JVM/Robolectric tests, instrumentation source compilation, native packaging and JNI checks must pass on the final Stage 4 head.
+
+Hosted CI does not prove runtime touch/layout behavior on physical Android devices. Landscape interaction and real-device performance remain release-stage QA.
+
+- Starting five must contain five unique active-roster players covering EXP, Jungle, Mid, Gold and Roam. Optional substitutes are unique and role-eligible; secondary-role assignments are allowed. Releasing/transferring/loaning a player clears stale lineup references atomically.
+
+- Secondary-role assignment validates active team membership, prevents duplication of the primary role, and stores a bounded effectiveness penalty. Role coverage and lineup eligibility include secondary roles.

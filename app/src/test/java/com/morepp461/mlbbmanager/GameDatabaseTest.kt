@@ -22,7 +22,7 @@ class GameDatabaseTest {
     fun createsVersionedSchemaAndSeedReferenceRows() {
         val db = GameDatabase(context())
         val sql = db.readableDatabase
-        assertEquals(4, sql.version)
+        assertEquals(5, sql.version)
         assertEquals(23, sql.rawQuery("SELECT COUNT(*) FROM countries", null).use {
             it.moveToFirst(); it.getInt(0)
         })
@@ -174,7 +174,7 @@ class GameDatabaseTest {
             cursor.getString(0)
         }
         assertEquals("Legacy GM", loaded)
-        assertEquals(4, db.readableDatabase.version)
+        assertEquals(5, db.readableDatabase.version)
         assertTrue(db.verifyIntegrity().isEmpty())
         assertEquals(1, db.readableDatabase.rawQuery(
             "SELECT COUNT(*) FROM database_packages WHERE package_id='community.mpl-id-s18-2026'",

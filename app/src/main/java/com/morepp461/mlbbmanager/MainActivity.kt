@@ -38,14 +38,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         val store = CareerManagementStore(this)
-        setContent { MaterialTheme { Surface(Modifier.fillMaxSize(), color=Canvas) { ManagerApp(store) } } }
+        val playerStore = PlayerManagementStore(this)
+        setContent { MaterialTheme { Surface(Modifier.fillMaxSize(), color=Canvas) { ManagerApp(store, playerStore) } } }
     }
 }
 
 @Composable
-private fun ManagerApp(store: CareerManagementStore) {
+private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManagementStore) {
     val scope= rememberCoroutineScope()
-    DisposableEffect(store) { onDispose { store.close() } }
+    DisposableEffect(store,playerStore) { onDispose { store.close(); playerStore.close() } }
     var home by remember { mutableStateOf<CareerHome?>(null) }
     var organizations by remember { mutableStateOf(emptyList<CareerOrganizationOption>()) }
     var competitions by remember { mutableStateOf(emptyList<CareerCompetitionOption>()) }
@@ -78,7 +79,7 @@ private fun ManagerApp(store: CareerManagementStore) {
             Text("MANAGER",color=White,fontSize=22.sp,fontWeight=FontWeight.Black)
             Text("GENERAL MANAGER CAREER",color=Muted,fontSize=9.sp)
             HorizontalDivider(color=Raised)
-            listOf("CAREER","ORGANIZATION","BOARD","JOBS").forEach { item ->
+            listOf("CAREER","ORGANIZATION","BOARD","JOBS","PLAYERS").forEach { item ->
                 TextButton(onClick={page=item},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.textButtonColors(contentColor=if(page==item) White else Muted)) {
                     Text((if(page==item) "▌ " else "   ")+item,modifier=Modifier.fillMaxWidth(),fontSize=11.sp)
                 }
@@ -125,6 +126,7 @@ private fun ManagerApp(store: CareerManagementStore) {
                     })
                     "ORGANIZATION" -> OrganizationOverview(home!!,onRefresh={refresh()})
                     "BOARD" -> BoardScreen(home!!,boardDirectives)
+                    "PLAYERS" -> PlayerManagementScreen(home!!,playerStore)
                     "JOBS" -> JobsScreen(home!!,organizations,offers,onApply={org ->
                         busy=true
                         scope.launch {

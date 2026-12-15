@@ -75,6 +75,96 @@ pub fn validate_academy_promotion(
     Ok(())
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrainingIntensity {
+    Low,
+    Normal,
+    High,
+}
+
+pub fn training_attribute_gain(current: u8, potential: u8, fatigue: u8) -> u8 {
+    if current < potential && fatigue < 85 {
+        1
+    } else {
+        0
+    }
+}
+
+pub fn training_fatigue_delta(intensity: TrainingIntensity) -> u8 {
+    match intensity {
+        TrainingIntensity::Low => 3,
+        TrainingIntensity::Normal => 7,
+        TrainingIntensity::High => 12,
+    }
+}
+
+pub fn recovery_fatigue_delta() -> u8 {
+    15
+}
+pub fn recovery_burnout_delta() -> u8 {
+    2
+}
+pub fn valid_contract_seasons(seasons: u8) -> bool {
+    (1..=6).contains(&seasons)
+}
+pub fn valid_academy_age(age: u8) -> bool {
+    (ACADEMY_MIN_AGE..=ACADEMY_MAX_AGE).contains(&age)
+}
+pub fn valid_promotion_age(age: u8) -> bool {
+    age >= PROMOTION_MIN_AGE
+}
+pub fn scouting_uncertainty(confidence: u8) -> u8 {
+    ((100u8.saturating_sub(confidence.min(100))) / 5).max(2)
+}
+
+pub fn scrim_chemistry_delta(result_code: u8) -> u8 {
+    match result_code {
+        0 => 2,
+        1 => 1,
+        _ => 0,
+    }
+}
+
+#[cfg(test)]
+mod stage_four_tests {
+    use super::*;
+
+    #[test]
+    fn training_growth_obeys_potential_and_fatigue() {
+        assert_eq!(training_attribute_gain(60, 70, 20), 1);
+        assert_eq!(training_attribute_gain(70, 70, 20), 0);
+        assert_eq!(training_attribute_gain(60, 70, 85), 0);
+    }
+
+    #[test]
+    fn training_intensity_changes_fatigue_cost() {
+        assert_eq!(training_fatigue_delta(TrainingIntensity::Low), 3);
+        assert_eq!(training_fatigue_delta(TrainingIntensity::Normal), 7);
+        assert_eq!(training_fatigue_delta(TrainingIntensity::High), 12);
+    }
+
+    #[test]
+    fn contract_academy_and_promotion_limits_are_enforced() {
+        assert!(valid_contract_seasons(1));
+        assert!(valid_contract_seasons(6));
+        assert!(!valid_contract_seasons(0));
+        assert!(!valid_contract_seasons(7));
+        assert!(valid_academy_age(13));
+        assert!(valid_academy_age(19));
+        assert!(!valid_academy_age(12));
+        assert!(!valid_promotion_age(15));
+        assert!(valid_promotion_age(16));
+    }
+
+    #[test]
+    fn scouting_and_scrim_values_are_bounded() {
+        assert_eq!(scouting_uncertainty(90), 2);
+        assert_eq!(scrim_chemistry_delta(0), 2);
+        assert_eq!(scrim_chemistry_delta(1), 1);
+        assert_eq!(scrim_chemistry_delta(2), 0);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

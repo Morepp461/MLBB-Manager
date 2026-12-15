@@ -42,6 +42,7 @@ data class CareerCompetitionOption(val id: String, val name: String)
 data class CareerSlotOption(val id: String, val label: String, val currentOrganization: String?)
 private data class OfficialSlotData(val competitionId: String, val organizationId: String?, val label: String, val eligibilityJson: String, val sourceHash: String)
 data class CareerJobOffer(val id: String, val organizationName: String, val salaryUsd: Long, val expiresAt: Long, val contractSeasons: Int, val signingBonusUsd: Long, val performanceBonusUsd: Long, val dismissalCompensationUsd: Long)
+data class CareerBoardDirective(val targetType: String,val targetValue: String,val rationale: String,val seasonNumber: Int,val status: String,val updatedAt: Long)
 data class CareerHome(
     val careerId: Long,
     val managerName: String,
@@ -508,6 +509,16 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             put("manager_id",manager); put("competition_tier",competitionTier.trim().uppercase())
             put("score",score); put("updated_at",System.currentTimeMillis())
         },SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun boardDirectives(careerId: Long): List<CareerBoardDirective> {
+        val result=mutableListOf<CareerBoardDirective>()
+        readableDatabase.rawQuery(
+            """SELECT target_type,target_value,rationale,season_number,status,updated_at
+               FROM organization_board_targets WHERE career_id=? ORDER BY created_at DESC""",
+            arrayOf(careerId.toString())
+        ).use { c -> while(c.moveToNext()) result += CareerBoardDirective(c.getString(0),c.getString(1),c.getString(2),c.getInt(3),c.getString(4),c.getLong(5)) }
+        return result
     }
 
     fun updateBoardTarget(careerId: Long, targetType: String, targetValue: String, rationale: String, seasonNumber: Int = 1) {

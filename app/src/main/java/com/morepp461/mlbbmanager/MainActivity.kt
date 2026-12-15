@@ -290,7 +290,7 @@ private fun CreateCareerScreen(
                                 initialSigningBonusUsd=signingBonus.toLongOrNull() ?: 0,
                                 initialPerformanceBonusUsd=performanceBonus.toLongOrNull() ?: 0,
                                 initialDismissalCompensationUsd=dismissalCompensation.toLongOrNull() ?: 0))
-                        },enabled=manager.isNotBlank() && birthDate.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && country.isNotBlank() && owner.isNotBlank() && firstStaffPlan.isNotBlank() && academyStaffPlan.isNotBlank() && (initialSalary.toLongOrNull() ?: 0)>0 && (initialCapital.toLongOrNull() ?: 0)>0,colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("CREATE ORGANIZATION")}
+                        },enabled=manager.isNotBlank() && birthDate.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && country.isNotBlank() && language.isNotBlank() && owner.isNotBlank() && firstStaffPlan.isNotBlank() && academyStaffPlan.isNotBlank() && (initialSalary.toLongOrNull() ?: 0)>0 && (initialCapital.toLongOrNull() ?: 0)>0,colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("CREATE ORGANIZATION")}
                     }
                 }
             }
@@ -301,7 +301,7 @@ private fun CreateCareerScreen(
                 onClick={
                     onCreate(CareerStartOptions(
                         managerName=manager,birthDate=birthDate.takeIf{it.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))},
-                        countryId=country.takeIf{it.isNotBlank()},background=background,difficulty=difficulty,mode=mode,
+                        countryId=country.takeIf{it.isNotBlank()},background=background,difficulty=difficulty,mode=mode,primaryLanguageId=language,
                         organizationId=organization,
                         initialSalaryUsd=initialSalary.toLongOrNull() ?: 0,
                         initialContractSeasons=contractSeasons.toIntOrNull() ?: 1,
@@ -310,7 +310,7 @@ private fun CreateCareerScreen(
                         initialDismissalCompensationUsd=dismissalCompensation.toLongOrNull() ?: 0
                     ))
                 },
-                enabled=manager.isNotBlank() && birthDate.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && country.isNotBlank() && (mode=="UNEMPLOYED" || (organization!=null && (initialSalary.toLongOrNull() ?: 0)>0)),
+                enabled=manager.isNotBlank() && birthDate.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && country.isNotBlank() && language.isNotBlank() && (mode=="UNEMPLOYED" || (organization!=null && (initialSalary.toLongOrNull() ?: 0)>0)),
                 colors=ButtonDefaults.buttonColors(containerColor=Accent)
             ) { Text("CREATE CAREER",color=White) }
         }

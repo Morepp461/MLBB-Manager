@@ -683,7 +683,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             WHERE s.competition_id=? AND s.rules_version=? AND s.is_active=1 AND t.is_active=1
             AND NOT EXISTS(SELECT 1 FROM competition_entries e WHERE e.season_id=? AND e.team_id=t.id)
             GROUP BY t.id,t.name,o.name,COALESCE(t.country_id,o.country_id),s.id,s.eligibility_json,t.team_type
-            HAVING COUNT(m.player_id)>=5 ORDER BY o.name,t.name""",
+            HAVING COUNT(m.player_id) BETWEEN 5 AND 10 ORDER BY o.name,t.name""",
             arrayOf(careerId.toString(),rule[0],rule[1],seasonId)).use { c ->
             while(c.moveToNext()) {
                 val country=if(c.isNull(3))"" else c.getString(3)

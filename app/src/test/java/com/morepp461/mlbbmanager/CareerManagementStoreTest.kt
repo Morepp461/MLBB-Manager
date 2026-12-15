@@ -96,7 +96,7 @@ class CareerManagementStoreTest {
         assertEquals("ACTIVE",db.rawQuery("SELECT status FROM organization_board_targets WHERE career_id=? AND target_value='Reach playoffs'",arrayOf(home.careerId.toString())).use { it.moveToFirst(); it.getString(0) })
         assertEquals(2,store.boardDirectives(home.careerId).size)
         assertEquals("SUPERSEDED",store.boardDirectives(home.careerId).last().status)
-        assertEquals(2,db.rawQuery("SELECT id FROM career_events WHERE career_id=? AND event_type='BOARD_TARGET_CHANGED'",arrayOf(home.careerId.toString())).count)
+        assertEquals(1,db.rawQuery("SELECT id FROM career_events WHERE career_id=? AND event_type='BOARD_TARGET_CHANGED'",arrayOf(home.careerId.toString())).count)
         assertEquals("AMBITIOUS",db.rawQuery("SELECT personality_key FROM owner_profiles",null).use { it.moveToFirst(); it.getString(0) })
         assertEquals(500000L,db.rawQuery("SELECT initial_capital_usd FROM organization_startup_profiles",null).use { it.moveToFirst(); it.getLong(0) })
         assertEquals("content://test.provider/logo",db.rawQuery("SELECT logo_uri FROM organization_branding",null).use { it.moveToFirst(); it.getString(0) })

@@ -65,7 +65,13 @@ data class CareerHome(
     val rosterBuilding: Int,
     val financeKnowledge: Int,
     val youthDevelopment: Int,
-    val performanceKnowledge: Int
+    val performanceKnowledge: Int,
+    val activeSalaryUsd: Long?,
+    val activeContractEndsAt: Long?,
+    val activeContractSeasons: Int?,
+    val activeSigningBonusUsd: Long?,
+    val activePerformanceBonusUsd: Long?,
+    val activeDismissalCompensationUsd: Long?
 )
 
 class CareerManagementStore(context: Context) : GameDatabase(context) {
@@ -541,7 +547,13 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                (SELECT ow.display_name FROM ownership_history oh JOIN owners ow ON ow.id=oh.owner_id
                 WHERE oh.organization_id=o.id AND oh.ends_at IS NULL ORDER BY oh.starts_at DESC LIMIT 1),
                cs.first_team_roster_target,cs.academy_roster_target,cs.first_team_staff_plan,cs.academy_staff_plan,
-               mr.global_score,mr.regional_score,mr.roster_building,mr.finance,mr.youth_development,mr.performance
+               mr.global_score,mr.regional_score,mr.roster_building,mr.finance,mr.youth_development,mr.performance,
+               (SELECT mc.salary_usd FROM manager_contracts mc WHERE mc.manager_id=cc.manager_id AND mc.ends_at IS NULL ORDER BY mc.starts_at DESC LIMIT 1),
+               (SELECT mc.ends_at FROM manager_contracts mc WHERE mc.manager_id=cc.manager_id AND mc.ends_at IS NULL ORDER BY mc.starts_at DESC LIMIT 1),
+               (SELECT mt.contract_seasons FROM manager_contracts mc JOIN manager_contract_terms mt ON mt.contract_id=mc.id WHERE mc.manager_id=cc.manager_id AND mc.ends_at IS NULL ORDER BY mc.starts_at DESC LIMIT 1),
+               (SELECT mt.signing_bonus_usd FROM manager_contracts mc JOIN manager_contract_terms mt ON mt.contract_id=mc.id WHERE mc.manager_id=cc.manager_id AND mc.ends_at IS NULL ORDER BY mc.starts_at DESC LIMIT 1),
+               (SELECT mt.performance_bonus_usd FROM manager_contracts mc JOIN manager_contract_terms mt ON mt.contract_id=mc.id WHERE mc.manager_id=cc.manager_id AND mc.ends_at IS NULL ORDER BY mc.starts_at DESC LIMIT 1),
+               (SELECT mt.dismissal_compensation_usd FROM manager_contracts mc JOIN manager_contract_terms mt ON mt.contract_id=mc.id WHERE mc.manager_id=cc.manager_id AND mc.ends_at IS NULL ORDER BY mc.starts_at DESC LIMIT 1)
                FROM careers c JOIN career_context cc ON cc.career_id=c.id
                JOIN manager_reputation mr ON mr.manager_id=cc.manager_id
                LEFT JOIN organizations o ON o.id=cc.current_organization_id
@@ -555,7 +567,10 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 c.getInt(7),if(c.isNull(8)) null else c.getString(8),c.getInt(9),
                 if(c.isNull(11)) null else c.getInt(11),if(c.isNull(12)) null else c.getInt(12),
                 if(c.isNull(13)) null else c.getString(13),if(c.isNull(14)) null else c.getString(14),
-                c.getInt(15),c.getInt(16),c.getInt(17),c.getInt(18),c.getInt(19),c.getInt(20))
+                c.getInt(15),c.getInt(16),c.getInt(17),c.getInt(18),c.getInt(19),c.getInt(20),
+                if(c.isNull(21)) null else c.getLong(21),if(c.isNull(22)) null else c.getLong(22),
+                if(c.isNull(23)) null else c.getInt(23),if(c.isNull(24)) null else c.getLong(24),
+                if(c.isNull(25)) null else c.getLong(25),if(c.isNull(26)) null else c.getLong(26))
         }
     }
 

@@ -78,7 +78,7 @@ class CareerManagementStoreTest {
         db.rawQuery("SELECT first_team_roster_target,academy_roster_target FROM organization_creation_steps WHERE career_id=?",arrayOf(home.careerId.toString())).use { cursor -> assertTrue(cursor.moveToFirst()); assertEquals(6,cursor.getInt(0)); assertEquals(6,cursor.getInt(1)) }
         assertEquals(12,db.rawQuery("SELECT id FROM roster_registrations WHERE team_id IN (SELECT id FROM teams WHERE organization_id=(SELECT current_organization_id FROM career_context WHERE career_id=?))",arrayOf(home.careerId.toString())).count)
         assertEquals(2,db.rawQuery("SELECT ts.staff_id FROM team_staff ts JOIN teams t ON t.id=ts.team_id WHERE t.organization_id=(SELECT current_organization_id FROM career_context WHERE career_id=?)",arrayOf(home.careerId.toString())).count)
-        assertEquals(1,db.rawQuery("SELECT id FROM organization_creation_steps WHERE career_id=? AND roster_staff_step_status='COMPLETE'",arrayOf(home.careerId.toString())).count)
+        assertEquals(1,db.rawQuery("SELECT career_id FROM organization_creation_steps WHERE career_id=? AND roster_staff_step_status='COMPLETE'",arrayOf(home.careerId.toString())).count)
         store.close()
     }
 

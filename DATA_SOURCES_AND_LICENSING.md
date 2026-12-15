@@ -69,7 +69,7 @@ The additional global MPL staff package adds 94 named staff records and 94 team 
 The package uses the `FACTUAL_REFERENCE` provenance marker. This is not an open-license grant: it records that only factual names and team-role labels are retained, with no source prose or media copied. The package manifest lists source URLs and cross-checks. Legal review remains required before third-party redistribution.
 
 
-Development staff coverage is 49 named assignments across 36 of 40 teams. Unverified named-staff gaps: MDL ID S13 (Kagendra, Cosmic Frogs, Pabz Esports); MAL MY S6 (On Point Esports). All 17 MPL-affiliated academy teams have separate named staff assignments. No placeholder identities are created.
+Development staff coverage is 49 named assignments across 36 of 40 teams. Four teams (Kagendra, Cosmic Frogs, Pabz Esports and On Point Esports) intentionally have vacant staff positions where no verified names are available; these can be filled through career-time hiring. All 17 MPL-affiliated academy teams have separate named staff assignments. No real-world placeholder identities are created.
 
 
 ## 11. Original fictional talent pools

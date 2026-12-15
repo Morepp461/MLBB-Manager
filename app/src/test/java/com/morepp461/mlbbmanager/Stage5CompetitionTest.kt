@@ -41,6 +41,9 @@ class Stage5CompetitionTest {
         assertEquals(2,table.sumOf{it.wins+it.losses+it.draws})
         assertEquals("COMPLETED",store.fixtures("mpl-id-s18-2026").first().status)
         assertTrue(store.calendar().any{it.eventType=="MATCH"})
+        val transferId=store.setTransferWindow("mpl-id-s18-2026",System.currentTimeMillis()+1000,System.currentTimeMillis()+86400000,"""{"allowed_types":["PERMANENT","LOAN"],"source":"official-rules-snapshot"}""")
+        assertEquals(transferId,store.transferWindows("mpl-id-s18-2026").single().id)
+        assertTrue(store.calendar().any{it.eventType=="TRANSFER_WINDOW"})
         store.close()
     }
 

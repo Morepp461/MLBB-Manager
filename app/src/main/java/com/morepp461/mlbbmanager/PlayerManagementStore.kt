@@ -10,8 +10,9 @@ data class SquadTeam(val id:String,val name:String,val type:String,val count:Int
 data class SquadPlayer(val id:String,val name:String,val birthDate:String?,val age:Int?,val role:String,val overall:Int,val potential:Int,val fatigue:Int,val salary:Long?)
 data class SquadStaff(val id:String,val name:String,val specialization:String,val team:String)
 data class SquadLoan(val id:String,val player:String,val parentOrganization:String,val endsAt:Long)
+data class SquadContractOffer(val id:String,val player:String,val salary:Long,val seasons:Int,val expiresAt:Long)
 data class SquadLineupMember(val playerId:String,val playerName:String,val role:String,val type:String,val order:Int)
-data class SquadScreenData(val teams:List<SquadTeam>,val selected:SquadTeam?,val roster:List<SquadPlayer>,val freeAgents:List<SquadPlayer>,val staff:List<SquadStaff>,val reports:List<String>,val market:List<SquadPlayer>,val loans:List<SquadLoan>,val lineup:List<SquadLineupMember>)
+data class SquadScreenData(val teams:List<SquadTeam>,val selected:SquadTeam?,val roster:List<SquadPlayer>,val freeAgents:List<SquadPlayer>,val staff:List<SquadStaff>,val reports:List<String>,val market:List<SquadPlayer>,val loans:List<SquadLoan>,val lineup:List<SquadLineupMember>,val contractOffers:List<SquadContractOffer>)
 data class SquadWarning(val count:Int,val missingRoles:List<String>,val sizeWarning:String?)
 
 class PlayerManagementStore(context:Context):GameDatabase(context) {
@@ -173,6 +174,13 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   val orgId=org(career);val id="contract-offer:"+UUID.randomUUID();val now=System.currentTimeMillis()
   writableDatabase.insertOrThrow("player_contract_negotiations",null,ContentValues().apply{put("id",id);put("career_id",career);put("player_id",player);put("organization_id",orgId);put("salary_usd",salary);put("contract_seasons",seasons);if(buyout==null)putNull("buyout_usd")else put("buyout_usd",buyout);put("status","PENDING");put("created_at",now);put("expires_at",now+7L*86400000L)})
   return id
+ }
+ fun contractOffers(career:Long):List<SquadContractOffer> {
+  val orgId=org(career);val now=System.currentTimeMillis();val db=writableDatabase
+  db.execSQL("UPDATE player_contract_negotiations SET status='EXPIRED' WHERE career_id=? AND organization_id=? AND status='PENDING' AND expires_at<?",arrayOf(career,orgId,now))
+  val result=mutableListOf<SquadContractOffer>()
+  db.rawQuery("""SELECT n.id,p.display_name,n.salary_usd,n.contract_seasons,n.expires_at FROM player_contract_negotiations n JOIN players p ON p.id=n.player_id WHERE n.career_id=? AND n.organization_id=? AND n.status='PENDING' ORDER BY n.created_at DESC""",arrayOf(career.toString(),orgId)).use{c->while(c.moveToNext())result+=SquadContractOffer(c.getString(0),c.getString(1),c.getLong(2),c.getInt(3),c.getLong(4))}
+  return result
  }
  fun acceptPlayerContractOffer(career:Long,offer:String,team:String) {
   val db=writableDatabase;val now=System.currentTimeMillis();db.beginTransaction()

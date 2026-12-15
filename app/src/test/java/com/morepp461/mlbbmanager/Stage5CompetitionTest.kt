@@ -19,6 +19,13 @@ class Stage5CompetitionTest {
         val db=store.writableDatabase
         assertEquals(11,db.version)
         assertTrue(store.seasons().any{it.seasonId=="mpl-id-s18-2026" && it.verified})
+        val careerId=db.insertOrThrow("careers",null,ContentValues().apply {
+            put("manager_name","Slot QA");put("organization_name","Slot QA Career")
+            put("difficulty","Medium");put("created_at",System.currentTimeMillis())
+        })
+        val slots=store.eligibleTeams("mpl-id-s18-2026",careerId)
+        assertEquals(9,slots.size)
+        store.registerTeamForSeason("mpl-id-s18-2026",slots.first().id,careerId,slots.first().slotId)
         val created=store.initializeSeason("mpl-id-s18-2026")
         assertEquals(72,created)
         val fixtures=store.fixtures("mpl-id-s18-2026")

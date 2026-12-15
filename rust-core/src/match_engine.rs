@@ -263,7 +263,13 @@ pub fn run_ai_draft(
                 .iter()
                 .filter(|candidate| {
                     !banned.contains(&candidate.id)
-                        && heroes.iter().filter(|hero| hero.role == candidate.role && !banned.contains(&hero.id)).count() > 2
+                        && heroes
+                            .iter()
+                            .filter(|hero| {
+                                hero.role == candidate.role && !banned.contains(&hero.id)
+                            })
+                            .count()
+                            > 2
                 })
                 .max_by_key(|candidate| {
                     let comfort = opponent
@@ -314,12 +320,18 @@ pub fn run_ai_draft(
     }
     let draft_score = |team: &TeamInput, picks: &[String]| -> i32 {
         let roles = [Role::Jungle, Role::Mid, Role::Gold, Role::Roam, Role::Exp];
-        let proficiency = team.players.iter().map(|player| {
-            roles.iter().position(|role| *role == player.role)
-                .and_then(|index| picks.get(index))
-                .map(|hero_id| hero_proficiency(player, hero_id))
-                .unwrap_or(0)
-        }).sum::<i32>();
+        let proficiency = team
+            .players
+            .iter()
+            .map(|player| {
+                roles
+                    .iter()
+                    .position(|role| *role == player.role)
+                    .and_then(|index| picks.get(index))
+                    .map(|hero_id| hero_proficiency(player, hero_id))
+                    .unwrap_or(0)
+            })
+            .sum::<i32>();
         team_power(team) + proficiency / 10 + i32::from(team.coach.preparation) / 5
     };
     Ok(DraftResult {

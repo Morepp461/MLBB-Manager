@@ -205,6 +205,49 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         )
     }
 
+    fun loadResult(fixtureId:String):MatchSimulationSummary? {
+        val db=readableDatabase
+        val series=db.rawQuery("""SELECT s.id,s.home_team_id,ht.name,s.away_team_id,at.name,
+            s.winner_team_id,s.home_wins,s.away_wins,s.engine_version
+            FROM match_series s JOIN teams ht ON ht.id=s.home_team_id
+            JOIN teams at ON at.id=s.away_team_id WHERE s.fixture_id=?""",arrayOf(fixtureId)).use { c->
+            if(!c.moveToFirst())return null
+            arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),
+                if(c.isNull(5))null else c.getString(5),c.getInt(6).toString(),c.getInt(7).toString(),c.getString(8))
+        }
+        val lastGame=db.rawQuery("SELECT id FROM match_games WHERE series_id=? ORDER BY game_number DESC LIMIT 1",arrayOf(series[0]))
+            .use{c->if(c.moveToFirst())c.getString(0) else return null}
+        fun loadTeamStats(teamId:String):MatchTeamSummary? =
+            db.rawQuery("""SELECT kills,deaths,assists,gold,turrets,turtles,lords,base_health,damage
+                FROM match_team_stats WHERE game_id=? AND team_id=?""",arrayOf(lastGame,teamId)).use { c->
+                if(c.moveToFirst())MatchTeamSummary(c.getInt(0),c.getInt(1),c.getInt(2),c.getInt(3),
+                    c.getInt(4),c.getInt(5),c.getInt(6),c.getInt(7),c.getInt(8)) else null
+            }
+        val homeStats=loadTeamStats(series[1]) ?: return null
+        val awayStats=loadTeamStats(series[3]) ?: return null
+        fun loadPlayers(teamId:String):List<MatchPlayerSummary> {
+            val rows=mutableListOf<MatchPlayerSummary>()
+            db.rawQuery("""SELECT p.display_name,h.display_name,m.kills,m.deaths,m.assists,m.gold,m.damage,m.rating
+                FROM match_player_stats m JOIN players p ON p.id=m.player_id
+                JOIN heroes h ON h.id=m.hero_id WHERE m.game_id=? AND m.team_id=?
+                ORDER BY p.display_name""",arrayOf(lastGame,teamId)).use { c->
+                while(c.moveToNext())rows+=MatchPlayerSummary(c.getString(0),c.getString(1),c.getInt(2),
+                    c.getInt(3),c.getInt(4),c.getInt(5),c.getInt(6),c.getInt(7))
+            }
+            return rows
+        }
+        val timeline=mutableListOf<MatchTimelineItem>()
+        db.rawQuery("""SELECT g.game_number,e.minute,e.lane_key,e.event_type,e.description
+            FROM match_events e JOIN match_games g ON g.id=e.game_id
+            WHERE g.series_id=? ORDER BY g.game_number,e.event_order""",arrayOf(series[0])).use { c->
+            while(c.moveToNext())timeline+=MatchTimelineItem(c.getInt(0),c.getInt(1),c.getString(2),c.getString(3),c.getString(4))
+        }
+        val isDraw=series[5]==null
+        val winner=if(isDraw)"Draw" else if(series[5]==series[1])series[2] else series[4]
+        return MatchSimulationSummary(fixtureId,series[2],series[4],winner,series[6].toInt(),series[7].toInt(),
+            isDraw,series[8],homeStats,awayStats,loadPlayers(series[1]),loadPlayers(series[3]),timeline)
+    }
+
     private fun loadHeroes(db:SQLiteDatabase):List<MatchHero> {
         val rows=mutableListOf<MatchHero>()
         db.rawQuery("""SELECT h.id,h.display_name,p.role_key,p.power,p.early,p.late,p.engage,p.pickoff,p.objective

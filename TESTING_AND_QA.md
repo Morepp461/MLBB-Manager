@@ -103,3 +103,5 @@ No release until:
 Hosted CI does not prove runtime touch/layout behavior on physical Android devices. Landscape interaction and real-device performance remain release-stage QA.
 
 - Starting five must contain five unique active-roster players covering EXP, Jungle, Mid, Gold and Roam. Optional substitutes are unique and role-eligible; secondary-role assignments are allowed. Releasing/transferring/loaning a player clears stale lineup references atomically.
+
+- Secondary-role assignment validates active team membership, prevents duplication of the primary role, and stores a bounded effectiveness penalty. Role coverage and lineup eligibility include secondary roles.

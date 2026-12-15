@@ -134,3 +134,6 @@ The Android local store currently exposes the following domain operations; each 
 - loan.create / loan.return — retain parent contract and restore the parent-team membership on return.
 
 These operations are local/offline SQLite services with Rust domain validation where available. A future unified typed command boundary remains part of later integration work; UI must not bypass the store with direct table mutation.
+
+- squad.set_secondary_role — validate roster membership and assign a secondary role with a bounded effectiveness penalty.
+- squad.save_lineup / squad.get_lineup — persist five starters and optional substitutes with unique players and primary/secondary role eligibility.

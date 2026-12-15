@@ -122,7 +122,7 @@ class Stage4ManagementTest {
         }.toMap()
         val substitute=store.createPlayer("Flex Substitute",LocalDate.now().minusYears(19).toString(),"ID","mid",82)
         store.signPlayer(home.careerId,first,substitute,20_000,2)
-        db.insertOrThrow("player_secondary_roles",null,ContentValues().apply{put("player_id",substitute);put("role_id","roam");put("effectiveness_penalty",15)})
+        store.setSecondaryRole(home.careerId,first,substitute,"roam",15)
         store.saveLineup(home.careerId,first,players,mapOf("roam" to substitute))
         val lineup=store.lineup(first)
         assertEquals(6,lineup.size)

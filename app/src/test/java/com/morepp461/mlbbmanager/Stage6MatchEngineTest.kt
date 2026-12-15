@@ -25,6 +25,10 @@ class Stage6MatchEngineTest {
             while(c.moveToNext())roleCounts[c.getString(0)]=c.getInt(1)
         }
         listOf("exp","jungle","mid","gold","roam").forEach { assertEquals(4,roleCounts[it]) }
+        val proficiencyColumns=db.rawQuery("PRAGMA table_info(player_hero_proficiency)",null).use{c->
+            buildSet { while(c.moveToNext()) add(c.getString(1)) }
+        }
+        assertTrue("Stage 6 must migrate the existing proficiency table", "updated_at" in proficiencyColumns)
         val before=db.rawQuery("SELECT COUNT(*) FROM heroes",null).use{it.moveToFirst();it.getInt(0)}
         Stage6Schema.ensure(db)
         val after=db.rawQuery("SELECT COUNT(*) FROM heroes",null).use{it.moveToFirst();it.getInt(0)}

@@ -177,23 +177,48 @@ Setiap checkpoint berikutnya harus menambahkan satu entri final dengan bukti com
 
 ### Tahap 4 — Pemain, roster, staf, kontrak dan pengembangan
 
-- **Status:** DALAM PENGERJAAN
-- **Branch implementasi:** feat/players-roster-staff-development
-- **Pull request:** [PR #6](https://github.com/Morepp461/MLBB-Manager/pull/6), open; not merged.
-- **Current implementation head at checkpoint draft:** 89fec2d6cac7aa195c50c211857901e5e972dfd8
-- **Previously verified CI head:** 85c0e895585520b44b5846d5630bf357d8f85be4, all Android/Rust jobs SUCCESS; later commits are undergoing fresh validation.
+- **Status:** SELESAI — siap dilanjutkan ke Tahap 5.
+- **Tanggal selesai:** 15 Desember 2026.
+- **Branch implementasi:** feat/players-roster-staff-development.
+- **Pull request:** [PR #6](https://github.com/Morepp461/MLBB-Manager/pull/6), merged (squash).
+- **Implementasi final:** 98724b9c7391d1ade6805176a88337f58fbf5372.
+- **Merge commit di main:** f9cea550a85d429acc92f200ea9dea88e7e81c6c.
+- **CI PR final:** [Run #49491087334](https://github.com/Morepp461/MLBB-Manager/actions/runs/49491087334) — SUCCESS.
+- **CI main setelah merge:** [Run #49491579504](https://github.com/Morepp461/MLBB-Manager/actions/runs/49491579504) — SUCCESS.
+- **Debug APK artifact:** mlbb-manager-debug-apk, 9,092,666 bytes; tersedia pada halaman CI PR di atas.
 
-#### Implemented scope
-- Schema v5 player memberships, development, contract terms/negotiations, staff contracts, scouting, training, scrims, chemistry and transfer negotiation records.
-- Android Players workspace for roster/free agents/staff/development/scouting/transfer market/scrims.
-- Career-scoped player registration, academy eligibility and promotion, staff appointment, training/recovery, scouting, scrim, contract, transfer and loan store operations.
-- Stage 4 functional integration test coverage added for roster limits, age/promotion, staff separation, development/scouting, contracts, transfer and loan lifecycle.
+#### Hasil implementasi
+- Schema SQLite v5 dengan migrasi aditif/idempotent, migration history, foreign-key checks, dan backfill roster registrations lama.
+- First team dan academy, roster 6–10, validasi umur academy 13–19, promosi ke first team mulai umur 16, serta peringatan komposisi role.
+- Pembuatan dan perekrutan pemain, free agents, release, kontrak 1–6 season, buyout clause, offer/accept/reject/renew.
+- Staf dengan spesialisasi, atribut, kontrak, dan assignment terpisah untuk first team serta academy.
+- Secondary roles dengan effectiveness penalty; lineup GM berisi lima starter untuk EXP/Jungle/Mid/Gold/Roam dan hingga lima substitute. Validasi roster, role, dan pemain unik; referensi lineup dibersihkan saat pemain dilepas, ditransfer, atau dipinjamkan.
+- Scouting report berbentuk rentang potensi dan confidence, program training, fatigue/burnout recovery, scrim, hasil scrim, dan team chemistry.
+- Transfer permanen, loan fee, wage sharing, durasi, option to buy, return loan, dan buyout clause. Transisi multi-tabel menggunakan transaksi SQLite; pemain berstatus loan tidak dapat dilepas atau ditransfer sebelum dikembalikan.
+- Integrasi layar PLAYERS pada navigasi aplikasi Android serta validasi domain Rust/JNI dengan fallback Kotlin.
 
-#### Verification still required before marking complete
-- Final-head CI must pass Android build/JVM tests and Rust formatting/tests/lints.
-- Stage 4 integration test must pass on Robolectric.
-- Confirm no regression in Stage 1–3 tests and database integrity.
-- Review PR diff and merge only after all final-head checks are green.
-- Update this entry with final merge SHA, final artifact evidence and actual test outcomes; do not infer success from a previous commit's CI.
+#### File/modul utama
+- GameDatabase.kt, Stage4Schema.kt.
+- PlayerManagementStore.kt, PlayerManagementScreen.kt, MainActivity.kt.
+- rust-core/src/domain.rs, rust-core/src/lib.rs.
+- Stage4SchemaTest.kt, Stage4ManagementTest.kt.
+- DATABASE_SPECIFICATION.md, TESTING_AND_QA.md, INTERNAL_API.md, CHECKPOINTS.md.
 
-Stage 4 scope also includes GM-owned starting-five and substitute selection. The saved lineup is team-scoped, validates active roster membership and primary/secondary role eligibility, and is kept consistent when a player leaves the team. Head-coach draft execution remains Stage 6.
+#### Pengujian dan QA
+- Rust formatting: PASS.
+- Rust unit tests: PASS.
+- Rust clippy/lints: PASS.
+- Build Rust Android libraries: PASS.
+- Android debug build dan seluruh JVM/Robolectric tests termasuk Stage 4 roster, academy, staff, contract, transfer, loan, lineup, secondary-role, dan migrasi v4→v5: PASS.
+- Compile Android instrumentation tests: PASS.
+- Verifikasi library native dan JNI entry point: PASS.
+- Upload debug APK artifact: PASS.
+- CI ulang pada main setelah merge: PASS.
+- Pemeriksaan foreign-key/database integrity pada skenario integrasi Stage 4: PASS.
+
+#### Batas integrasi yang memang menjadi dependensi tahap berikutnya
+- Transfer-window dan dual-registration mengikuti konfigurasi kompetisi/eligibility yang dibangun pada Tahap 5; tidak dibuat dengan aturan liga hard-coded.
+- Match simulation, draft execution oleh head coach, dan penggunaan lineup oleh match engine terintegrasi pada Tahap 6.
+- QA interaksi langsung pada perangkat Android fisik belum dijalankan oleh hosted CI; build, JVM tests, instrumentation compilation, native packaging, dan JNI checks sudah lulus. Uji perangkat dan release APK menjadi bagian hardening/rilis Tahap 8.
+
+**Keputusan checkpoint:** seluruh implementasi dan automated acceptance checks Tahap 4 selesai serta sudah ter-merge ke main. Tidak ada blocker Tahap 4 yang menghalangi pekerjaan Tahap 5.

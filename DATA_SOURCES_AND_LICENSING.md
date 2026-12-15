@@ -42,3 +42,12 @@ Official database updates are versioned and reviewed. Competition rules and slot
 The bundled seed is intentionally limited to original generic reference taxonomy (regions, selected country labels/codes, language tags and five generic MOBA positions). It contains no real esports team/player/staff identities, tournament marks, hero portraits, team logos or other third-party artwork. Country labels and geographic groupings were checked against the United Nations Statistics Division M49 reference: https://unstats.un.org/unsd/methodology/M49 . The M49 page describes its names as short forms for statistical use and its geographic groupings as statistical classifications. The seed manifest records provenance and the project's declared CC0-1.0 license for its original compiled reference subset. This seed is not claimed to be a complete or licensed historical MLBB/MPL database.
 
 Community imports require explicit source and license declarations, record stable IDs and checksums. The importer rejects rule and team-slot data, even if supplied by a community package. Real-world competitive identity datasets must pass a separate source/redistribution-rights review before bundling.
+
+
+## 8. Bundled 2026 MPL roster snapshots
+
+The game bundles text-only roster reference data for the six active MPL regions identified for 2026: Indonesia, Philippines, Malaysia, Cambodia, Singapore and MENA. The Indonesia snapshot is stored separately from the five-region supplemental package. The global package records its source URLs, retrieval snapshot date, attribution and CC BY-SA 3.0 share-alike requirement in its manifest. No third-party team logos, player portraits, photos, game artwork or copied editorial prose are bundled.
+
+Roster facts are limited to team/player names and roles supported by the cited season roster sources. Birth dates, nationality, attributes, salary, contracts and staff are not inferred to fill gaps. A reference snapshot can contain a five-player competitive lineup; this exception applies only to factual imported reference data. Career-managed rosters continue to enforce the product's 6–10 player requirement.
+
+The package does not import competition formats, official rules or team slots. Those remain protected official-game data and are handled separately in Stage 5.

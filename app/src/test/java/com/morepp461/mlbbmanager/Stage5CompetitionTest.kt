@@ -93,9 +93,19 @@ class Stage5CompetitionTest {
         assertTrue(store.standings("mpl-id-s18-2026").all{it.played>0})
         assertEquals(9,store.buildPlayoffBracket("mpl-id-s18-2026"))
         val first=store.bracket("mpl-id-s18-2026").first{it.status=="READY"}
-        val fixtureId=first.id
-        store.recordBracketResult(fixtureId,3,1)
+        store.recordBracketResult(first.id,3,1)
         assertTrue(store.bracket("mpl-id-s18-2026").any{it.status=="READY" && it.round.contains("Upper Semifinal")})
+        assertTrue(store.calendar().any{it.title.contains("Upper Quarterfinal") || it.title.contains("Upper Semifinal")})
+        var iterations=0
+        while(true) {
+            val ready=store.bracket("mpl-id-s18-2026").firstOrNull{it.status=="READY"} ?: break
+            check(++iterations<20){"Bracket progression did not terminate."}
+            val needed=ready.bestOf/2+1
+            if(ready.round=="Grand Final") store.recordBracketResult(ready.id,0,needed)
+            else store.recordBracketResult(ready.id,needed,0)
+        }
+        assertEquals("COMPLETED",store.bracket("mpl-id-s18-2026").first{it.round=="Grand Final Reset"}.status)
+        assertTrue(store.calendar().any{it.title.contains("Grand Final Reset") && it.status=="SCHEDULED"})
         store.close()
     }
     @Test fun mdlSwissRunsFiveRoundsAndProducesEightTeamSingleEliminationBracket() {

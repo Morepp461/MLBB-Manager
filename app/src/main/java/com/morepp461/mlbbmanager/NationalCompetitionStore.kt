@@ -316,10 +316,10 @@ fun CompetitionManagementStore.recordNationalBracketResult(nodeId:String,homeGam
     try{
         db.execSQL("UPDATE national_event_bracket_nodes SET winner_team_id=?,loser_team_id=?,status='COMPLETED' WHERE id=?",arrayOf(winner,loser,nodeId))
         db.execSQL("UPDATE calendar_events SET status='COMPLETED' WHERE id=?",arrayOf("cal:$nodeId"))
-        val format=q(db,"SELECT format_key FROM national_events WHERE id=?",arrayOf(row[0]))
+        val format=db.rawQuery("SELECT format_key FROM national_events WHERE id=?",arrayOf(row[0])).use{if(it.moveToFirst())it.getString(0) else null}
         if(format=="DOUBLE_ELIMINATION" && row[4]=="Grand Final" && winner==row[2]) {
             val resetId="${row[0]}:grand-final-reset"
-            val nextRound=(q(db,"SELECT COALESCE(MAX(round_order),0)+1 FROM national_event_bracket_nodes WHERE event_id=?",arrayOf(row[0]))?.toIntOrNull() ?: 1)
+            val nextRound=db.rawQuery("SELECT COALESCE(MAX(round_order),0)+1 FROM national_event_bracket_nodes WHERE event_id=?",arrayOf(row[0])).use{it.moveToFirst();it.getInt(0)}
             db.insertOrThrow("national_event_bracket_nodes",null,ContentValues().apply {
                 put("id",resetId);put("event_id",row[0]);put("round_order",nextRound);put("match_order",0)
                 put("round_label","Grand Final Reset");put("home_team_id",row[1]);put("away_team_id",row[2])

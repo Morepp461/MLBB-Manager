@@ -143,6 +143,23 @@ class GameDatabaseTest {
     }
 
     @Test
+    fun referenceSnapshotAllowsFivePlayerProfessionalLineupsWithoutChangingCareerRules() {
+        val helper = GameDatabase(context())
+        val db = helper.writableDatabase
+        val players = (1..5).joinToString(",") { index ->
+            """{"id":"ref-player-$index","display_name":"Reference Player $index"}"""
+        }
+        val registrations = (1..5).joinToString(",") { index ->
+            """{"id":"ref-registration-$index","team_id":"ref-team","player_id":"ref-player-$index","competition_season_id":"mpl-id-s18-2026","registered_at":1789689600000}"""
+        }
+        val json = """{"manifest":{"package_id":"community.reference-five","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"FACTUAL_REFERENCE","source_name":"Verified professional roster snapshot","roster_validation_mode":"REFERENCE_SNAPSHOT"},"organizations":[{"id":"ref-org","name":"Reference Org"}],"teams":[{"id":"ref-team","organization_id":"ref-org","name":"Reference Team","team_type":"FIRST"}],"players":[$players],"roster_registrations":[$registrations]}"""
+        val result = DatabasePackageImporter(db).importJson(json)
+        assertEquals(5, result.importedCounts["roster_registrations"])
+        assertTrue(helper.verifyIntegrity().isEmpty())
+        helper.close()
+    }
+
+    @Test
     fun stageOneCareerRowsSurviveVersionOneToTwoUpgrade() {
         val context = context()
         val legacy = object : SQLiteOpenHelper(context, GameDatabase.DATABASE_NAME, null, 1) {

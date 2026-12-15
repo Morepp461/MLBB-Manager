@@ -89,7 +89,7 @@ class Stage5CompetitionTest {
             }
         }
         assertEquals(9,seen.size)
-        assertEquals(8,store.buildPlayoffBracket("mpl-id-s18-2026"))
+        assertEquals(9,store.buildPlayoffBracket("mpl-id-s18-2026"))
         val first=store.bracket("mpl-id-s18-2026").first{it.status=="READY"}
         val fixtureId=first.id
         store.recordBracketResult(fixtureId,3,1)

@@ -129,6 +129,7 @@ class CareerManagementStoreTest {
         assertThrows(IllegalArgumentException::class.java) {
             store.startCareer(CareerStartOptions("GM","2000-01-01","ID","BEGINNER","Medium","CREATE_ORGANIZATION",
                 organizationName="Org",competitionId="comp:a",slotId="slot:b",ownerName="Owner",
+                initialCapitalUsd=500000,initialSalaryUsd=100000,
                 firstTeamRosterTarget=6,academyRosterTarget=6,
                 firstTeamStaffPlan="First Coach",academyStaffPlan="Academy Coach"))
         }

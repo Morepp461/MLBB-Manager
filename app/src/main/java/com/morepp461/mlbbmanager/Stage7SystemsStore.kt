@@ -342,11 +342,11 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val deal = db.rawQuery("SELECT organization_id,annual_value_usd,penalty_usd,ends_at,status FROM sponsor_deals WHERE id=?", arrayOf(dealId)).use {
+            val deal = db.rawQuery("SELECT organization_id,annual_value_usd,penalty_usd,starts_at,ends_at,status FROM sponsor_deals WHERE id=?", arrayOf(dealId)).use {
                 require(it.moveToFirst()) { "Sponsor deal not found" }
-                arrayOf(it.getString(0),it.getLong(1).toString(),it.getLong(2).toString(),it.getLong(3).toString(),it.getString(4))
+                arrayOf(it.getString(0),it.getLong(1).toString(),it.getLong(2).toString(),it.getLong(3).toString(),it.getLong(4).toString(),it.getString(5))
             }
-            require(deal[4] == "ACTIVE" && periodEnd <= deal[3].toLong()) { "Sponsor deal is not active for this period" }
+            require(deal[5] == "ACTIVE" && periodStart >= deal[3].toLong() && periodEnd <= deal[4].toLong()) { "Sponsor deal is not active for this period" }
             val gross = deal[1].toLong() / 12L
             val penalty = if (targetAchieved) 0L else minOf(gross, deal[2].toLong())
             val net = gross - penalty
@@ -358,10 +358,51 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             })
             if (gross > 0) insertLedger(db, careerId, deal[0], dealId, "SPONSOR_PERIOD", "SPONSORSHIP", gross, "INCOME", "Sponsor gross period settlement", periodEnd)
             if (penalty > 0) insertLedger(db, careerId, deal[0], dealId, "SPONSOR_PENALTY", "SPONSORSHIP", penalty, "EXPENSE", "Sponsor target penalty", periodEnd)
-            if (periodEnd >= deal[3].toLong()) db.update("sponsor_deals", ContentValues().apply { put("status", "COMPLETED") }, "id=?", arrayOf(dealId))
+            if (periodEnd >= deal[4].toLong()) db.update("sponsor_deals", ContentValues().apply { put("status", "COMPLETED") }, "id=?", arrayOf(dealId))
             db.setTransactionSuccessful()
             return net
         } finally { db.endTransaction() }
+    }
+
+    fun processDebtRepayments(careerId: Long, organizationId: String, through: Long): Int {
+        val db = helper.writableDatabase
+        requireCareerOrganization(db, careerId, organizationId)
+        val debtIds = mutableListOf<String>()
+        db.rawQuery("SELECT id FROM organization_debts WHERE organization_id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED') ORDER BY maturity_at,id", arrayOf(organizationId)).use { c ->
+            while (c.moveToNext()) debtIds += c.getString(0)
+        }
+        var paidInstallments = 0
+        debtIds.forEach { debtId ->
+            accrueDebtInterest(careerId, debtId, through)
+            val debt = db.rawQuery("SELECT starts_at,maturity_at,payment_usd,outstanding_usd,accrued_interest_usd,(SELECT COALESCE(MAX(paid_at),0) FROM debt_payments WHERE debt_id=organization_debts.id) FROM organization_debts WHERE id=?", arrayOf(debtId)).use {
+                require(it.moveToFirst())
+                longArrayOf(it.getLong(0),it.getLong(1),it.getLong(2),it.getLong(3),it.getLong(4),it.getLong(5))
+            }
+            val startDate = java.time.Instant.ofEpochMilli(debt[0]).atZone(java.time.ZoneOffset.UTC).toLocalDate()
+            var month = 1L
+            while (true) {
+                val dueAt = startDate.plusMonths(month).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+                if (dueAt > through || dueAt > debt[1]) break
+                if (dueAt > debt[5] && debt[2] > 0 && debt[3] + debt[4] > 0) {
+                    val cash = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE organization_id=?", arrayOf(organizationId)).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+                    if (cash >= debt[2]) {
+                        val amount = minOf(debt[2], debt[3] + debt[4])
+                        payDebt(careerId, debtId, amount, dueAt)
+                        paidInstallments++
+                    } else {
+                        db.update("organization_debts", ContentValues().apply { put("status", "DELINQUENT") }, "id=?", arrayOf(debtId))
+                        break
+                    }
+                }
+                month++
+            }
+            val remaining = db.rawQuery("SELECT outstanding_usd+accrued_interest_usd FROM organization_debts WHERE id=?", arrayOf(debtId)).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+            if (through > debt[1] && remaining > 0) {
+                db.update("organization_debts", ContentValues().apply { put("status", "DEFAULTED") }, "id=?", arrayOf(debtId))
+                insertNews(db, careerId, organizationId, "FINANCE", "Loan entered default", "A loan passed its maturity date with an outstanding balance.", 100, false, debtId)
+            }
+        }
+        return paidInstallments
     }
 
     fun terminateSponsorDeal(careerId: Long, dealId: String, breached: Boolean, at: Long = System.currentTimeMillis()): Long {

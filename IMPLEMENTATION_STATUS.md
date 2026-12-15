@@ -71,3 +71,29 @@ Hosted CI did not provide a compatible accelerated Android runtime; no emulator/
 ## Engineering rule
 
 Do not represent placeholder screens or sample values as live game simulation. Implement domain behavior behind tested Rust services before exposing it in the UI.
+
+
+## Stage 3 — COMPLETE: GM Career & Organization Management
+
+- Working branch: `feat/gm-career-organization-management`.
+- Stage 2 baseline was synchronized into this branch; Stage 2 schema/data version 3 is preserved.
+- Database schema version: 4. Stage 3 migration is additive and idempotent.
+- Career entry modes: Take a Job, Create Organization, and Unemployed.
+- GM profile: required name, birth date, nationality, primary language, background, and difficulty; global, home-region, and competition-tier reputation; specialist strengths.
+- Employment: job applications, multiple expiring offers, explicit contract duration/salary/bonuses/dismissal compensation, offer acceptance, resignation, dismissal settlements, and career event history.
+- Organization setup: separate GM/organization countries, custom local logo selection, active competition and official-slot validation, first-team/academy shells, 6–10 roster capacity plans, separate staff plans, owner personality, starting capital, board confidence/patience, and target history.
+- Official slot replacement is career-scoped and never mutates base competition rules. The Stage 2 seed intentionally contains no official slot definitions; the creation wizard correctly blocks slot selection until verified official rules/slot data is loaded.
+- Actual player registrations, player contracts, academy age validation, staff appointments, and roster-composition warnings are handed to Stage 4. Starting capital ledger initialization and bonus payouts are handed to the finance/world-simulation stage.
+
+### Stage 3 verification evidence
+
+- CI run [49480537997](https://github.com/Morepp461/MLBB-Manager/actions/runs/49480537997): **SUCCESS**.
+- Rust formatting, unit tests, and lints: PASS.
+- Android debug build and JVM/unit tests: PASS.
+- Android instrumentation test compilation: PASS.
+- Packaged native libraries and JNI entry-point verification: PASS.
+- Debug APK artifact: [mlbb-manager-debug-apk](https://github.com/Morepp461/MLBB-Manager/actions/runs/49480537997/artifacts/16851152700), artifact ID `16851152700`.
+- Hosted CI did not execute a real-device/emulator runtime session; that remains part of Stage 8 device QA.
+- No changes were merged to `main`.
+
+**Handoff:** Stage 3 implementation is complete and ready for Stage 4. Stage 4 can begin with actual first-team/academy player registration, player contracts, age/role eligibility, staff recruitment and appointments, and roster management.

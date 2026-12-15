@@ -77,25 +77,53 @@ pub fn validate_academy_promotion(
 
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TrainingIntensity { Low, Normal, High }
+pub enum TrainingIntensity {
+    Low,
+    Normal,
+    High,
+}
 
 pub fn training_attribute_gain(current: u8, potential: u8, fatigue: u8) -> u8 {
-    if current < potential && fatigue < 85 { 1 } else { 0 }
+    if current < potential && fatigue < 85 {
+        1
+    } else {
+        0
+    }
 }
 
 pub fn training_fatigue_delta(intensity: TrainingIntensity) -> u8 {
-    match intensity { TrainingIntensity::Low => 3, TrainingIntensity::Normal => 7, TrainingIntensity::High => 12 }
+    match intensity {
+        TrainingIntensity::Low => 3,
+        TrainingIntensity::Normal => 7,
+        TrainingIntensity::High => 12,
+    }
 }
 
-pub fn recovery_fatigue_delta() -> u8 { 15 }
-pub fn recovery_burnout_delta() -> u8 { 2 }
-pub fn valid_contract_seasons(seasons: u8) -> bool { (1..=6).contains(&seasons) }
-pub fn valid_academy_age(age: u8) -> bool { (ACADEMY_MIN_AGE..=ACADEMY_MAX_AGE).contains(&age) }
-pub fn valid_promotion_age(age: u8) -> bool { age >= PROMOTION_MIN_AGE }
-pub fn scouting_uncertainty(confidence: u8) -> u8 { ((100u8.saturating_sub(confidence.min(100))) / 5).max(2) }
+pub fn recovery_fatigue_delta() -> u8 {
+    15
+}
+pub fn recovery_burnout_delta() -> u8 {
+    2
+}
+pub fn valid_contract_seasons(seasons: u8) -> bool {
+    (1..=6).contains(&seasons)
+}
+pub fn valid_academy_age(age: u8) -> bool {
+    (ACADEMY_MIN_AGE..=ACADEMY_MAX_AGE).contains(&age)
+}
+pub fn valid_promotion_age(age: u8) -> bool {
+    age >= PROMOTION_MIN_AGE
+}
+pub fn scouting_uncertainty(confidence: u8) -> u8 {
+    ((100u8.saturating_sub(confidence.min(100))) / 5).max(2)
+}
 
 pub fn scrim_chemistry_delta(result_code: u8) -> u8 {
-    match result_code { 0 => 2, 1 => 1, _ => 0 }
+    match result_code {
+        0 => 2,
+        1 => 1,
+        _ => 0,
+    }
 }
 
 #[cfg(test)]

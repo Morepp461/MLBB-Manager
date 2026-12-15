@@ -43,35 +43,50 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_simulateMatch
 
 #[no_mangle]
 pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_validateAcademyAge(
-    _env: JNIEnv, _class: JClass, age: jint,
+    _env: JNIEnv,
+    _class: JClass,
+    age: jint,
 ) -> jboolean {
     crate::domain::valid_academy_age(age.clamp(0, 255) as u8) as jboolean
 }
 
 #[no_mangle]
 pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_validatePromotionAge(
-    _env: JNIEnv, _class: JClass, age: jint,
+    _env: JNIEnv,
+    _class: JClass, age: jint,
 ) -> jboolean {
     crate::domain::valid_promotion_age(age.clamp(0, 255) as u8) as jboolean
 }
 
 #[no_mangle]
 pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_validateContractSeasons(
-    _env: JNIEnv, _class: JClass, seasons: jint,
+    _env: JNIEnv,
+    _class: JClass,
+    seasons: jint,
 ) -> jboolean {
     crate::domain::valid_contract_seasons(seasons.clamp(0, 255) as u8) as jboolean
 }
 
 #[no_mangle]
 pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_trainingGain(
-    _env: JNIEnv, _class: JClass, current: jint, potential: jint, fatigue: jint,
+    _env: JNIEnv,
+    _class: JClass,
+    current: jint,
+    potential: jint,
+    fatigue: jint,
 ) -> jint {
-    crate::domain::training_attribute_gain(current.clamp(0, 100) as u8, potential.clamp(0, 100) as u8, fatigue.clamp(0, 100) as u8) as jint
+    crate::domain::training_attribute_gain(
+        current.clamp(0, 100) as u8,
+        potential.clamp(0, 100) as u8,
+        fatigue.clamp(0, 100) as u8,
+    ) as jint
 }
 
 #[no_mangle]
 pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_trainingFatigueDelta(
-    _env: JNIEnv, _class: JClass, intensity: jint,
+    _env: JNIEnv,
+    _class: JClass,
+    intensity: jint,
 ) -> jint {
     let value = match intensity {
         0 => crate::domain::TrainingIntensity::Low,
@@ -90,14 +105,18 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_recoveryFatig
 
 #[no_mangle]
 pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_scoutingUncertainty(
-    _env: JNIEnv, _class: JClass, confidence: jint,
+    _env: JNIEnv,
+    _class: JClass,
+    confidence: jint,
 ) -> jint {
     crate::domain::scouting_uncertainty(confidence.clamp(0, 100) as u8) as jint
 }
 
 #[no_mangle]
 pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_scrimChemistryDelta(
-    _env: JNIEnv, _class: JClass, result_code: jint,
+    _env: JNIEnv,
+    _class: JClass,
+    result_code: jint,
 ) -> jint {
     crate::domain::scrim_chemistry_delta(result_code.clamp(0, 2) as u8) as jint
 }

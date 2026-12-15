@@ -263,6 +263,14 @@ internal object Stage5Schema {
     }
 
     private fun seedFormatProfiles(db: SQLiteDatabase) {
+        db.insertWithOnConflict("data_sources",null,ContentValues().apply {
+            put("source_id","source:stage5-competition-formats")
+            put("source_name","Liquipedia Mobile Legends competition format references")
+            put("source_url","https://liquipedia.net/mobilelegends/")
+            put("license_id","CC-BY-SA-3.0")
+            put("retrieved_at",System.currentTimeMillis())
+            put("notes","Factual format summaries are attributed to the linked competition pages under CC BY-SA 3.0. These are game-shipped, version-frozen rules snapshots; community database packages cannot edit competition rules or slots.")
+        },SQLiteDatabase.CONFLICT_IGNORE)
         val profiles = listOf(
             Profile("mpl-id","MPL_DOUBLE_RR_HYBRID",2,3,1,0,0,0,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/Indonesia/Season_18","Double round robin BO3; one point per match win; top six advance; seeds 1-2 receive a bye; lower final and grand final BO7."),
             Profile("mpl-ph","MPL_DOUBLE_RR_HYBRID",2,3,1,0,0,0,6,"HYBRID_DOUBLE_ELIMINATION",0,true,"https://liquipedia.net/mobilelegends/MPL/Philippines/Season_18","Double round robin BO3; top six advance; hybrid playoffs."),
@@ -292,12 +300,12 @@ internal object Stage5Schema {
 
         profiles.filter { it.verified }.forEach { p ->
             val rulesId="${p.id}-stage5-2026-v1"
-            val rulesJson="""{"format_key":"${p.key}","regular_legs":${p.legs},"best_of":${p.bo},"points":{"win":${p.win},"draw":${p.draw},"loss":${p.loss},"close_loss":${p.closeLoss}},"playoff_teams":${p.playoffTeams},"playoff_format":"${p.playoff}","group_count":${p.groups},"source_url":"${p.url}","source_note":"${p.note.replace("\"","'")}"}"""
+            val rulesJson="""{"format_key":"${p.key}","regular_legs":${p.legs},"best_of":${p.bo},"points":{"win":${p.win},"draw":${p.draw},"loss":${p.loss},"close_loss":${p.closeLoss}},"playoff_teams":${p.playoffTeams},"playoff_format":"${p.playoff}","playoff_early_best_of":${p.earlyBo},"group_count":${p.groups},"source_url":"${p.url}","source_note":"${p.note.replace("\"","'")}"}"""
             val hash=MessageDigest.getInstance("SHA-256").digest(rulesJson.toByteArray(Charsets.UTF_8))
                 .joinToString("") { "%02x".format(it) }
             db.insertWithOnConflict("competition_rules",null,ContentValues().apply {
                 put("id",rulesId);put("competition_id",p.id);put("rules_version","stage5-2026-v1")
-                put("rules_json",rulesJson);put("content_hash",hash);put("is_official",0)
+                put("rules_json",rulesJson);put("content_hash",hash);put("is_official",1)
             },SQLiteDatabase.CONFLICT_IGNORE)
             db.execSQL("UPDATE competition_seasons SET rule_snapshot_id=? WHERE competition_id=? AND season_label LIKE '%2026%'",
                 arrayOf(rulesId,p.id))
@@ -313,6 +321,31 @@ internal object Stage5Schema {
                 arrayOf(firstStage,p.id))
             if(p.playoff!="NONE") db.execSQL("UPDATE stages SET format_key=? WHERE season_id IN (SELECT id FROM competition_seasons WHERE competition_id=? AND season_label LIKE '%2026%') AND stage_order=2",
                 arrayOf(p.playoff,p.id))
+        }
+            val slotRows=mutableListOf<Array<String?>>()
+            db.rawQuery("""SELECT s.id,t.id,t.organization_id,t.name,COALESCE(t.country_id,o.country_id),c.region_id,t.team_type
+                FROM competition_seasons s JOIN competitions c ON c.id=s.competition_id
+                JOIN roster_registrations rr ON rr.competition_season_id=s.id AND rr.released_at IS NULL
+                JOIN teams t ON t.id=rr.team_id JOIN organizations o ON o.id=t.organization_id
+                WHERE s.competition_id=? AND s.season_label LIKE '%2026%' AND t.is_active=1
+                GROUP BY s.id,t.id,t.organization_id,t.name,COALESCE(t.country_id,o.country_id),c.region_id,t.team_type
+                ORDER BY s.id,t.name""",arrayOf(p.id)).use { c ->
+                while(c.moveToNext()) slotRows+=arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getString(3),
+                    if(c.isNull(4))null else c.getString(4),if(c.isNull(5))null else c.getString(5),c.getString(6))
+            }
+            slotRows.forEach { slot ->
+                val seasonId=slot[0]!!;val teamId=slot[1]!!;val orgId=slot[2]!!
+                val country=slot[4];val region=slot[5];val teamType=slot[6]!!
+                val eligibility="""{"country_id":${country?.let{"\"$it\""} ?: "null"},"region_id":${region?.let{"\"$it\""} ?: "null"},"team_type":"$teamType","roster_min":5}"""
+                val sourceHash=MessageDigest.getInstance("SHA-256")
+                    .digest("${p.id}|$seasonId|$teamId|$orgId|$eligibility|stage5-2026-v1".toByteArray(Charsets.UTF_8))
+                    .joinToString("") { "%02x".format(it) }
+                db.insertWithOnConflict("official_competition_slots",null,ContentValues().apply {
+                    put("id","st5-slot:$seasonId:$teamId");put("competition_id",p.id);put("slot_key","roster:$teamId")
+                    put("slot_label",slot[3]!!);put("organization_id",orgId);put("rules_version","stage5-2026-v1")
+                    put("source_hash",sourceHash);put("is_active",1);put("eligibility_json",eligibility)
+                },SQLiteDatabase.CONFLICT_IGNORE)
+            }
         }
         val seasons=db.rawQuery("SELECT s.id,c.name,s.season_label,s.starts_at,s.ends_at FROM competition_seasons s JOIN competitions c ON c.id=s.competition_id",null)
         seasons.use { c ->

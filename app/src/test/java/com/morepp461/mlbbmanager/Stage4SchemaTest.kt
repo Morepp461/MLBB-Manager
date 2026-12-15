@@ -27,7 +27,7 @@ class Stage4SchemaTest {
 
   val upgraded=GameDatabase(context)
   val migrated=upgraded.writableDatabase
-  assertEquals(10,migrated.version)
+  assertEquals(11,migrated.version)
   assertEquals(1,migrated.rawQuery("SELECT 1 FROM careers WHERE manager_name='Migration GM'",null).count)
   assertTrue(originalPlayers>0)
   assertEquals(1,migrated.rawQuery("SELECT 1 FROM migration_history WHERE version=5",null).count)
@@ -57,6 +57,14 @@ class Stage4SchemaTest {
   db.execSQL("DELETE FROM players WHERE id LIKE 'mdl26-%' OR id LIKE 'dev26-my-player-%' OR id LIKE 'fa26-%'")
   db.execSQL("DELETE FROM staff WHERE id LIKE 'mdl26-%' OR id LIKE 'dev26-my-staff-%' OR id LIKE 'mpl26-staff-%' OR id LIKE 'fst26-%'")
   db.execSQL("DELETE FROM teams WHERE id LIKE 'mdl26-%' OR id LIKE 'dev26-my-team-%'")
+  // Remove Stage 5 dependent rows before deleting the Stage 4 competition seed records.
+  db.execSQL("DELETE FROM career_slot_replacements WHERE slot_id IN (SELECT id FROM official_competition_slots WHERE competition_id IN ('mdl-id','mdl-ph','mal-my'))")
+  db.execSQL("DELETE FROM official_competition_slots WHERE competition_id IN ('mdl-id','mdl-ph','mal-my')")
+  db.execSQL("DELETE FROM competition_format_profiles WHERE competition_id IN ('mdl-id','mdl-ph','mal-my')")
+  db.execSQL("DELETE FROM competition_entries WHERE season_id IN ('mdl-id-s13-2026','mdl-ph-s8-2026','mal-my-s6-2026')")
+  db.execSQL("DELETE FROM competition_registration_windows WHERE season_id IN ('mdl-id-s13-2026','mdl-ph-s8-2026','mal-my-s6-2026')")
+  db.execSQL("DELETE FROM competition_bracket_nodes WHERE season_id IN ('mdl-id-s13-2026','mdl-ph-s8-2026','mal-my-s6-2026')")
+  db.execSQL("DELETE FROM calendar_events WHERE competition_season_id IN ('mdl-id-s13-2026','mdl-ph-s8-2026','mal-my-s6-2026')")
   db.execSQL("DELETE FROM organizations WHERE id LIKE 'mdl26-%' OR id LIKE 'dev26-my-org-%'")
   db.execSQL("DELETE FROM stages WHERE season_id IN ('mdl-id-s13-2026','mdl-ph-s8-2026','mal-my-s6-2026')")
   db.execSQL("DELETE FROM competition_seasons WHERE id IN ('mdl-id-s13-2026','mdl-ph-s8-2026','mal-my-s6-2026')")
@@ -71,7 +79,7 @@ class Stage4SchemaTest {
 
   val upgraded=GameDatabase(context)
   val migrated=upgraded.writableDatabase
-  assertEquals(10,migrated.version)
+  assertEquals(11,migrated.version)
   assertEquals(1,migrated.rawQuery("SELECT 1 FROM careers WHERE manager_name='V7 Migration GM'",null).count)
   assertEquals(16,migrated.rawQuery("SELECT 1 FROM teams WHERE id LIKE 'mdl26-id-team-%'",null).count)
   assertEquals(12,migrated.rawQuery("SELECT 1 FROM teams WHERE id LIKE 'mdl26-ph-team-%'",null).count)
@@ -106,7 +114,7 @@ class Stage4SchemaTest {
  @Test fun stageFourSchemaIsVersionedAndPreservesDatabaseRows(){
   val context=ApplicationProvider.getApplicationContext<Context>();context.deleteDatabase(GameDatabase.DATABASE_NAME)
   val db=GameDatabase(context);val sql=db.readableDatabase
-  assertEquals(10,sql.version)
+  assertEquals(11,sql.version)
   listOf("team_roster_memberships","player_development_profiles","player_contract_terms","staff_contract_terms","scouting_reports","player_training_plans","player_training_sessions","scrim_sessions","team_chemistry","chemistry_events","player_secondary_roles","team_lineup_members").forEach{table->
    assertEquals("missing "+table,1,sql.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",arrayOf(table)).count)
   }
@@ -134,7 +142,7 @@ class Stage4SchemaTest {
 
   val upgraded=GameDatabase(context)
   val migrated=upgraded.writableDatabase
-  assertEquals(10,migrated.version)
+  assertEquals(11,migrated.version)
   assertEquals(1,migrated.rawQuery("SELECT 1 FROM careers WHERE manager_name='V9 Migration GM'",null).count)
   assertEquals(40,migrated.rawQuery("SELECT COUNT(*) FROM players WHERE id LIKE 'fa26-%' AND is_fictional=1",null).use{it.moveToFirst();it.getInt(0)})
   assertEquals(24,migrated.rawQuery("SELECT COUNT(*) FROM staff WHERE id LIKE 'fst26-%' AND is_fictional=1",null).use{it.moveToFirst();it.getInt(0)})

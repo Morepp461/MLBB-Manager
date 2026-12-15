@@ -56,6 +56,9 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
+    // Robolectric's default repo1.maven.org endpoint is intermittently unavailable in CI.
+    // Use the canonical Maven Central endpoint for Android SDK artifacts.
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

@@ -10,6 +10,7 @@ data class CareerStartOptions(
     val managerName: String,
     val birthDate: String?,
     val countryId: String?,
+    val primaryLanguageId: String = "id",
     val background: String,
     val difficulty: String,
     val mode: String,
@@ -76,7 +77,8 @@ data class CareerHome(
     val countryName: String?,
     val ownerPersonality: String?,
     val startingCapitalUsd: Long?,
-    val organizationLogoUri: String?
+    val organizationLogoUri: String?,
+    val primaryLanguageName: String
 )
 
 class CareerManagementStore(context: Context) : GameDatabase(context) {
@@ -123,6 +125,13 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         return result
     }
 
+    fun languages(): List<Pair<String,String>> {
+        val result=mutableListOf<Pair<String,String>>()
+        readableDatabase.rawQuery("SELECT id,name FROM languages ORDER BY name",null)
+            .use { c -> while(c.moveToNext()) result += c.getString(0) to c.getString(1) }
+        return result
+    }
+
     fun startCareer(options: CareerStartOptions): CareerHome {
         require(options.managerName.trim().length in 1..80) { "GM name must contain 1–80 characters." }
         require(options.difficulty in DIFFICULTIES) { "Unsupported difficulty." }
@@ -137,6 +146,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         require(!parsedBirthDate.isAfter(java.time.LocalDate.now())) { "GM birth date cannot be in the future." }
         val gmCountry=requireNotNull(options.countryId) { "GM nationality is required." }
         require(exists(readableDatabase,"SELECT 1 FROM countries WHERE id=?",arrayOf(gmCountry))) { "Unknown GM country." }
+        require(exists(readableDatabase,"SELECT 1 FROM languages WHERE id=?",arrayOf(options.primaryLanguageId))) { "Unknown GM primary language." }
         val db=writableDatabase
         db.beginTransaction()
         try {
@@ -147,6 +157,9 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 put("id",managerId); put("display_name",options.managerName.trim())
                 put("birth_date",options.birthDate); put("country_id",options.countryId)
                 put("background_key",options.background); put("difficulty",options.difficulty)
+            })
+            db.insertOrThrow("manager_language_profiles",null,ContentValues().apply {
+                put("manager_id",managerId); put("language_id",options.primaryLanguageId); put("proficiency","FLUENT"); put("is_primary",1)
             })
             val reputation=backgroundStats(options.background)
             db.insertOrThrow("manager_reputation",null,ContentValues().apply {
@@ -575,7 +588,8 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                (SELECT co.name FROM manager_profiles mp LEFT JOIN countries co ON co.id=mp.country_id WHERE mp.id=cc.manager_id),
                (SELECT op.personality_key FROM ownership_history oh JOIN owner_profiles op ON op.owner_id=oh.owner_id WHERE oh.organization_id=o.id AND oh.ends_at IS NULL ORDER BY oh.starts_at DESC LIMIT 1),
                (SELECT sp.initial_capital_usd FROM organization_startup_profiles sp WHERE sp.organization_id=o.id),
-               (SELECT ob.logo_uri FROM organization_branding ob WHERE ob.organization_id=o.id)
+               (SELECT ob.logo_uri FROM organization_branding ob WHERE ob.organization_id=o.id),
+               (SELECT l.name FROM manager_language_profiles ml JOIN languages l ON l.id=ml.language_id WHERE ml.manager_id=cc.manager_id AND ml.is_primary=1 LIMIT 1)
                FROM careers c JOIN career_context cc ON cc.career_id=c.id
                JOIN manager_reputation mr ON mr.manager_id=cc.manager_id
                LEFT JOIN organizations o ON o.id=cc.current_organization_id
@@ -595,7 +609,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 if(c.isNull(25)) null else c.getLong(25),if(c.isNull(26)) null else c.getLong(26),
                 c.getInt(27),if(c.isNull(28)) null else c.getString(28),if(c.isNull(29)) null else c.getString(29),
                 if(c.isNull(30)) null else c.getString(30),if(c.isNull(31)) null else c.getLong(31),
-                if(c.isNull(32)) null else c.getString(32))
+                if(c.isNull(32)) null else c.getString(32),c.getString(33))
         }
     }
 

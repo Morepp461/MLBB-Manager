@@ -49,7 +49,7 @@ fun PlayerManagementScreen(home:CareerHome,store:PlayerManagementStore) {
     Text("STARTING FIVE",color=Color(0xFFE34B4B),fontWeight=FontWeight.Bold)
     listOf("exp","jungle","mid","gold","roam").forEach{slot->LineupPicker(slot.uppercase(),players,starters[slot],{id->starters=starters+ (slot to id)})}
     Text("SUBSTITUTES (OPTIONAL)",color=Color(0xFFE34B4B),fontWeight=FontWeight.Bold)
-    listOf("exp","jungle","mid","gold","roam").forEach{slot->LineupPicker(slot.uppercase()+" SUB",players,substitutes[slot],{id->substitutes=if(id==null)substitutes-slot else substitutes+(slot to id)})}
+    listOf("exp","jungle","mid","gold","roam").forEach{slot->LineupPicker(slot.uppercase()+" SUB",players,substitutes[slot],{id->substitutes=id?.let{substitutes+(slot to it)}?: (substitutes-slot)})}
     Button(enabled=starters.size==5,onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.saveLineup(home.careerId,team!!.id,starters,substitutes)}}.onSuccess{note="Starting five and substitutes saved.";refresh()}.onFailure{error=it.message}}}){Text("SAVE LINEUP")}
     Text("Pemain harus terdaftar di roster dan memiliki role utama/sekunder yang sesuai.",color=Color.LightGray,fontSize=10.sp)
    }

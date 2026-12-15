@@ -601,6 +601,10 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         require(opensAt<=closesAt){"Rentang transfer window tidak valid."}
         val rules=runCatching{JSONObject(rulesJson)}.getOrElse{throw IllegalArgumentException("Aturan transfer window harus berupa JSON object yang valid.")}
         val db=writableDatabase
+        require(q(db,"""SELECT 1 FROM competition_seasons s JOIN competition_rules r ON r.id=s.rule_snapshot_id AND r.is_official=1
+            JOIN competition_format_profiles p ON p.competition_id=s.competition_id AND p.verified=1 WHERE s.id=?""",arrayOf(seasonId))=="1") {
+            "Transfer window hanya dapat ditambahkan pada season dengan aturan kompetisi resmi yang terverifikasi."
+        }
         val seasonName=q(db,"SELECT c.name || ' • ' || s.season_label FROM competition_seasons s JOIN competitions c ON c.id=s.competition_id WHERE s.id=?",arrayOf(seasonId))
             ?: error("Season kompetisi tidak ditemukan.")
         val id="transfer:$seasonId"

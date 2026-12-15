@@ -19,7 +19,7 @@ File: `app/src/main/assets/database/seed/mpl-global-2026.json`
 - Source: Liquipedia Mobile Legends Wiki season roster pages; MPL PH cross-checked against Dot Esports and Joytify.
 - License: CC BY-SA 3.0. Redistribution must preserve attribution and use CC BY-SA 3.0 or a compatible license.
 - Snapshot: 2026-12-15.
-- Coverage: 44 first-team organizations, 295 player records and 295 season registrations across five additional active MPL regions:
+- Coverage: 44 first-team organizations, 294 player records and 295 season registrations across five additional active MPL regions:
   - MPL Philippines Season 18: 8 teams.
   - MPL Malaysia Season 18: 8 teams.
   - MPL Cambodia Season 11: 10 teams.

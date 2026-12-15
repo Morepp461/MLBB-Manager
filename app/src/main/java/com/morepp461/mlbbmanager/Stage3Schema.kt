@@ -120,6 +120,12 @@ internal object Stage3Schema {
                 created_at INTEGER NOT NULL,
                 FOREIGN KEY(organization_id) REFERENCES organizations(id) ON DELETE CASCADE
             )""",
+            """CREATE TABLE IF NOT EXISTS organization_branding(
+                organization_id TEXT PRIMARY KEY,
+                logo_uri TEXT,
+                created_at INTEGER NOT NULL,
+                FOREIGN KEY(organization_id) REFERENCES organizations(id) ON DELETE CASCADE
+            )""",
             """CREATE TABLE IF NOT EXISTS organization_creation_steps(
                 career_id INTEGER PRIMARY KEY,
                 organization_id TEXT NOT NULL,

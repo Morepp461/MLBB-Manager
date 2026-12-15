@@ -9,7 +9,7 @@ Active implementation baseline: `main`
 - **Stage 2 — Database game dan data dunia: SELESAI**
 - **Stage 3 — Karier GM dan manajemen organisasi: SELESAI**
 - **Stage 4 — Pemain, roster, staf, kontrak dan pengembangan: SELESAI**
-- **Stage 5 — Kompetisi, kalender dan tim nasional: IN PROGRESS — final QA on PR #13.** Stage 6 remains blocked until Stage 5 has a verified final checkpoint.
+- **Stage 5 — Kompetisi, kalender dan tim nasional: SELESAI.** Stage 6 is ready to start; match simulation/draft execution remains Stage 6 scope.
 
 ## Stage 1 delivered foundation
 
@@ -153,3 +153,30 @@ Final verification:
 - That run exposed one incorrect six-team double-elimination match-count expectation. The bracket contains 10 matches/nodes; the store return value and test assertions were corrected to 10.
 - Full Android/Robolectric build and test rerun is pending on [CI run 49567168558](https://github.com/Morepp461/MLBB-Manager/actions/runs/49567168558).
 - Do not mark Stage 5 complete or start Stage 6 until final CI, APK/native packaging checks, migration coverage and final documentation audit all pass.
+
+
+## Stage 5 delivered competition, calendar and national-team systems
+
+- Database schema v11 with additive migration from v10.
+- Version-frozen, source-attributed and SHA-256-verified official rule snapshots and format profiles; unsupported/incomplete formats remain unverified and fail-closed.
+- Verified season/team/slot registration and eligibility checks; registration windows and dual-registration only when both competition rules allow it.
+- Round-robin/group schedules, standings, match results, Swiss qualification progression, playoff brackets, upper/lower bracket and Grand Final Reset.
+- Global calendar for seasons, fixtures, playoff matches, national events and verified transfer windows.
+- National player eligibility by citizenship, call-ups, coach job offers/appointments, national staff selection and assignments.
+- National events with registration, group schedules, standings, result recording, group-knockout and single/double-elimination brackets.
+- Competition Hub integrated into app navigation.
+- Community competition support is isolated from official rule snapshots and team slots.
+
+### Stage 5 verification evidence
+
+- Rust formatting, unit tests and clippy: PASS.
+- Android Rust native library build for arm64-v8a, armeabi-v7a and x86_64: PASS.
+- Android debug build and JVM/Robolectric tests: PASS.
+- Android instrumentation test source compilation: PASS.
+- APK native ABI packaging and JNI entry-point verification: PASS.
+- Debug APK artifact upload: PASS.
+- CI: [GitHub Actions run 49567322312](https://github.com/Morepp461/MLBB-Manager/actions/runs/49567322312), Rust and Android jobs SUCCESS.
+- Artifact: [mlbb-manager-debug-apk, ID 16894836068](https://github.com/Morepp461/MLBB-Manager/actions/runs/49567322312/artifacts/16894836068).
+- Pull request: [PR #13](https://github.com/Morepp461/MLBB-Manager/pull/13), implementation commit `87154f3e76e6d404abc8134fe0af1fe773c5e8a5`.
+
+Stage 5 is complete. Actual match simulation, AI draft and in-match statistics are Stage 6; physical-device QA, long-season regression, hardening and release build remain Stage 8.

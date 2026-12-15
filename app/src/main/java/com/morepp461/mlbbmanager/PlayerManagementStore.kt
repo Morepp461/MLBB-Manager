@@ -84,7 +84,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
  }
  fun activeLoans(career:Long):List<SquadLoan> {
   val orgId=org(career);val result=mutableListOf<SquadLoan>()
-  readableDatabase.rawQuery("""SELECT l.id,p.display_name,l.parent_organization_id,l.ends_at FROM loans l JOIN players p ON p.id=l.player_id WHERE l.loan_organization_id=? AND EXISTS(SELECT 1 FROM team_roster_memberships m WHERE m.player_id=l.player_id AND m.left_at IS NULL AND m.membership_type='LOAN') ORDER BY l.ends_at""",arrayOf(orgId)).use{c->while(c.moveToNext())result+=SquadLoan(c.getString(0),c.getString(1),c.getString(2),c.getLong(3))}
+  readableDatabase.rawQuery("""SELECT l.id,p.display_name,l.parent_organization_id,l.ends_at FROM loans l JOIN players p ON p.id=l.player_id WHERE l.loan_organization_id=? AND l.returned_at IS NULL AND EXISTS(SELECT 1 FROM team_roster_memberships m WHERE m.player_id=l.player_id AND m.left_at IS NULL AND m.membership_type='LOAN') ORDER BY l.ends_at""",arrayOf(orgId)).use{c->while(c.moveToNext())result+=SquadLoan(c.getString(0),c.getString(1),c.getString(2),c.getLong(3))}
   return result
  }
  fun renewPlayerContract(career:Long,player:String,salary:Long,seasons:Int,buyout:Long?=null) {
@@ -195,7 +195,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis();db.beginTransaction()
   try {
    require(teamOrg(db,team,orgId)&&teamType(db,team)=="FIRST"&&rosterCount(db,team)<10){"First team tidak valid atau roster penuh."}
-   val source=db.rawQuery("""SELECT c.organization_id,m.team_id,m.membership_type FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' JOIN team_roster_memberships m ON m.player_id=c.player_id AND m.left_at IS NULL WHERE c.player_id=? AND c.ends_at>=? ORDER BY c.starts_at DESC LIMIT 1""",arrayOf(player,now.toString())).use{c->require(c.moveToFirst()){"Pemain tidak memiliki kontrak aktif."};Triple(c.getString(0),c.getString(1),c.getString(2))}
+   val source=db.rawQuery("""SELECT c.organization_id,m.team_id,m.membership_type FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' JOIN team_roster_memberships m ON m.player_id=c.player_id AND m.left_at IS NULL JOIN teams source_team ON source_team.id=m.team_id AND source_team.organization_id=c.organization_id WHERE c.player_id=? AND c.ends_at>=? ORDER BY c.starts_at DESC LIMIT 1""",arrayOf(player,now.toString())).use{c->require(c.moveToFirst()){"Pemain tidak memiliki kontrak aktif."};Triple(c.getString(0),c.getString(1),c.getString(2))}
    require(source.first!=orgId){"Pemain sudah menjadi bagian organisasi ini."}
    require(source.third=="PERMANENT"&&!db.rawQuery("SELECT 1 FROM loans WHERE player_id=? AND ends_at>=?",arrayOf(player,now.toString())).use{it.moveToFirst()}){"Pemain masih berstatus loan; kembalikan ke parent club sebelum transfer."}
    db.execSQL("UPDATE player_contract_terms SET status='TERMINATED' WHERE contract_id IN (SELECT id FROM contracts WHERE player_id=? AND organization_id=?)",arrayOf(player,source.first))
@@ -212,7 +212,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis();db.beginTransaction()
   try {
    require(teamOrg(db,team,orgId)&&teamType(db,team)=="FIRST"&&rosterCount(db,team)<10){"First team tidak valid atau roster penuh."}
-   val source=db.rawQuery("""SELECT c.organization_id,m.team_id FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' JOIN team_roster_memberships m ON m.player_id=c.player_id AND m.left_at IS NULL WHERE c.player_id=? AND c.ends_at>=? ORDER BY c.starts_at DESC LIMIT 1""",arrayOf(player,now.toString())).use{c->require(c.moveToFirst()){"Pemain tidak memiliki parent club aktif."};c.getString(0) to c.getString(1)}
+   val source=db.rawQuery("""SELECT c.organization_id,m.team_id FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' JOIN team_roster_memberships m ON m.player_id=c.player_id AND m.left_at IS NULL JOIN teams source_team ON source_team.id=m.team_id AND source_team.organization_id=c.organization_id WHERE c.player_id=? AND c.ends_at>=? ORDER BY c.starts_at DESC LIMIT 1""",arrayOf(player,now.toString())).use{c->require(c.moveToFirst()){"Pemain tidak memiliki parent club aktif."};c.getString(0) to c.getString(1)}
    require(source.first!=orgId){"Pemain sudah berada di organisasi ini."}
    require(!db.rawQuery("SELECT 1 FROM loans WHERE player_id=? AND ends_at>=?",arrayOf(player,now.toString())).use{it.moveToFirst()}){"Loan aktif sudah ada."}
    db.insertOrThrow("loans",null,ContentValues().apply{put("id","loan:"+UUID.randomUUID());put("player_id",player);put("parent_organization_id",source.first);put("loan_organization_id",orgId);put("starts_at",now);put("ends_at",now+seasons*365L*86400000L);put("fee_usd",fee);put("wage_share_percent",wageShare.toDouble());if(option==null)putNull("option_to_buy_usd")else put("option_to_buy_usd",option)})
@@ -223,12 +223,12 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
  fun returnLoan(career:Long,loanId:String) {
   val db=writableDatabase;val now=System.currentTimeMillis();db.beginTransaction()
   try {
-   val row=db.rawQuery("SELECT player_id,parent_organization_id,loan_organization_id FROM loans WHERE id=?",arrayOf(loanId)).use{c->require(c.moveToFirst()){"Loan tidak ditemukan atau sudah berakhir."};Triple(c.getString(0),c.getString(1),c.getString(2))};require(org(career)==row.third){"Loan bukan milik organisasi karier aktif."}
+   val row=db.rawQuery("SELECT player_id,parent_organization_id,loan_organization_id FROM loans WHERE id=? AND returned_at IS NULL",arrayOf(loanId)).use{c->require(c.moveToFirst()){"Loan tidak ditemukan atau sudah berakhir."};Triple(c.getString(0),c.getString(1),c.getString(2))};require(org(career)==row.third){"Loan bukan milik organisasi karier aktif."}
    val parentTeam=db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1 LIMIT 1",arrayOf(row.second)).use{c->require(c.moveToFirst()){"Parent club tidak memiliki first team."};c.getString(0)}
    require(rosterCount(db,parentTeam)<10){"Roster parent club penuh; loan belum dapat dikembalikan."}
    val loanTeam=db.rawQuery("SELECT team_id FROM team_roster_memberships WHERE player_id=? AND membership_type='LOAN' AND left_at IS NULL",arrayOf(row.first)).use{c->require(c.moveToFirst()){"Pemain tidak berada pada roster loan aktif."};c.getString(0)}
    db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE player_id=? AND left_at IS NULL",arrayOf(now,row.first));db.delete("team_lineup_members","team_id=? AND player_id=?",arrayOf(loanTeam,row.first))
-   db.execSQL("UPDATE loans SET ends_at=? WHERE id=?",arrayOf(now,loanId))
+   db.execSQL("UPDATE loans SET returned_at=? WHERE id=? AND returned_at IS NULL",arrayOf(now,loanId))
    membership(db,parentTeam,row.first,now,"PERMANENT","LOAN_RETURN");db.setTransactionSuccessful()
   }finally{db.endTransaction()}
  }
@@ -278,17 +278,28 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.setTransactionSuccessful();return gain
   }finally{db.endTransaction()}
  }
- fun recover(player:String){val fatigue=if(NativeBridge.isAvailable) NativeBridge.recoveryFatigueDelta() else 15;writableDatabase.execSQL("UPDATE player_development_profiles SET fatigue=MAX(0,fatigue-?),burnout=MAX(0,burnout-2),updated_at=? WHERE player_id=?",arrayOf(fatigue,System.currentTimeMillis(),player))}
+ fun recover(career:Long,team:String,player:String){
+  val orgId=org(career);val db=writableDatabase
+  require(teamOrg(db,team,orgId) && db.rawQuery("SELECT 1 FROM team_roster_memberships WHERE team_id=? AND player_id=? AND left_at IS NULL",arrayOf(team,player)).use{it.moveToFirst()}){"Pemain bukan anggota roster organisasi aktif."}
+  val fatigue=if(NativeBridge.isAvailable) NativeBridge.recoveryFatigueDelta() else 15
+  db.execSQL("UPDATE player_development_profiles SET fatigue=MAX(0,fatigue-?),burnout=MAX(0,burnout-2),updated_at=? WHERE player_id=?",arrayOf(fatigue,System.currentTimeMillis(),player))
+ }
+ fun cancelScrim(career:Long,id:String) {
+  val orgId=org(career);val db=writableDatabase
+  val changed=db.update("scrim_sessions",ContentValues().apply{put("status","CANCELLED")},"id=? AND career_id=? AND status='PLANNED' AND team_id IN (SELECT id FROM teams WHERE organization_id=?)",arrayOf(id,career.toString(),orgId))
+  require(changed==1){"Scrim tidak ditemukan atau tidak dapat dibatalkan."}
+ }
  fun scrim(career:Long,team:String,opponent:String,games:Int,focus:String="GENERAL") {
   val orgId=org(career);require(teamOrg(writableDatabase,team,orgId)){"Tim tidak valid."}
   require(opponent.trim().length in 2..100&&games in 1..10&&focus in listOf("GENERAL","MECHANICS","MACRO","TEAMFIGHT","OBJECTIVES")){"Detail scrim tidak valid."}
   writableDatabase.insertOrThrow("scrim_sessions",null,ContentValues().apply{put("id","scrim:"+UUID.randomUUID());put("career_id",career);put("team_id",team);put("opponent_name",opponent.trim());put("game_count",games);put("focus_key",focus);put("scheduled_at",System.currentTimeMillis()+86400000L);put("status","PLANNED");put("created_at",System.currentTimeMillis())})
  }
- fun finishScrim(id:String,result:String="WIN") {
+ fun finishScrim(career:Long,id:String,result:String="WIN") {
   require(result in listOf("WIN","DRAW","LOSS")){"Hasil scrim tidak valid."}
   val db=writableDatabase;val now=System.currentTimeMillis();db.beginTransaction()
   try{
-   val team=db.rawQuery("SELECT team_id FROM scrim_sessions WHERE id=? AND status='PLANNED'",arrayOf(id)).use{c->require(c.moveToFirst()){"Scrim tidak ditemukan."};c.getString(0)}
+   val orgId=org(career)
+   val team=db.rawQuery("SELECT s.team_id FROM scrim_sessions s JOIN teams t ON t.id=s.team_id WHERE s.id=? AND s.career_id=? AND s.status='PLANNED' AND t.organization_id=?",arrayOf(id,career.toString(),orgId)).use{c->require(c.moveToFirst()){"Scrim tidak ditemukan atau bukan milik career aktif."};c.getString(0)}
    db.update("scrim_sessions",ContentValues().apply{put("status","COMPLETED");put("result",result)},"id=? AND status='PLANNED'",arrayOf(id))
    val chemistryDelta=if(NativeBridge.isAvailable) NativeBridge.scrimChemistryDelta(when(result){"WIN"->0;"DRAW"->1;else->2}) else 1
    db.execSQL("UPDATE team_chemistry SET score=MIN(100,score+?),updated_at=? WHERE team_id=?",arrayOf(chemistryDelta,now,team))

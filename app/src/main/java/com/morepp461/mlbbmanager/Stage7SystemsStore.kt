@@ -126,7 +126,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 put("created_at", System.currentTimeMillis())
             })
             if (signingBonusUsd > 0) {
-                insertLedger(db, organizationId, id, "SPONSOR_SIGNING", "SPONSOR", signingBonusUsd, "INCOME", "Sponsor signing bonus", startsAt)
+                insertLedger(db, careerId, organizationId, id, "SPONSOR_SIGNING", "SPONSOR", signingBonusUsd, "INCOME", "Sponsor signing bonus", startsAt)
             }
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
@@ -161,7 +161,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                     if (it.moveToFirst()) Triple(it.getInt(0), it.getInt(1), it.getInt(2)) else Triple(50, 50, 50)
                 }
                 val dailyCost = 100L + ((state ushr 8) % 5000L) + (profile.second * 10L)
-                insertLedger(db, orgId, tickId, "WORLD_OPERATIONS", "OPERATING", dailyCost, "EXPENSE", "Daily AI organization operating costs", System.currentTimeMillis(), seed)
+                insertLedger(db, careerId, orgId, tickId, "WORLD_OPERATIONS", "OPERATING", dailyCost, "EXPENSE", "Daily AI organization operating costs", System.currentTimeMillis(), seed)
                 val nextCash = cash - dailyCost
                 val insolvencyDays = if (nextCash < 0) {
                     db.rawQuery("SELECT insolvency_days FROM organization_financial_status WHERE organization_id=?", arrayOf(orgId)).use { if (it.moveToFirst()) it.getInt(0) + 1 else 1 }
@@ -282,9 +282,9 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
     private fun requireOrganization(db: SQLiteDatabase, organizationId: String) {
         require(db.rawQuery("SELECT 1 FROM organizations WHERE id=?", arrayOf(organizationId)).use { it.moveToFirst() }) { "Organization not found" }
     }
-    private fun insertLedger(db: SQLiteDatabase, orgId: String, ref: String, type: String, category: String, amount: Long, direction: String, description: String, at: Long, seed: Long? = null) {
+    private fun insertLedger(db: SQLiteDatabase, careerId: Long, orgId: String, ref: String, type: String, category: String, amount: Long, direction: String, description: String, at: Long, seed: Long? = null) {
         db.insertOrThrow("finance_ledger", null, ContentValues().apply {
-            put("id", UUID.randomUUID().toString()); put("career_id", 1); put("organization_id", orgId)
+            put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("organization_id", orgId)
             put("transaction_type", type); put("category", category); put("amount_usd", amount)
             put("direction", direction); put("occurred_at", at); put("description", description)
             put("reference_type", "WORLD_EVENT"); put("reference_id", ref); if (seed != null) put("event_seed", seed)

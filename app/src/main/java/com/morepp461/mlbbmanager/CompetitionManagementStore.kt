@@ -553,8 +553,9 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         return id
     }
 
-    fun createCommunityCompetition(name:String,countryId:String,startsAt:Long,endsAt:Long,legs:Int=1,bestOf:Int=3):String {
+    fun createCommunityCompetition(name:String,countryId:String,startsAt:Long,endsAt:Long,legs:Int=1,bestOf:Int=3,tier:String="COMMUNITY"):String {
         require(name.trim().length in 3..80){"Nama kompetisi harus 3-80 karakter."}
+        require(tier in setOf("COMMUNITY","SEMI_PRO")){"Tier kompetisi tidak valid."}
         require(legs in 1..2 && bestOf in setOf(1,2,3,5,7,9) && endsAt>=startsAt){"Format atau tanggal kompetisi komunitas tidak valid."}
         val db=writableDatabase
         val region=q(db,"SELECT region_id FROM countries WHERE id=?",arrayOf(countryId)) ?: error("Negara tidak ditemukan.")
@@ -573,7 +574,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             },SQLiteDatabase.CONFLICT_IGNORE)
             db.insertOrThrow("competitions",null,ContentValues().apply {
                 put("id",competitionId);put("name",name.trim());put("region_id",region);put("country_id",countryId)
-                put("tier","COMMUNITY");put("is_active",1);put("source_id","source:stage5-community")
+                put("tier",tier);put("is_active",1);put("source_id","source:stage5-community")
             })
             db.insertOrThrow("competition_rules",null,ContentValues().apply {
                 put("id",rulesId);put("competition_id",competitionId);put("rules_version",rulesVersion)
@@ -636,6 +637,8 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             require(c.moveToFirst()){"Tim tidak ditemukan."};arrayOf(c.getString(0),c.getString(1),c.getString(2))
         }
         require(team[1]==country){"Tim harus berasal dari negara kompetisi komunitas."}
+        require(q(db,"SELECT 1 FROM competition_entries e JOIN teams t ON t.id=e.team_id WHERE e.season_id=? AND t.organization_id=?",
+            arrayOf(seasonId,team[2]))==null){"Organisasi hanya dapat mendaftarkan satu tim pada kompetisi komunitas ini."}
         val roster=mutableListOf<String>()
         db.rawQuery("SELECT player_id FROM team_roster_memberships WHERE team_id=? AND left_at IS NULL",arrayOf(teamId)).use { c -> while(c.moveToNext())roster+=c.getString(0) }
         require(roster.size>=5){"Minimal lima pemain aktif diperlukan."}

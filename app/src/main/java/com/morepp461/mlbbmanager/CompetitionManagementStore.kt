@@ -19,7 +19,7 @@ data class Stage5CalendarEvent(val id:String,val title:String,val eventType:Stri
 data class Stage5NationalPlayer(val id:String,val name:String,val role:String,val country:String,val club:String?,val age:Int?)
 data class Stage5Callup(val id:String,val playerId:String,val playerName:String,val role:String,val status:String)
 data class Stage5NationalJobOffer(val id:String,val countryName:String,val salaryUsd:Long,val seasons:Int,val expiresAt:Long,val status:String)
-data class Stage5NationalStanding(val nationalTeamId:String,val countryName:String,val played:Int,val wins:Int,val losses:Int,val points:Int,val gameDiff:Int,val rank:Int)
+data class Stage5NationalStanding(val nationalTeamId:String,val countryName:String,val played:Int,val wins:Int,val losses:Int,val points:Int,val gameDiff:Int,val rank:Int,val groupKey:String?=null)
 data class Stage5NationalEvent(val id:String,val name:String,val scope:String,val format:String,val bestOf:Int,val startsAt:Long,val endsAt:Long)
 data class Stage5NationalEventMatch(val id:String,val home:String,val away:String,val homeGames:Int,val awayGames:Int,val scheduledAt:Long,val status:String)
 data class Stage5BracketNode(val id:String,val round:String,val order:Int,val homeTeam:String?,val awayTeam:String?,val winnerTeam:String?,val status:String,val bestOf:Int)

@@ -41,15 +41,15 @@ fun CompetitionManagementStore.registerNationalTeam(eventId:String,countryId:Str
     require(seed>=0) { "Seed tidak boleh negatif." }
     val db=writableDatabase
     require(db.rawQuery("SELECT 1 FROM national_events WHERE id=?",arrayOf(eventId)).use{it.moveToFirst()}) { "Event nasional tidak ditemukan." }
+    require(db.rawQuery("SELECT COUNT(*) FROM national_event_results WHERE event_id=?",arrayOf(eventId)).use{it.moveToFirst();it.getInt(0)}==0 &&
+        db.rawQuery("SELECT COUNT(*) FROM national_event_bracket_nodes WHERE event_id=?",arrayOf(eventId)).use{it.moveToFirst();it.getInt(0)}==0) {
+        "Peserta tidak dapat diubah setelah jadwal event dibuat."
+    }
     val nationalId=ensureNationalTeam(countryId)
     val created=db.insertWithOnConflict("national_event_entries",null,ContentValues().apply {
         put("event_id",eventId);put("national_team_id",nationalId);put("seed",seed);put("status","ACTIVE")
     },SQLiteDatabase.CONFLICT_IGNORE)
     require(created!=-1L || db.rawQuery("SELECT 1 FROM national_event_entries WHERE event_id=? AND national_team_id=?",arrayOf(eventId,nationalId)).use{it.moveToFirst()}) { "Registrasi tim nasional gagal." }
-    require(db.rawQuery("SELECT COUNT(*) FROM national_event_results WHERE event_id=?",arrayOf(eventId)).use{it.moveToFirst();it.getInt(0)}==0 &&
-        db.rawQuery("SELECT COUNT(*) FROM national_event_bracket_nodes WHERE event_id=?",arrayOf(eventId)).use{it.moveToFirst();it.getInt(0)}==0) {
-        "Peserta tidak dapat diubah setelah jadwal event dibuat."
-    }
 }
 
 fun CompetitionManagementStore.generateNationalEventSchedule(eventId:String):Int {
@@ -84,12 +84,30 @@ fun CompetitionManagementStore.generateNationalEventSchedule(eventId:String):Int
                         put("id","$eventId:match:$index");put("event_id",eventId);put("home_national_team_id",pair.first);put("away_national_team_id",pair.second)
                         put("home_games",0);put("away_games",0);put("scheduled_at",scheduled);put("status","SCHEDULED")
                     })
+                    db.insertOrThrow("calendar_events",null,ContentValues().apply {
+                        put("id","cal:$eventId:match:$index");put("event_type","NATIONAL_EVENT")
+                        put("title","National match • $eventId");put("starts_at",scheduled);put("timezone_id","Asia/Jakarta")
+                        put("status","SCHEDULED");put("details","National event match $index");put("created_at",System.currentTimeMillis())
+                    })
                 }
                 pairs.size
             }
             "SINGLE_ELIMINATION" -> createNationalSingleElimination(db,eventId,teams,bestOf)
             "DOUBLE_ELIMINATION" -> createNationalDoubleElimination(db,eventId,teams,bestOf)
             else -> error("Format event tidak didukung.")
+        }
+        if(format in setOf("SINGLE_ELIMINATION","DOUBLE_ELIMINATION")) {
+            db.rawQuery("SELECT id,round_label,round_order FROM national_event_bracket_nodes WHERE event_id=? ORDER BY round_order,match_order",arrayOf(eventId)).use { c ->
+                while(c.moveToNext()) {
+                    val nodeId=c.getString(0)
+                    val at=start+(c.getInt(2).toLong()*86400000L).coerceAtMost((end-start).coerceAtLeast(0))
+                    db.insertOrThrow("calendar_events",null,ContentValues().apply {
+                        put("id","cal:$nodeId");put("event_type","NATIONAL_EVENT");put("title","$eventId • ${c.getString(1)}")
+                        put("starts_at",at);put("timezone_id","Asia/Jakarta");put("status","SCHEDULED")
+                        put("details","National bracket match: $nodeId");put("created_at",System.currentTimeMillis())
+                    })
+                }
+            }
         }
         db.setTransactionSuccessful()
         return created
@@ -206,6 +224,7 @@ fun CompetitionManagementStore.recordNationalEventResult(matchId:String,homeGame
     require(homeGames>=0&&awayGames>=0&&((homeGames==needed&&awayGames<needed)||(awayGames==needed&&homeGames<needed))){"Skor harus menghasilkan pemenang sesuai BO${row[2]}."}
     val winner=if(homeGames>awayGames)row[0] else row[1]
     db.execSQL("UPDATE national_event_results SET home_games=?,away_games=?,winner_national_team_id=?,status='COMPLETED' WHERE id=? AND status='SCHEDULED'",arrayOf(homeGames,awayGames,winner,matchId))
+    db.execSQL("UPDATE calendar_events SET status='COMPLETED' WHERE id=?",arrayOf("cal:$matchId"))
 }
 
 fun CompetitionManagementStore.nationalEventStandings(eventId:String):List<Stage5NationalStanding>{
@@ -244,6 +263,7 @@ fun CompetitionManagementStore.recordNationalBracketResult(nodeId:String,homeGam
     db.beginTransaction()
     try{
         db.execSQL("UPDATE national_event_bracket_nodes SET winner_team_id=?,loser_team_id=?,status='COMPLETED' WHERE id=?",arrayOf(winner,loser,nodeId))
+        db.execSQL("UPDATE calendar_events SET status='COMPLETED' WHERE id=?",arrayOf("cal:$nodeId"))
         val children=mutableListOf<String>()
         db.rawQuery("SELECT id FROM national_event_bracket_nodes WHERE event_id=? AND (home_source_node=? OR away_source_node=?)",arrayOf(row[0],nodeId,nodeId)).use{c->while(c.moveToNext())children+=c.getString(0)}
         children.forEach{child->

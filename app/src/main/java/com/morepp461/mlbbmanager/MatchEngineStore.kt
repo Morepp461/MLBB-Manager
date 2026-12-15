@@ -509,6 +509,101 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         return MatchTeamInput(teamId,teamName,ordered,playerData,skills,meta)
     }
 
+    private fun loadNationalTeam(
+        db:SQLiteDatabase,teamId:String,careerId:Long,heroes:List<MatchHero>
+    ):MatchTeamInput {
+        val info=db.rawQuery("SELECT country_id,display_name,head_coach_staff_id FROM national_teams WHERE id=?",arrayOf(teamId)).use { c->
+            require(c.moveToFirst()) { "National team tidak ditemukan." }
+            arrayOf(c.getString(0),c.getString(1),if(c.isNull(2))null else c.getString(2))
+        }
+        val accepted=mutableSetOf<String>()
+        db.rawQuery("""SELECT player_id FROM national_team_callups
+            WHERE career_id=? AND national_team_id=? AND status='ACCEPTED'""",arrayOf(careerId.toString(),teamId)).use { c->
+            while(c.moveToNext())accepted+=c.getString(0)
+        }
+        val candidates=mutableListOf<MatchPlayer>()
+        db.rawQuery("""SELECT p.id,p.display_name,COALESCE(p.primary_role_id,''),
+            COALESCE(dp.fatigue,0),COALESCE(dp.morale,50),COALESCE(dp.confidence,50)
+            FROM players p LEFT JOIN player_development_profiles dp ON dp.player_id=p.id
+            WHERE p.is_active=1 AND (p.nationality_country_id=? OR EXISTS(
+                SELECT 1 FROM player_citizenships pc WHERE pc.player_id=p.id AND pc.country_id=?
+            )) ORDER BY p.display_name""",arrayOf(info[0],info[0])).use { c->
+            while(c.moveToNext()) {
+                val id=c.getString(0)
+                candidates+=loadMatchPlayer(db,id,c.getString(1),c.getString(2),c.getInt(3),c.getInt(4),c.getInt(5))
+            }
+        }
+        val selectedPool=if(accepted.size>=5)candidates.filter{it.id in accepted}
+            else candidates.sortedByDescending{if(it.id in accepted)1 else 0}
+        require(selectedPool.size>=5) { "National team "+info[1]+" belum memiliki lima pemain berkewarganegaraan yang memenuhi syarat." }
+        val selected=mutableMapOf<String,MatchPlayer>()
+        val used=mutableSetOf<String>()
+        roleOrder.forEach { role->
+            val pick=selectedPool.filter{it.id !in used && (it.primaryRole==role || role in it.secondaryRoles)}
+                .maxByOrNull{overall(it)}
+                ?: selectedPool.filter{it.id !in used}.maxByOrNull{overall(it)}
+            if(pick!=null){selected[role]=pick;used+=pick.id}
+        }
+        require(roleOrder.all{selected[it]!=null}) { "National team "+info[1]+" belum dapat memenuhi lima role." }
+        val ordered=roleOrder.map{selected[it]!!}
+        val playerData=IntArray(35)
+        val skills=IntArray(5*heroes.size)
+        ordered.forEachIndexed { index,p->
+            val role=roleOrder[index]
+            val mismatch=if(p.primaryRole==role || role in p.secondaryRoles)0 else 15
+            val offset=index*7
+            playerData[offset]=roleCode.getValue(role)
+            playerData[offset+1]=(average(p.attributes,listOf("micro","execution","reaction","precision"))-mismatch).coerceIn(1,100)
+            playerData[offset+2]=(average(p.attributes,listOf("map_awareness","rotation","decision_making","objective_reading"))-mismatch).coerceIn(1,100)
+            playerData[offset+3]=average(p.attributes,listOf("communication","coordination"))
+            playerData[offset+4]=average(p.attributes,listOf("composure","confidence","discipline"))
+            playerData[offset+5]=p.fatigue.coerceIn(0,100)
+            playerData[offset+6]=p.morale.coerceIn(0,100)
+            heroes.forEachIndexed { heroIndex,hero->skills[index*heroes.size+heroIndex]=p.proficiency[hero.id] ?: 0 }
+        }
+        val teamplay=ordered.map{average(it.attributes,listOf("communication","coordination"))}.average().toInt()
+        val mechanics=ordered.map{average(it.attributes,listOf("micro","execution","reaction","precision"))}.average().toInt()
+        val tactics=ordered.map{average(it.attributes,listOf("map_awareness","rotation","decision_making","objective_reading"))}.average().toInt()
+        val philosophy=when {
+            teamplay>=75 -> "TEAMFIGHT"
+            mechanics>=75 -> "PICK_OFF"
+            tactics>=72 -> "OBJECTIVE_CONTROL"
+            ordered.map{it.attributes["consistency"] ?: 50}.average()>=70 -> "LATE_SCALING"
+            else -> "EARLY_AGGRESSION"
+        }
+        val coachId=db.rawQuery("""SELECT staff_id FROM national_team_staff
+            WHERE national_team_id=? AND role_key='HEAD_COACH' AND ends_at IS NULL
+            ORDER BY starts_at DESC LIMIT 1""",arrayOf(teamId)).use{c->
+            if(c.moveToFirst())c.getString(0) else info[2]
+        }
+        fun coachValue(key:String):Int {
+            if(coachId==null)return 40
+            return db.rawQuery("SELECT value FROM staff_attributes WHERE staff_id=? AND attribute_key=?",arrayOf(coachId,key)).use{c->
+                if(c.moveToFirst())c.getInt(0).coerceIn(0,100) else 40
+            }
+        }
+        val meta=intArrayOf(philosophyCode[philosophy] ?: 5,50,coachValue("game_knowledge"),
+            coachValue("analysis"),coachValue("leadership"),coachValue("development"))
+        return MatchTeamInput(teamId,info[1],ordered,playerData,skills,meta)
+    }
+
+    private fun loadMatchPlayer(
+        db:SQLiteDatabase,id:String,name:String,primaryRole:String,fatigue:Int,morale:Int,confidence:Int
+    ):MatchPlayer {
+        val attrs=mutableMapOf<String,Int>()
+        db.rawQuery("SELECT attribute_key,value FROM player_attributes WHERE player_id=?",arrayOf(id)).use { c->
+            while(c.moveToNext())attrs[c.getString(0)]=c.getInt(1)
+        }
+        val secondary=mutableSetOf<String>()
+        db.rawQuery("""SELECT r.id FROM player_secondary_roles sr JOIN game_roles r ON r.id=sr.role_id
+            WHERE sr.player_id=?""",arrayOf(id)).use { c->while(c.moveToNext())secondary+=c.getString(0) }
+        val proficiency=mutableMapOf<String,Int>()
+        db.rawQuery("SELECT hero_id,proficiency FROM player_hero_proficiency WHERE player_id=?",arrayOf(id)).use { c->
+            while(c.moveToNext())proficiency[c.getString(0)]=c.getInt(1)
+        }
+        return MatchPlayer(id,name,primaryRole,secondary,attrs,fatigue,morale,confidence,proficiency)
+    }
+
     private fun overall(player:MatchPlayer)=player.attributes.values.average().toInt()
     private fun average(attrs:Map<String,Int>,keys:List<String>):Int {
         val values=keys.mapNotNull{attrs[it]}

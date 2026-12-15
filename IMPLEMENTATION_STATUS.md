@@ -9,7 +9,8 @@ Active implementation baseline: `main`
 - **Stage 2 — Database game dan data dunia: SELESAI**
 - **Stage 3 — Karier GM dan manajemen organisasi: SELESAI**
 - **Stage 4 — Pemain, roster, staf, kontrak dan pengembangan: SELESAI**
-- **Stage 5 — Kompetisi, kalender dan tim nasional: SELESAI.** Implementasi dan regression audit migrasi v10 → v11 telah merged; seluruh CI PR yang menjadi merge gate lulus.\n- **Stage 6 — Match engine, taktik dan pengalaman pertandingan: SELESAI.** Engine Rust, AI draft/coach, persistence SQLite v12, Match Center, regression tests, JNI dan APK packaging telah lulus CI. Stage 7 siap dimulai.
+- **Stage 5 — Kompetisi, kalender dan tim nasional: SELESAI.** Implementasi dan regression audit migrasi v10 → v11 telah merged; seluruh CI PR yang menjadi merge gate lulus.
+- **Stage 6 — Match engine, taktik dan pengalaman pertandingan: SELESAI.** Engine Rust, AI draft/coach, persistence SQLite v12, Match Center, regression tests, JNI dan APK packaging telah lulus CI. Stage 7 siap dimulai.
 
 ## Stage 1 delivered foundation
 

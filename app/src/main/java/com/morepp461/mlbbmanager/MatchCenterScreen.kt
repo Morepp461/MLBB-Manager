@@ -1,5 +1,10 @@
 package com.morepp461.mlbbmanager
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -10,7 +15,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -193,7 +201,7 @@ fun MatchCenterScreen(
                         color=MatchMuted,fontSize=12.sp)
                     Text(result.engineVersion+" • "+if(result.isDraw) "League draw" else "Series completed",
                         color=MatchMuted,fontSize=9.sp)
-                    MatchMapMvp(result)
+                    MatchMapMvp(result,visibleEvents)
                     Text("FINAL GAME TEAM STATS",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp)
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         MatchTeamStatsCard(result.homeName,result.homeStats,MatchRed,Modifier.weight(1f))
@@ -222,24 +230,70 @@ fun MatchCenterScreen(
 }
 
 @Composable
-private fun MatchMapMvp(result:MatchSimulationSummary) {
+private fun MatchMapMvp(result:MatchSimulationSummary,events:List<MatchTimelineItem>) {
+    val pulse by rememberInfiniteTransition().animateFloat(
+        initialValue=0.65f,targetValue=1f,
+        animationSpec=infiniteRepeatable(tween(900),RepeatMode.Reverse)
+    )
     val lanes=listOf("EXP","MID","GOLD")
+    val laneData=lanes.map { lane->
+        val laneEvents=events.filter{it.lane==lane}
+        val homeCount=laneEvents.count{it.description.contains(result.homeName)}
+        val awayCount=laneEvents.count{it.description.contains(result.awayName)}
+        val total=(homeCount+awayCount).coerceAtLeast(1)
+        lane to homeCount.toFloat()/total.toFloat()
+    }
     Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
-        Text("MAP MVP • LANE EVENT PRESSURE",color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        Text("ANIMATED MAP MVP • THREE LANES + JUNGLE",color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        Box(Modifier.fillMaxWidth().height(190.dp).background(Color(0xFF111A1B),RoundedCornerShape(9.dp))) {
+            Canvas(Modifier.fillMaxSize().padding(10.dp)) {
+                val w=size.width
+                val h=size.height
+                val ys=listOf(h*0.2f,h*0.5f,h*0.8f)
+                drawRect(Color(0xFF233A2B).copy(alpha=0.65f),Offset(w*0.36f,h*0.18f),Size(w*0.28f,h*0.64f))
+                ys.forEachIndexed { index,y->
+                    drawLine(Color(0xFF65717A),Offset(w*0.08f,y),Offset(w*0.92f,y),strokeWidth=5f)
+                    drawCircle(MatchRed,7f,Offset(w*0.28f,y))
+                    drawCircle(MatchGold,7f,Offset(w*0.72f,y))
+                    val ratio=laneData[index].second
+                    val markerX=w*(0.12f+0.76f*ratio)
+                    drawCircle(Color.White.copy(alpha=0.18f),13f*pulse,Offset(markerX,y),style=Stroke(2f))
+                    drawCircle(Color.White,5f,Offset(markerX,y))
+                }
+                drawLine(Color(0xFF87949A),Offset(w*0.5f,h*0.12f),Offset(w*0.5f,h*0.88f),strokeWidth=2f)
+                drawCircle(MatchRed,15f,Offset(w*0.07f,h*0.5f))
+                drawCircle(MatchGold,15f,Offset(w*0.93f,h*0.5f))
+                drawCircle(MatchGold.copy(alpha=0.45f),17f*pulse,Offset(w*0.43f,h*0.43f),style=Stroke(2f))
+                drawCircle(MatchGold,7f,Offset(w*0.43f,h*0.43f))
+                drawCircle(MatchRed.copy(alpha=0.45f),17f*pulse,Offset(w*0.57f,h*0.57f),style=Stroke(2f))
+                drawCircle(MatchRed,7f,Offset(w*0.57f,h*0.57f))
+            }
+            Row(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(8.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+                Text(result.homeName,color=MatchRed,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                Text(result.awayName,color=MatchGold,fontSize=9.sp,fontWeight=FontWeight.Bold)
+            }
+            Row(Modifier.align(Alignment.BottomCenter).padding(6.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                Text("TURTLE "+result.homeStats.turtles+"/"+result.awayStats.turtles,color=MatchGold,fontSize=9.sp)
+                Text("LORD "+result.homeStats.lords+"/"+result.awayStats.lords,color=MatchRed,fontSize=9.sp)
+            }
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            Text("Turrets "+result.homeStats.turrets+" : "+result.awayStats.turrets,color=MatchMuted,fontSize=9.sp)
+            Text("Base HP "+result.homeStats.baseHealth+"% : "+result.awayStats.baseHealth+"%",color=MatchMuted,fontSize=9.sp)
+            Text("Jungle objectives update with timeline",color=MatchMuted,fontSize=9.sp)
+        }
         lanes.forEach { lane->
-            val laneEvents=result.events.filter{it.lane==lane}
+            val laneEvents=events.filter{it.lane==lane}
             val homeCount=laneEvents.count{it.description.contains(result.homeName)}
             val awayCount=laneEvents.count{it.description.contains(result.awayName)}
             val total=(homeCount+awayCount).coerceAtLeast(1)
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text(lane,color=MatchMuted,fontSize=9.sp,modifier=Modifier.width(38.dp))
-                Column(Modifier.weight(1f)) {
-                    LinearProgressIndicator(
-                        progress=homeCount.toFloat()/total.toFloat(),
-                        modifier=Modifier.fillMaxWidth().height(7.dp),
-                        color=MatchRed,trackColor=MatchGold
-                    )
-                }
+                LinearProgressIndicator(
+                    progress=homeCount.toFloat()/total.toFloat(),
+                    modifier=Modifier.weight(1f).height(7.dp),
+                    color=MatchRed,trackColor=MatchGold
+                )
                 Text((homeCount+awayCount).toString(),color=Color.White,fontSize=9.sp)
             }
         }

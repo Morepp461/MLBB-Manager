@@ -39,7 +39,7 @@ class Stage7SchemaTest {
             while (c.moveToNext()) officialSlotColumns += c.getString(1)
         }
         assertTrue(officialSlotColumns.containsAll(listOf("competition_id", "slot_key", "rules_version", "source_hash", "is_active")))
-        assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=13", null).use {
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=13", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         database.close()

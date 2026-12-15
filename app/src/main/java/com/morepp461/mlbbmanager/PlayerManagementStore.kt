@@ -1,0 +1,171 @@
+package com.morepp461.mlbbmanager
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import java.time.LocalDate
+import java.time.Period
+import java.util.UUID
+
+data class SquadTeam(val id:String,val name:String,val type:String,val count:Int,val chemistry:Int)
+data class SquadPlayer(val id:String,val name:String,val birthDate:String?,val age:Int?,val role:String,val overall:Int,val potential:Int,val fatigue:Int,val salary:Long?)
+data class SquadStaff(val id:String,val name:String,val specialization:String,val team:String)
+data class SquadWarning(val count:Int,val missingRoles:List<String>,val sizeWarning:String?)
+
+class PlayerManagementStore(context:Context):GameDatabase(context) {
+ init { Stage4Schema.ensure(writableDatabase) }
+ private fun org(career:Long):String=readableDatabase.rawQuery("SELECT current_organization_id FROM career_context WHERE career_id=? AND employment_status='EMPLOYED'",arrayOf(career.toString())).use { c -> require(c.moveToFirst()&&!c.isNull(0)){"GM harus sedang bekerja di organisasi."};c.getString(0) }
+ fun teams(career:Long):List<SquadTeam> {
+  val result=mutableListOf<SquadTeam>();val orgId=org(career)
+  readableDatabase.rawQuery("""SELECT t.id,t.name,t.team_type,(SELECT COUNT(*) FROM team_roster_memberships m WHERE m.team_id=t.id AND m.left_at IS NULL),COALESCE((SELECT score FROM team_chemistry ch WHERE ch.team_id=t.id),50) FROM teams t WHERE t.organization_id=? AND t.is_active=1 ORDER BY CASE t.team_type WHEN 'FIRST' THEN 0 ELSE 1 END""",arrayOf(orgId)).use { c -> while(c.moveToNext()) result+=SquadTeam(c.getString(0),c.getString(1),c.getString(2),c.getInt(3),c.getInt(4)) }
+  return result
+ }
+ fun roster(team:String):List<SquadPlayer> {
+  val result=mutableListOf<SquadPlayer>()
+  readableDatabase.rawQuery("""SELECT p.id,p.display_name,p.birth_date,COALESCE(r.name,'Unassigned'),COALESCE((SELECT CAST(AVG(value) AS INTEGER) FROM player_attributes a WHERE a.player_id=p.id),50),COALESCE(dp.potential,70),COALESCE(dp.fatigue,0),(SELECT c.salary_usd FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' WHERE c.player_id=p.id AND c.ends_at>=? ORDER BY c.starts_at DESC LIMIT 1) FROM team_roster_memberships m JOIN players p ON p.id=m.player_id LEFT JOIN game_roles r ON r.id=p.primary_role_id LEFT JOIN player_development_profiles dp ON dp.player_id=p.id WHERE m.team_id=? AND m.left_at IS NULL ORDER BY p.display_name""",arrayOf(System.currentTimeMillis().toString(),team)).use { c -> while(c.moveToNext()) {
+   val dob=if(c.isNull(2)) null else c.getString(2);val salary=if(c.isNull(7)) null else c.getLong(7)
+   result+=SquadPlayer(c.getString(0),c.getString(1),dob,age(dob),c.getString(3),c.getInt(4),c.getInt(5),c.getInt(6),salary)
+  } }
+  return result
+ }
+ fun availablePlayers():List<SquadPlayer> {
+  val result=mutableListOf<SquadPlayer>()
+  readableDatabase.rawQuery("""SELECT p.id,p.display_name,p.birth_date,COALESCE(r.name,'Unassigned'),COALESCE((SELECT CAST(AVG(value) AS INTEGER) FROM player_attributes a WHERE a.player_id=p.id),50),COALESCE(dp.potential,70),COALESCE(dp.fatigue,0) FROM players p LEFT JOIN game_roles r ON r.id=p.primary_role_id LEFT JOIN player_development_profiles dp ON dp.player_id=p.id WHERE p.is_active=1 AND NOT EXISTS(SELECT 1 FROM team_roster_memberships m WHERE m.player_id=p.id AND m.left_at IS NULL) AND NOT EXISTS(SELECT 1 FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' WHERE c.player_id=p.id AND c.ends_at>=?) ORDER BY p.display_name LIMIT 300""",arrayOf(System.currentTimeMillis().toString())).use { c -> while(c.moveToNext()) {
+   val dob=if(c.isNull(2)) null else c.getString(2)
+   result+=SquadPlayer(c.getString(0),c.getString(1),dob,age(dob),c.getString(3),c.getInt(4),c.getInt(5),c.getInt(6),null)
+  } }
+  return result
+ }
+ fun createPlayer(name:String,dob:String,country:String,role:String,potential:Int=70):String {
+  require(name.trim().length in 2..80 && potential in 1..100){"Nama atau potential tidak valid."}
+  val date=runCatching{LocalDate.parse(dob)}.getOrElse{throw IllegalArgumentException("Tanggal lahir wajib YYYY-MM-DD.")}
+  require(!date.isAfter(LocalDate.now())){"Tanggal lahir tidak boleh di masa depan."}
+  val db=writableDatabase;val id="player:"+UUID.randomUUID();val now=System.currentTimeMillis()
+  db.beginTransaction()
+  try {
+   db.insertOrThrow("players",null,ContentValues().apply{put("id",id);put("display_name",name.trim());put("birth_date",dob);put("nationality_country_id",country);put("primary_role_id",role);put("is_active",1);put("is_fictional",1)})
+   listOf("micro","execution","reaction","precision","map_awareness","rotation","decision_making","objective_reading","communication","coordination","adaptability","composure","consistency","confidence","discipline").forEach { key -> db.insertOrThrow("player_attributes",null,ContentValues().apply{put("player_id",id);put("attribute_key",key);put("value",50)}) }
+   db.insertOrThrow("player_development_profiles",null,ContentValues().apply{put("player_id",id);put("potential",potential);put("updated_at",now)})
+   db.setTransactionSuccessful()
+  } finally { db.endTransaction() }
+  return id
+ }
+ fun signPlayer(career:Long,team:String,player:String,salary:Long,seasons:Int,buyout:Long?=null) {
+  require(salary>=0&&seasons in 1..6&&(buyout==null||buyout>=0)){"Term kontrak tidak valid."}
+  val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis()
+  db.beginTransaction()
+  try {
+   require(teamOrg(db,team,orgId)){"Tim bukan milik organisasi aktif."};require(rosterCount(db,team)<10){"Roster maksimum 10 pemain."}
+   val kind=db.rawQuery("SELECT team_type FROM teams WHERE id=?",arrayOf(team)).use{it.moveToFirst();it.getString(0)}
+   val dob=db.rawQuery("SELECT birth_date FROM players WHERE id=? AND is_active=1",arrayOf(player)).use{c->require(c.moveToFirst()){"Pemain tidak ditemukan."};if(c.isNull(0)) null else c.getString(0)}
+   if(kind=="ACADEMY") require(age(dob)?.let { it in 13..19 } == true){"Pemain akademi wajib berusia 13–19 tahun."}
+   require(!activeMembership(db,player)){"Pemain sudah berada di roster lain."}
+   require(!activeContract(db,player,now)){"Pemain masih terikat kontrak; gunakan transfer atau loan."}
+   val cid="contract:"+UUID.randomUUID()
+   db.insertOrThrow("contracts",null,ContentValues().apply{put("id",cid);put("player_id",player);put("organization_id",orgId);put("starts_at",now);put("ends_at",now+seasons*365L*86400000L);put("salary_usd",salary);if(buyout==null)putNull("buyout_usd")else put("buyout_usd",buyout)})
+   db.insertOrThrow("player_contract_terms",null,ContentValues().apply{put("contract_id",cid);put("contract_seasons",seasons);put("status","ACTIVE");put("signed_at",now)})
+   membership(db,team,player,now,"PERMANENT","SIGNING");db.setTransactionSuccessful()
+  } finally {db.endTransaction()}
+ }
+ fun promote(career:Long,player:String,firstTeam:String) {
+  val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis()
+  db.beginTransaction()
+  try {
+   require(teamOrg(db,firstTeam,orgId)&&teamType(db,firstTeam)=="FIRST"){"First team tujuan tidak valid."}
+   val source=db.rawQuery("""SELECT m.team_id,p.birth_date FROM team_roster_memberships m JOIN players p ON p.id=m.player_id WHERE m.player_id=? AND m.left_at IS NULL""",arrayOf(player)).use{c->require(c.moveToFirst()){"Pemain tidak ada di roster."};c.getString(0) to if(c.isNull(1)) null else c.getString(1)}
+   require(teamType(db,source.first)=="ACADEMY"&&teamOrg(db,source.first,orgId)){"Pemain bukan anggota akademi organisasi."}
+   require(age(source.second)!=null&&age(source.second)!!>=16){"Promosi hanya boleh mulai usia 16 tahun."}
+   require(rosterCount(db,firstTeam)<10){"First team maksimum 10 pemain."}
+   db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE team_id=? AND player_id=? AND left_at IS NULL",arrayOf(now,source.first,player))
+   membership(db,firstTeam,player,now,"PERMANENT","ACADEMY_PROMOTION");db.setTransactionSuccessful()
+  } finally {db.endTransaction()}
+ }
+ fun release(career:Long,team:String,player:String) {
+  val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis()
+  require(teamOrg(db,team,orgId)){"Tim tidak valid."}
+  db.beginTransaction()
+  try {
+   require(db.update("team_roster_memberships",ContentValues().apply{put("left_at",now)},"team_id=? AND player_id=? AND left_at IS NULL",arrayOf(team,player))==1){"Pemain tidak ada di roster."}
+   db.execSQL("UPDATE player_contract_terms SET status='TERMINATED' WHERE contract_id IN (SELECT id FROM contracts WHERE player_id=? AND organization_id=? AND ends_at>=?)",arrayOf(player,orgId,now.toString()))
+   db.setTransactionSuccessful()
+  } finally {db.endTransaction()}
+ }
+ fun hireStaff(career:Long,name:String,specialization:String,team:String,salary:Long=0,seasons:Int=2) {
+  require(name.trim().length in 2..80&&salary>=0&&seasons in 1..6){"Data staf tidak valid."}
+  val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis()
+  db.beginTransaction()
+  try {
+   require(teamOrg(db,team,orgId)){"Tim tidak valid."}
+   val id="staff:"+UUID.randomUUID()
+   db.insertOrThrow("staff",null,ContentValues().apply{put("id",id);put("display_name",name.trim());put("specialization",specialization);put("is_fictional",1)})
+   listOf("game_knowledge","communication","leadership","development","analysis").forEach{key->db.insertOrThrow("staff_attributes",null,ContentValues().apply{put("staff_id",id);put("attribute_key",key);put("value",50)})}
+   db.insertOrThrow("staff_contract_terms",null,ContentValues().apply{put("id","staff-contract:"+UUID.randomUUID());put("staff_id",id);put("organization_id",orgId);put("salary_usd",salary);put("contract_seasons",seasons);put("workload",50);put("performance",50);put("starts_at",now);put("ends_at",now+seasons*365L*86400000L)})
+   db.insertOrThrow("team_staff",null,ContentValues().apply{put("team_id",team);put("staff_id",id);put("role",specialization);put("starts_at",now)})
+   db.setTransactionSuccessful()
+  } finally {db.endTransaction()}
+ }
+ fun staff(career:Long):List<SquadStaff> {
+  val result=mutableListOf<SquadStaff>();val orgId=org(career)
+  readableDatabase.rawQuery("""SELECT s.id,s.display_name,s.specialization,t.name FROM staff s JOIN team_staff ts ON ts.staff_id=s.id AND ts.ends_at IS NULL JOIN teams t ON t.id=ts.team_id WHERE t.organization_id=? ORDER BY t.team_type,s.display_name""",arrayOf(orgId)).use{c->while(c.moveToNext())result+=SquadStaff(c.getString(0),c.getString(1),c.getString(2),c.getString(3))}
+  return result
+ }
+ fun scout(career:Long,player:String):String {
+  org(career);val db=writableDatabase
+  val pot=db.rawQuery("SELECT potential FROM player_development_profiles WHERE player_id=?",arrayOf(player)).use{c->require(c.moveToFirst()){"Profil pemain tidak ditemukan."};c.getInt(0)}
+  val id="scout:"+UUID.randomUUID();val margin=10
+  db.insertOrThrow("scouting_reports",null,ContentValues().apply{put("id",id);put("career_id",career);put("player_id",player);putNull("scout_staff_id");put("potential_min",(pot-margin).coerceAtLeast(1));put("potential_max",(pot+margin).coerceAtMost(100));put("confidence",55);put("notes","Estimasi scouting; bukan potential pasti.");put("created_at",System.currentTimeMillis())})
+  return id
+ }
+ fun training(career:Long,team:String,player:String,focus:String="micro",intensity:String="NORMAL"):Int {
+  val orgId=org(career);val db=writableDatabase;require(teamOrg(db,team,orgId)){"Tim tidak valid."}
+  require(focus in ATTRIBUTE_KEYS&&intensity in listOf("LOW","NORMAL","HIGH")){"Program latihan tidak valid."}
+  require(db.rawQuery("SELECT 1 FROM team_roster_memberships WHERE team_id=? AND player_id=? AND left_at IS NULL",arrayOf(team,player)).use{it.moveToFirst()}){"Pemain bukan anggota tim."}
+  val now=System.currentTimeMillis();val plan="plan:"+UUID.randomUUID()
+  db.beginTransaction()
+  try {
+   db.execSQL("UPDATE player_training_plans SET is_active=0 WHERE player_id=? AND is_active=1",arrayOf(player))
+   db.insertOrThrow("player_training_plans",null,ContentValues().apply{put("id",plan);put("player_id",player);put("team_id",team);put("focus_key",focus);put("intensity",intensity);put("is_active",1);put("starts_at",now);put("updated_at",now)})
+   val values=db.rawQuery("SELECT a.value,dp.potential,dp.fatigue FROM player_attributes a JOIN player_development_profiles dp ON dp.player_id=a.player_id WHERE a.player_id=? AND a.attribute_key=?",arrayOf(player,focus)).use{c->require(c.moveToFirst()){"Atribut pemain tidak ditemukan."};Triple(c.getInt(0),c.getInt(1),c.getInt(2))}
+   val gain=if(values.first<values.second&&values.third<85)1 else 0;val fatigue=when(intensity){"LOW"->3;"HIGH"->12;else->7}
+   if(gain>0)db.execSQL("UPDATE player_attributes SET value=MIN(100,value+1) WHERE player_id=? AND attribute_key=?",arrayOf(player,focus))
+   db.execSQL("UPDATE player_development_profiles SET fatigue=MIN(100,fatigue+?),updated_at=? WHERE player_id=?",arrayOf(fatigue,now,player))
+   db.insertOrThrow("training_sessions",null,ContentValues().apply{put("id","session:"+UUID.randomUUID());put("plan_id",plan);put("player_id",player);put("focus_key",focus);put("intensity",intensity);put("attribute_delta",gain);put("fatigue_delta",fatigue);put("outcome",if(gain>0)"IMPROVED" else "MAINTAINED");put("occurred_at",now)})
+   db.setTransactionSuccessful();return gain
+  }finally{db.endTransaction()}
+ }
+ fun recover(player:String){writableDatabase.execSQL("UPDATE player_development_profiles SET fatigue=MAX(0,fatigue-15),burnout=MAX(0,burnout-2),updated_at=? WHERE player_id=?",arrayOf(System.currentTimeMillis(),player))}
+ fun scrim(career:Long,team:String,opponent:String,games:Int,focus:String="GENERAL") {
+  val orgId=org(career);require(teamOrg(writableDatabase,team,orgId)){"Tim tidak valid."}
+  require(opponent.trim().length in 2..100&&games in 1..10){"Detail scrim tidak valid."}
+  writableDatabase.insertOrThrow("scrim_sessions",null,ContentValues().apply{put("id","scrim:"+UUID.randomUUID());put("career_id",career);put("team_id",team);put("opponent_name",opponent.trim());put("game_count",games);put("focus_key",focus);put("scheduled_at",System.currentTimeMillis()+86400000L);put("status","PLANNED");put("created_at",System.currentTimeMillis())})
+ }
+ fun finishScrim(id:String,result:String="WIN") {
+  require(result in listOf("WIN","DRAW","LOSS")){"Hasil scrim tidak valid."}
+  val db=writableDatabase;val now=System.currentTimeMillis();db.beginTransaction()
+  try{
+   val team=db.rawQuery("SELECT team_id FROM scrim_sessions WHERE id=? AND status='PLANNED'",arrayOf(id)).use{c->require(c.moveToFirst()){"Scrim tidak ditemukan."};c.getString(0)}
+   db.update("scrim_sessions",ContentValues().apply{put("status","COMPLETED");put("result",result)},"id=? AND status='PLANNED'",arrayOf(id))
+   db.execSQL("UPDATE team_chemistry SET score=MIN(100,score+1),updated_at=? WHERE team_id=?",arrayOf(now,team))
+   db.insertOrThrow("chemistry_events",null,ContentValues().apply{put("id","chem:"+UUID.randomUUID());put("team_id",team);put("event_type","SCRIM_COMPLETED");put("delta",1);put("details","Scrim result "+result);put("occurred_at",now)})
+   db.setTransactionSuccessful()
+  }finally{db.endTransaction()}
+ }
+ fun warnings(team:String):SquadWarning {
+  val count=roster(team).size
+  val missing=mutableListOf<String>()
+  readableDatabase.rawQuery("""SELECT r.name,COUNT(m.player_id) FROM game_roles r LEFT JOIN players p ON p.primary_role_id=r.id LEFT JOIN team_roster_memberships m ON m.player_id=p.id AND m.team_id=? AND m.left_at IS NULL GROUP BY r.id,r.name ORDER BY r.sort_order""",arrayOf(team)).use{c->while(c.moveToNext())if(c.getInt(1)==0)missing+=c.getString(0)}
+  return SquadWarning(count,missing,if(count<6)"Roster belum mencapai minimum 6 pemain." else null)
+ }
+ fun reports(career:Long):List<String>{
+  val result=mutableListOf<String>()
+  readableDatabase.rawQuery("SELECT p.display_name,s.potential_min,s.potential_max,s.confidence FROM scouting_reports s JOIN players p ON p.id=s.player_id WHERE s.career_id=? ORDER BY s.created_at DESC LIMIT 20",arrayOf(career.toString())).use{c->while(c.moveToNext())result.add(c.getString(0)+" • POT "+c.getInt(1)+"–"+c.getInt(2)+" • "+c.getInt(3)+"%")}
+  return result
+ }
+ private fun age(dob:String?):Int?=dob?.let{runCatching{Period.between(LocalDate.parse(it),LocalDate.now()).years}.getOrNull()}
+ private fun teamOrg(db:SQLiteDatabase,team:String,org:String)=db.rawQuery("SELECT 1 FROM teams WHERE id=? AND organization_id=? AND is_active=1",arrayOf(team,org)).use{it.moveToFirst()}
+ private fun teamType(db:SQLiteDatabase,team:String)=db.rawQuery("SELECT team_type FROM teams WHERE id=?",arrayOf(team)).use{c->require(c.moveToFirst()){"Tim tidak ditemukan."};c.getString(0)}
+ private fun rosterCount(db:SQLiteDatabase,team:String)=db.rawQuery("SELECT COUNT(*) FROM team_roster_memberships WHERE team_id=? AND left_at IS NULL",arrayOf(team)).use{it.moveToFirst();it.getInt(0)}
+ private fun activeMembership(db:SQLiteDatabase,player:String)=db.rawQuery("SELECT 1 FROM team_roster_memberships WHERE player_id=? AND left_at IS NULL",arrayOf(player)).use{it.moveToFirst()}
+ private fun activeContract(db:SQLiteDatabase,player:String,now:Long)=db.rawQuery("SELECT 1 FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' WHERE c.player_id=? AND c.ends_at>=?",arrayOf(player,now.toString())).use{it.moveToFirst()}
+ private fun membership(db:SQLiteDatabase,team:String,player:String,now:Long,type:String,source:String){db.insertOrThrow("team_roster_memberships",null,ContentValues().apply{put("id","membership:"+UUID.randomUUID());put("team_id",team);put("player_id",player);put("joined_at",now);put("membership_type",type);put("source",source)})}
+ companion object { val ATTRIBUTE_KEYS=listOf("micro","execution","reaction","precision","map_awareness","rotation","decision_making","objective_reading","communication","coordination","adaptability","composure","consistency","confidence","discipline") }
+}

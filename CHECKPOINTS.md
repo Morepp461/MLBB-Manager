@@ -123,8 +123,45 @@ Seluruh kriteria fondasi aplikasi/toolchain terpenuhi. Tidak ada fitur sistem pe
 
 #### Kriteria penerimaan Tahap 2
 
-Seluruh kriteria fondasi database terversi, model domain, migrasi, validasi/import, seed legal generik, indeks/relasi, pengujian relevan dan CI telah terpenuhi. Tahap 3 siap dimulai sebagai satu batch utuh sesuai `point.md`.
+Seluruh kriteria fondasi database terversi, model domain, migrasi, validasi/import, seed legal generik, indeks/relasi, pengujian relevan dan CI telah terpenuhi. Tahap 3 telah diselesaikan pada branch `feat/gm-career-organization-management`; bukti final dicatat pada checkpoint Tahap 3 di bawah.
 
 ---
 
 Setiap checkpoint berikutnya harus menambahkan satu entri final dengan bukti commit, test, CI, dan QA. Jangan mengubah status tahap tanpa bukti.
+
+
+## Checkpoint Tahap 3 — GM Career & Organization Management
+
+<badge color="success">COMPLETE</badge>
+
+- Branch: `feat/gm-career-organization-management`.
+- Database schema version 4: migrasi Stage 2 v3 → Stage 3 v4 bersifat additive dan idempotent.
+- Career entry: Take a Job, Create Organization, Unemployed.
+- GM identity: nama, tanggal lahir/usia, kewarganegaraan, bahasa utama, background, difficulty.
+- Reputation: global, regional per wilayah, dan per tier kompetisi; specialist strengths.
+- Employment: lamaran kerja, beberapa job offer aktif, masa berlaku offer, kontrak GM 1–6 musim, salary, signing/performance bonus, dismissal compensation, resign, dismissal settlement, dan career event history.
+- Organization setup: nama, logo lokal custom, negara organisasi terpisah dari kewarganegaraan GM, kompetisi/slot resmi, first-team dan academy shell, target roster 6–10 pemain masing-masing, rencana staf terpisah, owner personality, starting capital, board target, confidence/patience, dan riwayat revisi target.
+- Slot replacement disimpan per-career dan tidak mengubah aturan kompetisi dasar. Validasi mencakup kompetisi aktif, rule snapshot resmi yang cocok, SHA-256 source hash, dan eligibility negara/wilayah.
+- Registrasi pemain, kontrak pemain, batas usia academy, perekrutan/penempatan staf, dan komposisi role aktual diteruskan ke Tahap 4. Pengaktifan starting capital ke ledger dan pembayaran bonus diteruskan ke tahap finansial/world simulation.
+
+### Bukti QA final
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Rust formatting | PASS |
+| Rust tests | PASS |
+| Rust lints | PASS |
+| Android debug build | PASS |
+| Android/JVM unit tests | PASS |
+| Android instrumentation test compilation | PASS |
+| Native library packaging (arm64-v8a, armeabi-v7a, x86_64) | PASS |
+| JNI entry-point verification | PASS |
+| Debug APK upload | PASS |
+
+- GitHub Actions: [Run #240 — 49480537997](https://github.com/Morepp461/MLBB-Manager/actions/runs/49480537997).
+- Debug APK: [mlbb-manager-debug-apk](https://github.com/Morepp461/MLBB-Manager/actions/runs/49480537997/artifacts/16851152700), artifact ID `16851152700`.
+- Hosted CI tidak menjalankan sesi runtime di perangkat/emulator nyata; QA perangkat tetap masuk Tahap 8.
+- Dataset Stage 2 belum memuat definisi official competition slots. Karena itu wizard menampilkan empty state dan menunggu paket rules/slot resmi terverifikasi; tidak ada slot palsu yang dibuat.
+- `main` tidak diubah dan tidak ada merge ke `main`.
+
+**Handoff Tahap 4:** fondasi career dan organisasi selesai. Tahap berikutnya dapat langsung mengerjakan registrasi roster first-team/academy, kontrak pemain, eligibility umur/role, staf, dan manajemen roster aktual.

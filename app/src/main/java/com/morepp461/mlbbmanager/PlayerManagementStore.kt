@@ -182,7 +182,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    val source=db.rawQuery("""SELECT c.organization_id,m.team_id FROM contracts c JOIN player_contract_terms ct ON ct.contract_id=c.id AND ct.status='ACTIVE' JOIN team_roster_memberships m ON m.player_id=c.player_id AND m.left_at IS NULL WHERE c.player_id=? AND c.ends_at>=? ORDER BY c.starts_at DESC LIMIT 1""",arrayOf(player,now.toString())).use{c->require(c.moveToFirst()){"Pemain tidak memiliki kontrak aktif."};c.getString(0) to c.getString(1)}
    require(source.first!=orgId){"Pemain sudah menjadi bagian organisasi ini."}
    db.execSQL("UPDATE player_contract_terms SET status='TERMINATED' WHERE contract_id IN (SELECT id FROM contracts WHERE player_id=? AND organization_id=?)",arrayOf(player,source.first))
-   db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE team_id=? AND player_id=? AND left_at IS NULL",arrayOf(now,source.second,player))
+   db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE team_id=? AND player_id=? AND left_at IS NULL",arrayOf(now,source.second,player));db.delete("team_lineup_members","team_id=? AND player_id=?",arrayOf(source.second,player))
    db.insertOrThrow("transfers",null,ContentValues().apply{put("id","transfer:"+UUID.randomUUID());put("player_id",player);put("from_organization_id",source.first);put("to_organization_id",orgId);put("fee_usd",fee);put("completed_at",now)})
    val cid="contract:"+UUID.randomUUID()
    db.insertOrThrow("contracts",null,ContentValues().apply{put("id",cid);put("player_id",player);put("organization_id",orgId);put("starts_at",now);put("ends_at",now+seasons*365L*86400000L);put("salary_usd",salary);if(buyout==null)putNull("buyout_usd")else put("buyout_usd",buyout)})
@@ -203,13 +203,14 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    membership(db,team,player,now,"LOAN","LOAN_IN");db.setTransactionSuccessful()
   }finally{db.endTransaction()}
  }
- fun returnLoan(loanId:String) {
+ fun returnLoan(career:Long,loanId:String) {
   val db=writableDatabase;val now=System.currentTimeMillis();db.beginTransaction()
   try {
-   val row=db.rawQuery("SELECT player_id,parent_organization_id FROM loans WHERE id=?",arrayOf(loanId)).use{c->require(c.moveToFirst()){"Loan tidak ditemukan atau sudah berakhir."};c.getString(0) to c.getString(1)}
+   val row=db.rawQuery("SELECT player_id,parent_organization_id,loan_organization_id FROM loans WHERE id=?",arrayOf(loanId)).use{c->require(c.moveToFirst()){"Loan tidak ditemukan atau sudah berakhir."};Triple(c.getString(0),c.getString(1),c.getString(2))};require(org(career)==row.third){"Loan bukan milik organisasi karier aktif."}
    val parentTeam=db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1 LIMIT 1",arrayOf(row.second)).use{c->require(c.moveToFirst()){"Parent club tidak memiliki first team."};c.getString(0)}
    require(rosterCount(db,parentTeam)<10){"Roster parent club penuh; loan belum dapat dikembalikan."}
-   db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE player_id=? AND left_at IS NULL",arrayOf(now,row.first))
+   val loanTeam=db.rawQuery("SELECT team_id FROM team_roster_memberships WHERE player_id=? AND membership_type='LOAN' AND left_at IS NULL",arrayOf(row.first)).use{c->require(c.moveToFirst()){"Pemain tidak berada pada roster loan aktif."};c.getString(0)}
+   db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE player_id=? AND left_at IS NULL",arrayOf(now,row.first));db.delete("team_lineup_members","team_id=? AND player_id=?",arrayOf(loanTeam,row.first))
    db.execSQL("UPDATE loans SET ends_at=? WHERE id=?",arrayOf(now,loanId))
    membership(db,parentTeam,row.first,now,"PERMANENT","LOAN_RETURN");db.setTransactionSuccessful()
   }finally{db.endTransaction()}
@@ -281,8 +282,8 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
  fun warnings(team:String):SquadWarning {
   val count=roster(team).size
   val missing=mutableListOf<String>()
-  readableDatabase.rawQuery("""SELECT r.name,COUNT(m.player_id) FROM game_roles r LEFT JOIN players p ON p.primary_role_id=r.id LEFT JOIN team_roster_memberships m ON m.player_id=p.id AND m.team_id=? AND m.left_at IS NULL GROUP BY r.id,r.name ORDER BY r.sort_order""",arrayOf(team)).use{c->while(c.moveToNext())if(c.getInt(1)==0)missing+=c.getString(0)}
-  return SquadWarning(count,missing,if(count<6)"Roster belum mencapai minimum 6 pemain." else null)
+  readableDatabase.rawQuery("""SELECT r.name,COUNT(DISTINCT CASE WHEN p.primary_role_id=r.id OR sr.player_id IS NOT NULL THEN m.player_id END) FROM game_roles r LEFT JOIN team_roster_memberships m ON m.team_id=? AND m.left_at IS NULL LEFT JOIN players p ON p.id=m.player_id LEFT JOIN player_secondary_roles sr ON sr.player_id=p.id AND sr.role_id=r.id GROUP BY r.id,r.name ORDER BY r.sort_order""",arrayOf(team)).use{c->while(c.moveToNext())if(c.getInt(1)==0)missing+=c.getString(0)}
+  return SquadWarning(count,missing,when{count<6->"Roster belum mencapai minimum 6 pemain.";count>10->"Roster melebihi batas 10 pemain.";else->null})
  }
  fun reports(career:Long):List<String>{
   val result=mutableListOf<String>()

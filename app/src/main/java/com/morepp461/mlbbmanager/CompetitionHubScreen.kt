@@ -426,7 +426,18 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                     }){Text("GENERATE")}
                                 }
                                 eventStandings.forEach { standing ->
-                                    Text("${standing.rank}. ${standing.countryName} • ${standing.played} GP • ${standing.wins}W-${standing.losses}L • ${standing.points} pts",color=Stage5Muted,fontSize=10.sp)
+                                    Text("${standing.groupKey?.let{"Group $it • "} ?: ""}${standing.rank}. ${standing.countryName} • ${standing.played} GP • ${standing.wins}W-${standing.losses}L • ${standing.points} pts",color=Stage5Muted,fontSize=10.sp)
+                                }
+                                if(event.format=="GROUPS_KNOCKOUT" && eventBracket.isEmpty()) {
+                                    Button(enabled=!busy && eventMatches.isNotEmpty() && eventMatches.all{it.status=="COMPLETED"},onClick={
+                                        busy=true
+                                        scope.launch {
+                                            runCatching { withContext(Dispatchers.IO){store.buildNationalEventPlayoffs(event.id)} }
+                                                .onSuccess { onMessage("National knockout bracket dibuat: $it pertandingan.");refreshAll() }
+                                                .onFailure { onError(it.message ?: "Group stage belum memenuhi syarat playoff.") }
+                                            busy=false
+                                        }
+                                    }) { Text("BUILD NATIONAL PLAYOFFS") }
                                 }
                                 eventMatches.forEach { match ->
                                     var hs by remember(match.id){mutableStateOf("")}

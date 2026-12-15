@@ -5,37 +5,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Divider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,7 +23,7 @@ import kotlinx.coroutines.withContext
 
 private val Canvas = Color(0xFF101116)
 private val Panel = Color(0xFF1A1C24)
-private val PanelRaised = Color(0xFF222530)
+private val Raised = Color(0xFF252833)
 private val Accent = Color(0xFFE34B4B)
 private val Muted = Color(0xFF9A9EAA)
 private val White = Color(0xFFF4F5F7)
@@ -57,215 +32,293 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        careerStore = CareerStore(this)
-        setContent {
-            MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize(), color = Canvas) {
-                    ManagerApp(careerStore)
-                }
-            }
-        }
-    }
-
-    private lateinit var careerStore: CareerStore
-
-    override fun onDestroy() {
-        if (::careerStore.isInitialized) careerStore.close()
-        super.onDestroy()
+        val store = CareerManagementStore(this)
+        setContent { MaterialTheme { Surface(Modifier.fillMaxSize(), color=Canvas) { ManagerApp(store) } } }
     }
 }
 
 @Composable
-private fun ManagerApp(store: CareerStore) {
-    var career by remember { mutableStateOf<Career?>(null) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var showCreate by remember { mutableStateOf(false) }
-    var selectedPage by remember { mutableStateOf("Dashboard") }
-    val scope = rememberCoroutineScope()
+private fun ManagerApp(store: CareerManagementStore) {
+    val scope= rememberCoroutineScope()
+    var home by remember { mutableStateOf<CareerHome?>(null) }
+    var organizations by remember { mutableStateOf(emptyList<CareerOrganizationOption>()) }
+    var competitions by remember { mutableStateOf(emptyList<CareerCompetitionOption>()) }
+    var countries by remember { mutableStateOf(emptyList<Pair<String,String>>()) }
+    var slots by remember { mutableStateOf(emptyList<CareerSlotOption>()) }
+    var page by remember { mutableStateOf("CAREER") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(store) {
-        runCatching { withContext(Dispatchers.IO) { store.loadCareer() } }
-            .onSuccess {
-                career = it
-                showCreate = it == null
-            }
-            .onFailure {
-                AppLogger.error("Failed to load local career metadata", it)
-                errorMessage = "Local career data could not be loaded. Your existing data was not overwritten."
-            }
+    fun refresh() {
+        scope.launch {
+            runCatching { withContext(Dispatchers.IO) {
+                Triple(store.home(),store.organizations(),store.competitions()) to store.countries()
+            } }.onSuccess { data ->
+                home=data.first.first; organizations=data.first.second; competitions=data.first.third; countries=data.second
+            }.onFailure { error=it.message ?: "Local career data could not be loaded." }
+        }
     }
+    LaunchedEffect(store) { refresh() }
 
     Row(Modifier.fillMaxSize().background(Canvas)) {
-        Column(
-            Modifier.width(190.dp).fillMaxHeight().background(Panel).padding(16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text("MLBB", color = Accent, fontSize = 15.sp, fontWeight = FontWeight.Black)
-            Text("MANAGER", color = White, fontSize = 23.sp, fontWeight = FontWeight.Black)
-            Text("ESPORTS MANAGEMENT", color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp)
+        Column(Modifier.width(190.dp).fillMaxHeight().background(Panel).padding(14.dp).verticalScroll(rememberScrollState()), verticalArrangement=Arrangement.spacedBy(7.dp)) {
+            Text("MLBB",color=Accent,fontSize=14.sp,fontWeight=FontWeight.Black)
+            Text("MANAGER",color=White,fontSize=22.sp,fontWeight=FontWeight.Black)
+            Text("GENERAL MANAGER CAREER",color=Muted,fontSize=9.sp)
+            HorizontalDivider(color=Raised)
+            listOf("CAREER","ORGANIZATION","BOARD","JOBS").forEach { item ->
+                TextButton(onClick={page=item},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.textButtonColors(contentColor=if(page==item) White else Muted)) {
+                    Text((if(page==item) "▌ " else "   ")+item,modifier=Modifier.fillMaxWidth(),fontSize=11.sp)
+                }
+            }
             Spacer(Modifier.height(12.dp))
-            Divider(color = PanelRaised)
-            listOf("Dashboard", "Inbox", "Squad", "Academy", "Tactics", "Training", "Transfers", "Scouting", "Staff", "Competitions", "Finances", "Organization", "World", "History").forEach { page ->
-                TextButton(
-                    onClick = { selectedPage = page },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.textButtonColors(contentColor = if (selectedPage == page) White else Muted)
-                ) {
-                    Text(if (selectedPage == page) "▌  $page" else "   $page", modifier = Modifier.fillMaxWidth(), fontSize = 12.sp)
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text("BUILD 0.1.0 • OFFLINE", color = Muted, fontSize = 9.sp)
+            Text("LOCAL DATABASE • OFFLINE",color=Muted,fontSize=9.sp)
         }
-
-        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.fillMaxSize().padding(horizontal=22.dp, vertical=16.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(selectedPage.uppercase(), color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    Text("Your organization. Your decisions. Your legacy.", color = Muted, fontSize = 12.sp)
+                    Text(page,color=White,fontSize=23.sp,fontWeight=FontWeight.Bold)
+                    Text("Your organization. Your decisions. Your legacy.",color=Muted,fontSize=11.sp)
                 }
-                Text("● LOCAL SAVE", color = Color(0xFF79C99A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                if(busy) CircularProgressIndicator(color=Accent,modifier=Modifier.size(22.dp),strokeWidth=2.dp)
             }
-            Spacer(Modifier.height(18.dp))
-            errorMessage?.let { message ->
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF3A2226))) {
-                    Text(message, color = White, modifier = Modifier.padding(12.dp), fontSize = 12.sp)
-                }
-                Spacer(Modifier.height(10.dp))
-            }
-            if (selectedPage == "Dashboard") {
-                if (career == null) {
-                    EmptyCareerCard(onCreate = { showCreate = true })
-                } else {
-                    Dashboard(career = career!!, onNewCareer = { showCreate = true })
-                }
-            } else {
-                PlaceholderPage(selectedPage)
-            }
-        }
-    }
-
-    if (showCreate) {
-        CreateCareerDialog(
-            onDismiss = { showCreate = false },
-            onCreate = { manager, organization, difficulty ->
-                scope.launch {
-                    runCatching {
-                        withContext(Dispatchers.IO) {
-                            store.createCareer(manager, organization, difficulty)
+            error?.let { MessageCard(it,true) }
+            notice?.let { MessageCard(it,false) }
+            if(home==null) {
+                CreateCareerScreen(
+                    organizations=organizations, competitions=competitions, countries=countries, slots=slots,
+                    onCompetition={id -> scope.launch { slots=withContext(Dispatchers.IO){store.slots(id)} } },
+                    onCreate={options ->
+                        busy=true; error=null; notice=null
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO){store.startCareer(options)} }
+                                .onSuccess { home=it; page="CAREER"; notice="Career berhasil dibuat dan disimpan secara lokal." }
+                                .onFailure { error=it.message ?: "Career gagal dibuat." }
+                            busy=false
                         }
-                    }.onSuccess {
-                        career = it
-                        errorMessage = null
-                        selectedPage = "Dashboard"
-                        showCreate = false
-                    }.onFailure {
-                        AppLogger.error("Failed to create local career metadata", it)
-                        errorMessage = "Career could not be saved. Check available device storage and try again."
                     }
+                )
+            } else {
+                when(page) {
+                    "CAREER" -> CareerOverview(home!!,onResign={
+                        busy=true
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO){store.resign(home!!.careerId)} }
+                                .onSuccess { notice="GM mengundurkan diri. Status karier sekarang unemployed."; refresh() }
+                                .onFailure { error=it.message }
+                            busy=false
+                        }
+                    })
+                    "ORGANIZATION" -> OrganizationOverview(home!!,onRefresh={refresh()})
+                    "BOARD" -> BoardScreen(home!!,onSave={type,value,reason ->
+                        busy=true
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO){store.updateBoardTarget(home!!.careerId,type,value,reason)} }
+                                .onSuccess { notice="Target board diperbarui dan target sebelumnya diarsipkan."; refresh() }
+                                .onFailure { error=it.message }
+                            busy=false
+                        }
+                    })
+                    "JOBS" -> JobsScreen(home!!,organizations,onApply={org ->
+                        busy=true
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO){store.applyForJob(home!!.careerId,org.id)} }
+                                .onSuccess { notice="Lamaran ke ${org.name} berhasil dicatat."; }
+                                .onFailure { error=it.message }
+                            busy=false
+                        }
+                    })
                 }
             }
-        )
-    }
-}
-
-@Composable
-private fun EmptyCareerCard(onCreate: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-        Column(Modifier.fillMaxWidth().padding(28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("NO ACTIVE CAREER", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Text("Build your esports legacy.", color = White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Text("Start a new career as a General Manager. Your world and saves stay on this device.", color = Muted, fontSize = 13.sp)
-            Button(onClick = onCreate, colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
-                Text("CREATE NEW CAREER", color = White)
-            }
         }
     }
 }
 
 @Composable
-private fun Dashboard(career: Career, onNewCareer: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
-        StatCard("CAREER", career.managerName, career.difficulty, Modifier.weight(1.2f))
-        StatCard("ORGANIZATION", career.organizationName, "New career • Season 1", Modifier.weight(1.2f))
-        StatCard("NEXT MATCH", "No fixture yet", "Competition setup is coming next", Modifier.weight(1f))
-    }
-    Spacer(Modifier.height(16.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
-        Card(Modifier.weight(1.5f).height(210.dp), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("MANAGER BRIEFING", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("Welcome to the front office.", color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("Your first task is to establish the organization, staff structure, roster and competition environment. The career foundation is saved locally.", color = Muted, fontSize = 13.sp)
-                Text("DATABASE: NOT CONFIGURED", color = Color(0xFFE7B96B), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        Card(Modifier.weight(1f).height(210.dp), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("QUICK ACTIONS", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                TextButton(onClick = onNewCareer) { Text("Create another career", color = White) }
-                Text("Save data is stored locally. Export and restore will be added with the save manager.", color = Muted, fontSize = 12.sp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatCard(title: String, value: String, subtitle: String, modifier: Modifier = Modifier) {
-    Card(modifier.height(112.dp), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(title, color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            Text(value, color = White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = Muted, fontSize = 10.sp)
-        }
-    }
-}
-
-@Composable
-private fun PlaceholderPage(page: String) {
-    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("$page module", color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text("This module is reserved in the navigation architecture. Its domain workflow will be implemented in the corresponding development phase.", color = Muted, fontSize = 13.sp)
-            Text("No simulated data is shown as real data.", color = Color(0xFFE7B96B), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
-@Composable
-private fun CreateCareerDialog(
-    onDismiss: () -> Unit,
-    onCreate: (String, String, String) -> Unit
+private fun CreateCareerScreen(
+    organizations: List<CareerOrganizationOption>,
+    competitions: List<CareerCompetitionOption>,
+    countries: List<Pair<String,String>>,
+    slots: List<CareerSlotOption>,
+    onCompetition:(String)->Unit,
+    onCreate:(CareerStartOptions)->Unit
 ) {
+    var mode by remember { mutableStateOf("UNEMPLOYED") }
     var manager by remember { mutableStateOf("") }
-    var organization by remember { mutableStateOf("") }
+    var birthDate by remember { mutableStateOf("") }
+    var country by remember { mutableStateOf(countries.firstOrNull()?.first.orEmpty()) }
+    var background by remember { mutableStateOf("BEGINNER") }
     var difficulty by remember { mutableStateOf("Medium") }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = PanelRaised,
-        title = { Text("Create career", color = White, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(value = manager, onValueChange = { manager = it }, label = { Text("GM name") }, singleLine = true)
-                OutlinedTextField(value = organization, onValueChange = { organization = it }, label = { Text("Organization") }, singleLine = true)
-                Text("Difficulty", color = White, fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Noob", "Medium", "Proplayer", "God").forEach { option ->
-                        Button(
-                            onClick = { difficulty = option },
-                            colors = ButtonDefaults.buttonColors(containerColor = if (difficulty == option) Accent else Panel)
-                        ) { Text(option, fontSize = 10.sp) }
-                    }
+    var organization by remember { mutableStateOf<String?>(null) }
+    var orgName by remember { mutableStateOf("") }
+    var owner by remember { mutableStateOf("") }
+    var competition by remember { mutableStateOf<String?>(null) }
+    var slot by remember { mutableStateOf<String?>(null) }
+    var target by remember { mutableStateOf("TOP_HALF") }
+
+    PanelCard {
+        Text("CREATE NEW CAREER",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        Text("General Manager profile",color=White,fontSize=20.sp,fontWeight=FontWeight.Bold)
+        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(manager,{manager=it},label={Text("GM name")},singleLine=true,modifier=Modifier.weight(1f))
+            OutlinedTextField(birthDate,{birthDate=it},label={Text("Birth date (YYYY-MM-DD)")},singleLine=true,modifier=Modifier.weight(1f))
+        }
+        Text("Country",color=Muted,fontSize=11.sp)
+        ChoiceRow(countries.map{it.second to it.first},country){country=it}
+        Text("Background",color=Muted,fontSize=11.sp)
+        ChoiceRow(listOf("Beginner" to "BEGINNER","Former Pro" to "FORMER_PRO","Former Coach" to "FORMER_COACH","Analyst" to "ANALYST","Experienced Manager" to "EXPERIENCED_MANAGER"),background){background=it}
+        Text("Difficulty",color=Muted,fontSize=11.sp)
+        ChoiceRow(listOf("Noob" to "Noob","Medium" to "Medium","Proplayer" to "Proplayer","God" to "God"),difficulty){difficulty=it}
+    }
+    PanelCard {
+        Text("CAREER START",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        ChoiceRow(listOf("Take a Job" to "TAKE_JOB","Create Organization" to "CREATE_ORGANIZATION","Unemployed" to "UNEMPLOYED"),mode){mode=it}
+        when(mode) {
+            "TAKE_JOB" -> {
+                Text("Pilih organisasi aktif",color=Muted,fontSize=11.sp)
+                if(organizations.isEmpty()) Text("Belum ada organisasi aktif dalam database yang terpasang. Gunakan mode Unemployed atau muat database resmi terlebih dahulu.",color=Muted,fontSize=12.sp)
+                organizations.forEach { org ->
+                    SelectableCard("${org.name} • ${org.countryName}",org.ownerName ?: "Owner belum tercatat",organization==org.id){organization=org.id}
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                enabled = manager.isNotBlank() && organization.isNotBlank(),
-                onClick = { onCreate(manager.trim(), organization.trim(), difficulty) },
-                colors = ButtonDefaults.buttonColors(containerColor = Accent)
-            ) { Text("CREATE") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL", color = Muted) } }
-    )
+            "CREATE_ORGANIZATION" -> {
+                Text("Tahap 1 • Identitas dan slot kompetisi",color=White,fontWeight=FontWeight.SemiBold)
+                OutlinedTextField(orgName,{orgName=it},label={Text("Organization name")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                Text("Competition",color=Muted,fontSize=11.sp)
+                ChoiceRow(competitions.map{it.name to it.id},competition ?: "") { competition=it; slot=null; onCompetition(it) }
+                if(competitions.isEmpty()) Text("Belum ada kompetisi resmi aktif. Slot replacement tidak bisa dibuat tanpa konfigurasi slot resmi dari database game.",color=Color(0xFFE7B96B),fontSize=12.sp)
+                Text("Official slot",color=Muted,fontSize=11.sp)
+                if(slots.isEmpty()) Text("Tidak ada slot resmi tersedia untuk kompetisi ini.",color=Muted,fontSize=12.sp)
+                slots.forEach { item -> SelectableCard(item.label,item.currentOrganization?.let{"Menggantikan: $it"} ?: "Slot kosong",slot==item.id){slot=item.id} }
+                Text("Tahap 2 • Owner dan target board",color=White,fontWeight=FontWeight.SemiBold)
+                OutlinedTextField(owner,{owner=it},label={Text("Owner name")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                Text("Target awal board",color=Muted,fontSize=11.sp)
+                ChoiceRow(listOf("Survive" to "SURVIVE","Top half" to "TOP_HALF","Playoffs" to "PLAYOFFS","Championship" to "CHAMPIONSHIP","Player development" to "DEVELOPMENT"),target){target=it}
+                Text("Roster dan staf tim utama/akademi disiapkan sebagai tahap lanjutan pada Tahap 4. Organisasi dibuat dengan dua team shell terpisah dan status setup tercatat.",color=Muted,fontSize=11.sp)
+            }
+            "UNEMPLOYED" -> Text("Mulai tanpa pekerjaan. Kalender dan dunia akan tetap berjalan ketika sistem simulasi tersedia. GM dapat melamar lowongan organisasi.",color=Muted,fontSize=12.sp)
+        }
+        Button(
+            onClick={
+                val selectedCountry=country.takeIf{it.isNotBlank()}
+                onCreate(CareerStartOptions(
+                    managerName=manager,birthDate=birthDate.takeIf{it.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))},
+                    countryId=selectedCountry,background=background,difficulty=difficulty,mode=mode,
+                    organizationId=organization,organizationName=orgName,competitionId=competition,slotId=slot,
+                    ownerName=owner,boardTargetType=target,boardTargetValue=target.replace('_',' ').lowercase().replaceFirstChar{it.uppercase()}
+                ))
+            },
+            enabled=manager.isNotBlank() && (mode!="TAKE_JOB" || organization!=null) &&
+                (mode!="CREATE_ORGANIZATION" || (orgName.length>=2 && owner.isNotBlank() && competition!=null && slot!=null)),
+            colors=ButtonDefaults.buttonColors(containerColor=Accent)
+        ) { Text("CREATE CAREER",color=White) }
+    }
+}
+
+@Composable
+private fun CareerOverview(home: CareerHome,onResign:()->Unit) {
+    Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        InfoCard("GENERAL MANAGER",home.managerName,home.background.replace('_',' '),Modifier.weight(1f))
+        InfoCard("DIFFICULTY",home.difficulty,"Board tolerance and AI challenge",Modifier.weight(1f))
+        InfoCard("EMPLOYMENT",home.employmentStatus,home.organizationName ?: "No current organization",Modifier.weight(1f))
+    }
+    PanelCard {
+        Text("CAREER STATUS",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        Text(if(home.employmentStatus=="EMPLOYED") "GM aktif di ${home.organizationName}" else "GM sedang tidak memiliki pekerjaan",color=White,fontSize=18.sp,fontWeight=FontWeight.Bold)
+        Text("Mode: ${home.mode.replace('_',' ')} • Board confidence: ${home.boardConfidence}/100",color=Muted,fontSize=12.sp)
+        if(home.employmentStatus=="EMPLOYED") Button(onClick=onResign,colors=ButtonDefaults.buttonColors(containerColor=Raised)){Text("RESIGN")}
+    }
+    if(home.mode=="CREATE_ORGANIZATION") PanelCard {
+        Text("ORGANIZATION CREATION",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        Text("Tahap identitas, slot, owner, dan target board selesai.",color=White,fontSize=14.sp)
+        Text("Tahap roster dan staf: menunggu implementasi Tahap 4. First team dan academy sudah dibuat terpisah.",color=Muted,fontSize=12.sp)
+    }
+}
+
+@Composable
+private fun OrganizationOverview(home: CareerHome,onRefresh:()->Unit) {
+    PanelCard {
+        Text("ORGANIZATION",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        Text(home.organizationName ?: "No organization",color=White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+        Text("Owner: ${home.ownerName ?: "Not recorded"}",color=Muted,fontSize=13.sp)
+        Text(if(home.employmentStatus=="EMPLOYED") "GM appointment: Active" else "GM appointment: Inactive",color=Muted,fontSize=12.sp)
+        Text("Organization identity, ownership history, first team and academy team are persisted locally.",color=Muted,fontSize=12.sp)
+        Text("Roster, staff assignments, and team operations belong to Stage 4.",color=Color(0xFFE7B96B),fontSize=11.sp)
+        TextButton(onClick=onRefresh){Text("REFRESH",color=White)}
+    }
+}
+
+@Composable
+private fun BoardScreen(home: CareerHome,onSave:(String,String,String)->Unit) {
+    var target by remember(home.target){mutableStateOf(home.target ?: "Top half")}
+    var reason by remember{mutableStateOf("Board review and season objectives.")}
+    var type by remember{mutableStateOf("TOP_HALF")}
+    PanelCard {
+        Text("OWNER / BOARD",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        Text("Board confidence",color=Muted,fontSize=11.sp)
+        Text("${home.boardConfidence}/100",color=White,fontSize=28.sp,fontWeight=FontWeight.Bold)
+        Text("Current target: ${home.target ?: "No active target"}",color=White,fontSize=15.sp)
+        Text("Target changes are recorded as a new active board instruction; previous targets are archived.",color=Muted,fontSize=12.sp)
+        Text("New target",color=Muted,fontSize=11.sp)
+        ChoiceRow(listOf("Survive" to "SURVIVE","Top half" to "TOP_HALF","Playoffs" to "PLAYOFFS","Championship" to "CHAMPIONSHIP","Player development" to "DEVELOPMENT"),type){type=it;target=it.replace('_',' ').lowercase().replaceFirstChar{c->c.uppercase()}}
+        OutlinedTextField(reason,{reason=it},label={Text("Board rationale")},modifier=Modifier.fillMaxWidth())
+        Button(onClick={onSave(type,target,reason)},enabled=home.employmentStatus=="EMPLOYED" && reason.isNotBlank(),colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("UPDATE BOARD TARGET")}
+    }
+}
+
+@Composable
+private fun JobsScreen(home: CareerHome,organizations:List<CareerOrganizationOption>,onApply:(CareerOrganizationOption)->Unit) {
+    PanelCard {
+        Text("JOB MARKET",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        Text("Employment status: ${home.employmentStatus}",color=White,fontSize=17.sp,fontWeight=FontWeight.Bold)
+        if(home.employmentStatus=="EMPLOYED") Text("GM must resign or be dismissed before applying for another organization.",color=Muted,fontSize=12.sp)
+        else {
+            Text("Available active organizations",color=Muted,fontSize=11.sp)
+            if(organizations.isEmpty()) Text("No active organization is available in the installed database.",color=Muted,fontSize=12.sp)
+            organizations.forEach { org ->
+                SelectableCard(org.name,org.countryName,false){onApply(org)}
+            }
+        }
+    }
+}
+
+@Composable
+private fun PanelCard(content:@Composable ColumnScope.()->Unit) {
+    Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(9.dp),content=content)
+    }
+}
+@Composable
+private fun InfoCard(title:String,value:String,subtitle:String,modifier:Modifier=Modifier) {
+    Card(modifier,colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(12.dp)) {
+        Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            Text(title,color=Muted,fontSize=9.sp,fontWeight=FontWeight.Bold)
+            Text(value,color=White,fontSize=17.sp,fontWeight=FontWeight.Bold)
+            Text(subtitle,color=Muted,fontSize=10.sp)
+        }
+    }
+}
+@Composable
+private fun SelectableCard(title:String,subtitle:String,selected:Boolean,onClick:()->Unit) {
+    Card(onClick=onClick,colors=CardDefaults.cardColors(containerColor=if(selected) Raised else Color(0xFF20232C)),shape=RoundedCornerShape(9.dp),modifier=Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(10.dp)) {
+            Text(title,color=White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+            Text(subtitle,color=Muted,fontSize=10.sp)
+        }
+    }
+}
+@Composable
+private fun ChoiceRow(options:List<Pair<String,String>>,selected:String,onSelect:(String)->Unit) {
+    Row(horizontalArrangement=Arrangement.spacedBy(5.dp),modifier=Modifier.fillMaxWidth()) {
+        options.forEach { (label,value) ->
+            FilterChip(selected=selected==value,onClick={onSelect(value)},label={Text(label,fontSize=10.sp)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Accent,selectedLabelColor=White))
+        }
+    }
+}
+@Composable
+private fun MessageCard(message:String,isError:Boolean) {
+    Card(colors=CardDefaults.cardColors(containerColor=if(isError) Color(0xFF3A2226) else Color(0xFF1C332A)),modifier=Modifier.fillMaxWidth()) {
+        Text(message,color=White,fontSize=12.sp,modifier=Modifier.padding(12.dp))
+    }
 }

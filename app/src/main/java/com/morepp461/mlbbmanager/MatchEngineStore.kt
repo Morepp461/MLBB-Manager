@@ -481,7 +481,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),
                 if(c.isNull(5))null else c.getString(5),c.getInt(6).toString(),c.getInt(7).toString(),c.getString(8))
         }
-        val lastGame=db.rawQuery("SELECT id FROM match_games WHERE series_id=? ORDER BY game_number DESC LIMIT 1",arrayOf(series[0]))
+        val lastGame=db.rawQuery("SELECT id FROM match_games WHERE series_id=? ORDER BY game_number DESC LIMIT 1",arrayOf(series[0]!!))
             .use{c->if(c.moveToFirst())c.getString(0) else return null}
         fun loadTeamStats(teamId:String):MatchTeamSummary? =
             db.rawQuery("""SELECT kills,deaths,assists,gold,turrets,turtles,lords,base_health,damage
@@ -489,8 +489,8 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
                 if(c.moveToFirst())MatchTeamSummary(c.getInt(0),c.getInt(1),c.getInt(2),c.getInt(3),
                     c.getInt(4),c.getInt(5),c.getInt(6),c.getInt(7),c.getInt(8)) else null
             }
-        val homeStats=loadTeamStats(series[1]) ?: return null
-        val awayStats=loadTeamStats(series[3]) ?: return null
+        val homeStats=loadTeamStats(series[1]!!) ?: return null
+        val awayStats=loadTeamStats(series[3]!!) ?: return null
         fun loadPlayers(teamId:String):List<MatchPlayerSummary> {
             val rows=mutableListOf<MatchPlayerSummary>()
             db.rawQuery("""SELECT p.display_name,h.display_name,m.kills,m.deaths,m.assists,m.gold,m.damage,m.rating
@@ -505,13 +505,13 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         val timeline=mutableListOf<MatchTimelineItem>()
         db.rawQuery("""SELECT g.game_number,e.minute,e.lane_key,e.event_type,e.description
             FROM match_events e JOIN match_games g ON g.id=e.game_id
-            WHERE g.series_id=? ORDER BY g.game_number,e.event_order""",arrayOf(series[0])).use { c->
+            WHERE g.series_id=? ORDER BY g.game_number,e.event_order""",arrayOf(series[0]!!)).use { c->
             while(c.moveToNext())timeline+=MatchTimelineItem(c.getInt(0),c.getInt(1),c.getString(2),c.getString(3),c.getString(4))
         }
         val isDraw=series[5]==null
-        val winner=if(isDraw)"Draw" else if(series[5]==series[1])series[2] else series[4]
-        return MatchSimulationSummary(displayId,series[2],series[4],winner,series[6].toInt(),series[7].toInt(),
-            isDraw,series[8],homeStats,awayStats,loadPlayers(series[1]),loadPlayers(series[3]),timeline)
+        val winner=if(isDraw)"Draw" else if(series[5]==series[1])series[2]!! else series[4]!!
+        return MatchSimulationSummary(displayId,series[2]!!,series[4]!!,winner,series[6]!!.toInt(),series[7]!!.toInt(),
+            isDraw,series[8]!!,homeStats,awayStats,loadPlayers(series[1]!!),loadPlayers(series[3]!!),timeline)
     }
 
     private fun persistGames(
@@ -670,7 +670,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             COALESCE(dp.fatigue,0),COALESCE(dp.morale,50),COALESCE(dp.confidence,50)
             FROM players p LEFT JOIN player_development_profiles dp ON dp.player_id=p.id
             WHERE p.is_active=1 AND p.nationality_country_id=?
-            ORDER BY p.display_name""",arrayOf(info[0])).use { c->
+            ORDER BY p.display_name""",arrayOf(info[0]!!)).use { c->
             while(c.moveToNext()) {
                 val id=c.getString(0)
                 candidates+=loadMatchPlayer(db,id,c.getString(1),c.getString(2),c.getInt(3),c.getInt(4),c.getInt(5))
@@ -678,7 +678,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         }
         val selectedPool=if(accepted.size>=5)candidates.filter{it.id in accepted}
             else candidates.sortedByDescending{if(it.id in accepted)1 else 0}
-        require(selectedPool.size>=5) { "National team "+info[1]+" belum memiliki lima pemain berkewarganegaraan yang memenuhi syarat." }
+        require(selectedPool.size>=5) { "National team "+info[1]!!+" belum memiliki lima pemain berkewarganegaraan yang memenuhi syarat." }
         val selected=mutableMapOf<String,MatchPlayer>()
         val used=mutableSetOf<String>()
         roleOrder.forEach { role->

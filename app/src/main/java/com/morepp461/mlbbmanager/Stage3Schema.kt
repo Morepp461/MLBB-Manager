@@ -24,6 +24,31 @@ internal object Stage3Schema {
                 FOREIGN KEY(manager_id) REFERENCES manager_profiles(id),
                 FOREIGN KEY(current_organization_id) REFERENCES organizations(id)
             )""",
+            """CREATE TABLE IF NOT EXISTS manager_reputation(
+                manager_id TEXT PRIMARY KEY,
+                global_score INTEGER NOT NULL CHECK(global_score BETWEEN 0 AND 100),
+                regional_score INTEGER NOT NULL CHECK(regional_score BETWEEN 0 AND 100),
+                tier_score INTEGER NOT NULL CHECK(tier_score BETWEEN 0 AND 100),
+                roster_building INTEGER NOT NULL CHECK(roster_building BETWEEN 0 AND 100),
+                finance INTEGER NOT NULL CHECK(finance BETWEEN 0 AND 100),
+                youth_development INTEGER NOT NULL CHECK(youth_development BETWEEN 0 AND 100),
+                performance INTEGER NOT NULL CHECK(performance BETWEEN 0 AND 100),
+                FOREIGN KEY(manager_id) REFERENCES manager_profiles(id) ON DELETE CASCADE
+            )""",
+            """CREATE TABLE IF NOT EXISTS career_organization_boards(
+                id TEXT PRIMARY KEY,
+                career_id INTEGER NOT NULL,
+                organization_id TEXT NOT NULL,
+                owner_id TEXT,
+                confidence INTEGER NOT NULL CHECK(confidence BETWEEN 0 AND 100),
+                patience INTEGER NOT NULL CHECK(patience BETWEEN 0 AND 100),
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(organization_id) REFERENCES organizations(id),
+                FOREIGN KEY(owner_id) REFERENCES owners(id),
+                UNIQUE(career_id,organization_id)
+            )""",
             """CREATE TABLE IF NOT EXISTS official_competition_slots(
                 id TEXT PRIMARY KEY,
                 competition_id TEXT NOT NULL,
@@ -86,7 +111,7 @@ internal object Stage3Schema {
                 FOREIGN KEY(academy_team_id) REFERENCES teams(id),
                 FOREIGN KEY(owner_id) REFERENCES owners(id)
             )""",
-            "CREATE INDEX IF NOT EXISTS idx_career_context_org ON career_context(current_organization_id,employment_status)",
+            "CREATE INDEX IF NOT EXISTS idx_career_context_org ON career_context(current_organization_id,employment_status)",\n            "CREATE INDEX IF NOT EXISTS idx_career_boards_career ON career_organization_boards(career_id,organization_id)",
             "CREATE INDEX IF NOT EXISTS idx_board_target_career ON organization_board_targets(career_id,season_number,status)",
             "CREATE INDEX IF NOT EXISTS idx_official_slots_competition ON official_competition_slots(competition_id,is_active)"
         )

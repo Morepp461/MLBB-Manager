@@ -253,6 +253,13 @@ pub fn run_ai_draft(
     if heroes.len() < 10 {
         return Err(EngineError::InsufficientHeroPool);
     }
+    let required_roles = [Role::Jungle, Role::Mid, Role::Gold, Role::Roam, Role::Exp];
+    if required_roles
+        .iter()
+        .any(|role| heroes.iter().filter(|hero| hero.role == *role).count() < 2)
+    {
+        return Err(EngineError::InsufficientHeroPool);
+    }
     let mut rng = Rng::new(seed ^ u64::from(game_number));
     let mut banned = HashSet::new();
     let mut actions = Vec::new();
@@ -296,9 +303,11 @@ pub fn run_ai_draft(
     let mut away_picks = Vec::new();
     // Snake draft: home 1, away 2, home 2, away 2, home 2, away 1.
     let order = [0usize, 1, 1, 0, 0, 1, 1, 0, 0, 1];
-    for (index, side) in order.iter().enumerate() {
-        let role = roles[index % roles.len()];
+    for side in &order {
         let team = if *side == 0 { home } else { away };
+        // Picks are stored in role order for each team, independent of snake-draft order.
+        let pick_index = if *side == 0 { home_picks.len() } else { away_picks.len() };
+        let role = roles[pick_index];
         let hero = choose_hero(team, role, heroes, &banned, false, &mut rng)
             .or_else(|| {
                 heroes
@@ -615,8 +624,10 @@ pub fn simulate_game(
         false
     } else if away_base == 0 {
         true
+    } else if home_score == away_score {
+        rng.range(2) == 0
     } else {
-        home_score >= away_score
+        home_score > away_score
     };
     home_stats.base_health = home_base as u8;
     away_stats.base_health = away_base as u8;
@@ -872,6 +883,29 @@ mod tests {
             .collect::<HashSet<_>>();
         assert_eq!(unique.len(), 10);
     }
+    #[test]
+    fn draft_assigns_exactly_one_pick_to_each_role_for_both_teams() {
+        let hero_catalog = heroes();
+        let draft = run_ai_draft(
+            &team("a", 70, Philosophy::Teamfight),
+            &team("b", 70, Philosophy::Teamfight),
+            &hero_catalog,
+            44,
+            1,
+        )
+        .unwrap();
+        let expected = [Role::Jungle, Role::Mid, Role::Gold, Role::Roam, Role::Exp];
+        for picks in [&draft.home_picks, &draft.away_picks] {
+            assert_eq!(picks.len(), 5);
+            for (pick, role) in picks.iter().zip(expected) {
+                assert_eq!(
+                    hero_catalog.iter().find(|hero| hero.id == *pick).unwrap().role,
+                    role
+                );
+            }
+        }
+    }
+
     #[test]
     fn result_statistics_are_consistent() {
         let r = simulate_game(

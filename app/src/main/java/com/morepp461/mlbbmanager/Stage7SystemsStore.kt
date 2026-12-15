@@ -15,9 +15,29 @@ data class Stage7ValidationIssue(val path: String, val message: String)
  * Career-scoped Stage 7 domain operations. All state transitions are transactional and
  * every generated world event records its seed and engine version for deterministic replay.
  */
-class Stage7SystemsStore(context: Context) : AutoCloseable {
+class Stage7SystemsStore(context: Context) : AutoCloseable {\n    private val appContext = context.applicationContext
     private val helper = GameDatabase(context.applicationContext)
     private val engineVersion = "world-1"
+
+    fun importCommunityPackage(input: java.io.InputStream): PackageImportResult {
+        val archive = CommunityPackageArchiveReader.read(input)
+        val result = DatabasePackageImporter(helper.writableDatabase).importJson(archive.json)
+        if (archive.assets.isNotEmpty()) {
+            val root = java.io.File(appContext.filesDir, "community-packages/${result.packageId}/assets")
+            require(root.mkdirs() || root.isDirectory) { "Cannot create package asset directory" }
+            archive.assets.forEach { (path, bytes) ->
+                val relative = path.removePrefix("assets/")
+                val destination = java.io.File(root, relative)
+                require(destination.canonicalPath.startsWith(root.canonicalPath + java.io.File.separator)) { "Unsafe asset destination" }
+                require(destination.parentFile?.mkdirs() != false) { "Cannot create asset directory" }
+                val temp = java.io.File(destination.parentFile, destination.name + ".tmp")
+                temp.writeBytes(bytes)
+                if (destination.exists()) destination.delete()
+                require(temp.renameTo(destination)) { "Cannot commit package asset: $relative" }
+            }
+        }
+        return result
+    }
 
     fun careerOrganizationId(careerId: Long): String? =
         helper.readableDatabase.rawQuery("SELECT current_organization_id FROM career_context WHERE career_id=?", arrayOf(careerId.toString())).use {

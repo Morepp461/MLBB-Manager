@@ -229,16 +229,64 @@ fun CompetitionManagementStore.recordNationalEventResult(matchId:String,homeGame
 
 fun CompetitionManagementStore.nationalEventStandings(eventId:String):List<Stage5NationalStanding>{
     val rows=mutableListOf<Stage5NationalStanding>()
-    readableDatabase.rawQuery("""SELECT n.id,c.name,COUNT(r.id),SUM(CASE WHEN r.winner_national_team_id=n.id THEN 1 ELSE 0 END),
+    readableDatabase.rawQuery("""SELECT n.id,c.name,e.group_key,COUNT(r.id),
+        SUM(CASE WHEN r.winner_national_team_id=n.id THEN 1 ELSE 0 END),
         SUM(CASE WHEN r.winner_national_team_id IS NOT NULL AND r.winner_national_team_id<>n.id THEN 1 ELSE 0 END),
         SUM(CASE WHEN r.winner_national_team_id=n.id THEN 3 ELSE 0 END),
         SUM(CASE WHEN r.home_national_team_id=n.id THEN r.home_games-r.away_games WHEN r.away_national_team_id=n.id THEN r.away_games-r.home_games ELSE 0 END)
         FROM national_event_entries e JOIN national_teams n ON n.id=e.national_team_id JOIN countries c ON c.id=n.country_id
         LEFT JOIN national_event_results r ON r.event_id=e.event_id AND r.status='COMPLETED' AND (r.home_national_team_id=n.id OR r.away_national_team_id=n.id)
-        WHERE e.event_id=? AND e.status='ACTIVE' GROUP BY n.id,c.name ORDER BY 6 DESC,7 DESC,2""",arrayOf(eventId)).use{c->
-        var rank=0;while(c.moveToNext()){rank++;rows+=Stage5NationalStanding(c.getString(0),c.getString(1),c.getInt(2),c.getInt(3),c.getInt(4),c.getInt(5),c.getInt(6),rank)}
+        WHERE e.event_id=? AND e.status='ACTIVE' GROUP BY n.id,c.name,e.group_key
+        ORDER BY COALESCE(e.group_key,''),7 DESC,8 DESC,2""",arrayOf(eventId)).use{c->
+        val groupRanks=mutableMapOf<String,Int>()
+        while(c.moveToNext()){
+            val group=if(c.isNull(2))null else c.getString(2)
+            val key=group ?: "__ALL__"
+            val rank=(groupRanks[key] ?: 0)+1
+            groupRanks[key]=rank
+            rows+=Stage5NationalStanding(c.getString(0),c.getString(1),c.getInt(3),c.getInt(4),c.getInt(5),c.getInt(6),c.getInt(7),rank,group)
+        }
     }
     return rows
+}
+
+fun CompetitionManagementStore.buildNationalEventPlayoffs(eventId:String):Int {
+    val db=writableDatabase
+    val event=db.rawQuery("SELECT format_key,best_of,starts_at,ends_at FROM national_events WHERE id=?",arrayOf(eventId)).use{c->
+        require(c.moveToFirst()&&c.getString(0)=="GROUPS_KNOCKOUT"){"Event ini tidak menggunakan format groups knockout."}
+        arrayOf(c.getInt(1).toString(),c.getLong(2).toString(),c.getLong(3).toString())
+    }
+    require(db.rawQuery("SELECT COUNT(*) FROM national_event_results WHERE event_id=? AND status<>'COMPLETED'",arrayOf(eventId)).use{it.moveToFirst();it.getInt(0)}==0) {
+        "Seluruh pertandingan group stage harus selesai sebelum playoff."
+    }
+    require(db.rawQuery("SELECT COUNT(*) FROM national_event_bracket_nodes WHERE event_id=?",arrayOf(eventId)).use{it.moveToFirst();it.getInt(0)}==0) {
+        "Bracket playoff event ini sudah dibuat."
+    }
+    val standings=nationalEventStandings(eventId)
+    val a=standings.filter{it.groupKey=="A"}.sortedBy{it.rank}
+    val b=standings.filter{it.groupKey=="B"}.sortedBy{it.rank}
+    require(a.size>=2&&b.size>=2&&a.take(2).all{it.played>0}&&b.take(2).all{it.played>0}) {
+        "Dua grup harus memiliki minimal dua tim yang telah menyelesaikan pertandingan."
+    }
+    val seeded=listOf(a[0].nationalTeamId,b[1].nationalTeamId,b[0].nationalTeamId,a[1].nationalTeamId)
+    val dbNow=System.currentTimeMillis()
+    db.beginTransaction()
+    try {
+        val count=createNationalSingleElimination(db,eventId,seeded,event[0].toInt())
+        db.rawQuery("SELECT id,round_label,round_order FROM national_event_bracket_nodes WHERE event_id=? ORDER BY round_order,match_order",arrayOf(eventId)).use{c->
+            while(c.moveToNext()){
+                val nodeId=c.getString(0)
+                val at=event[1].toLong()+(c.getInt(2).toLong()*86400000L).coerceAtMost((event[2].toLong()-event[1].toLong()).coerceAtLeast(0))
+                db.insertOrThrow("calendar_events",null,ContentValues().apply{
+                    put("id","cal:$nodeId");put("event_type","NATIONAL_EVENT");put("title","$eventId • ${c.getString(1)}")
+                    put("starts_at",at);put("timezone_id","Asia/Jakarta");put("status","SCHEDULED")
+                    put("details","National knockout match: $nodeId");put("created_at",dbNow)
+                })
+            }
+        }
+        db.setTransactionSuccessful()
+        return count
+    }finally{db.endTransaction()}
 }
 
 fun CompetitionManagementStore.nationalEventBracket(eventId:String):List<Stage5BracketNode>{

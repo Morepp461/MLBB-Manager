@@ -2,7 +2,6 @@ plugins {
     id("org.jetbrains.kotlin.jvm")
     application
 }
-repositories { mavenCentral() }
 kotlin { jvmToolchain(17) }
 dependencies {
     implementation("com.google.code.gson:gson:2.11.0")

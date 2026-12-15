@@ -56,7 +56,7 @@ class CareerManagementStoreTest {
         db.execSQL("INSERT INTO official_competition_slots(id,competition_id,slot_key,slot_label,rules_version,source_hash) VALUES('slot:test','comp:test','slot-1','Test Slot','1.0','${"b".repeat(64)}')")
         db.execSQL("INSERT INTO competition_seasons(id,competition_id,season_label,rule_snapshot_id) VALUES('season:test','comp:test','2026','rule:test')")
         val home=store.startCareer(CareerStartOptions(
-            managerName="GM Test",birthDate=null,countryId="ID",background="EXPERIENCED_MANAGER",difficulty="Medium",
+            managerName="GM Test",birthDate="2000-01-01",countryId="ID",background="EXPERIENCED_MANAGER",difficulty="Medium",
             mode="CREATE_ORGANIZATION",organizationName="Test Org",organizationLogoUri="content://test.provider/logo",competitionId="comp:test",slotId="slot:test",
             ownerName="Test Owner",ownerPersonality="AMBITIOUS",initialCapitalUsd=500000,boardTargetType="TOP_HALF",boardTargetValue="Top half",
             initialSalaryUsd=100000,initialContractSeasons=2,initialSigningBonusUsd=5000,
@@ -95,7 +95,7 @@ class CareerManagementStoreTest {
         db.execSQL("INSERT INTO competition_rules(id,competition_id,rules_version,rules_json,content_hash,is_official) VALUES('rule:b','comp:b','1.0','{}','${"a".repeat(64)}',1)")
         db.execSQL("INSERT INTO official_competition_slots(id,competition_id,slot_key,slot_label,rules_version,source_hash) VALUES('slot:b','comp:b','slot-1','B Slot','1.0','${"b".repeat(64)}')")
         assertThrows(IllegalArgumentException::class.java) {
-            store.startCareer(CareerStartOptions("GM",null,"ID","BEGINNER","Medium","CREATE_ORGANIZATION",
+            store.startCareer(CareerStartOptions("GM","2000-01-01","ID","BEGINNER","Medium","CREATE_ORGANIZATION",
                 organizationName="Org",competitionId="comp:a",slotId="slot:b",ownerName="Owner",
                 firstTeamRosterTarget=6,academyRosterTarget=6,
                 firstTeamStaffPlan="First Coach",academyStaffPlan="Academy Coach"))

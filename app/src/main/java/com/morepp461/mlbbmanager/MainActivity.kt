@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -312,7 +313,7 @@ private fun CareerOverview(home: CareerHome,onResign:()->Unit) {
     if(home.mode=="CREATE_ORGANIZATION") PanelCard {
         Text("ORGANIZATION CREATION",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
         Text("Tahap identitas, slot, owner, dan target board selesai.",color=White,fontSize=14.sp)
-        Text("Tahap roster dan staf: menunggu implementasi Tahap 4. First team dan academy sudah dibuat terpisah.",color=Muted,fontSize=12.sp)
+        Text("Initial roster 6–10 pemain dan staf terpisah untuk first team serta academy sudah terdaftar. Tahap 4 menambahkan kontrak, pengembangan pemain, dan manajemen roster lanjutan.",color=Muted,fontSize=12.sp)
     }
 }
 
@@ -327,7 +328,7 @@ private fun OrganizationOverview(home: CareerHome,onRefresh:()->Unit) {
         Text("Roster plan: first team ${home.firstTeamRosterTarget ?: 6}, academy ${home.academyRosterTarget ?: 6}.",color=Muted,fontSize=11.sp)
         Text("First-team staff plan: ${home.firstTeamStaffPlan ?: "Pending Stage 4"}",color=Muted,fontSize=11.sp)
         Text("Academy staff plan: ${home.academyStaffPlan ?: "Pending Stage 4"}",color=Muted,fontSize=11.sp)
-        Text("Roster entries and staff appointments are implemented in Stage 4.",color=Color(0xFFE7B96B),fontSize=11.sp)
+        Text("Initial roster and staff assignments are registered. Advanced contracts, player development, and roster operations continue in Stage 4.",color=Color(0xFFE7B96B),fontSize=11.sp)
         TextButton(onClick=onRefresh){Text("REFRESH",color=White)}
     }
 }
@@ -399,7 +400,7 @@ private fun SelectableCard(title:String,subtitle:String,selected:Boolean,onClick
 }
 @Composable
 private fun ChoiceRow(options:List<Pair<String,String>>,selected:String,onSelect:(String)->Unit) {
-    Row(horizontalArrangement=Arrangement.spacedBy(5.dp),modifier=Modifier.fillMaxWidth()) {
+    Row(horizontalArrangement=Arrangement.spacedBy(5.dp),modifier=Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         options.forEach { (label,value) ->
             FilterChip(selected=selected==value,onClick={onSelect(value)},label={Text(label,fontSize=10.sp)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Accent,selectedLabelColor=White))
         }

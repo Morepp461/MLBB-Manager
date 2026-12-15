@@ -221,7 +221,7 @@ private fun CreateCareerScreen(
     }
     PanelCard {
         Text("CAREER START",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
-        ChoiceRow(listOf("Take a Job" to "TAKE_JOB","Create Organization" to "CREATE_ORGANIZATION","Unemployed" to "UNEMPLOYED"),mode){mode=it; creationStep=1}
+        ChoiceRow(listOf("Take a Job" to "TAKE_JOB","Create Organization" to "CREATE_ORGANIZATION","Unemployed" to "UNEMPLOYED"),mode){mode=it; creationStep=1; teamShellCreated=false; slot=null}
         when(mode) {
             "TAKE_JOB" -> {
                 Text("Pilih organisasi aktif",color=Muted,fontSize=11.sp)

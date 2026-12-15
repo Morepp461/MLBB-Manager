@@ -17,6 +17,8 @@ data class Stage5NationalPlayer(val id:String,val name:String,val role:String,va
 data class Stage5Callup(val id:String,val playerId:String,val playerName:String,val role:String,val status:String)
 data class Stage5NationalJobOffer(val id:String,val countryName:String,val salaryUsd:Long,val seasons:Int,val expiresAt:Long,val status:String)
 data class Stage5NationalStanding(val nationalTeamId:String,val countryName:String,val played:Int,val wins:Int,val losses:Int,val points:Int,val gameDiff:Int,val rank:Int)
+data class Stage5NationalEvent(val id:String,val name:String,val scope:String,val format:String,val bestOf:Int,val startsAt:Long,val endsAt:Long)
+data class Stage5NationalEventMatch(val id:String,val home:String,val away:String,val homeGames:Int,val awayGames:Int,val scheduledAt:Long,val status:String)
 data class Stage5BracketNode(val id:String,val round:String,val order:Int,val homeTeam:String?,val awayTeam:String?,val winnerTeam:String?,val status:String,val bestOf:Int)
 
 class CompetitionManagementStore(context:Context):GameDatabase(context) {
@@ -562,6 +564,37 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
         })
     }
 
+    fun nationalEvents():List<Stage5NationalEvent> {
+        val rows=mutableListOf<Stage5NationalEvent>()
+        readableDatabase.rawQuery("SELECT id,event_name,scope_key,format_key,best_of,starts_at,ends_at FROM national_events ORDER BY starts_at DESC",null).use { c ->
+            while(c.moveToNext())rows+=Stage5NationalEvent(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getInt(4),c.getLong(5),c.getLong(6))
+        }
+        return rows
+    }
+
+    fun nationalEventMatches(eventId:String):List<Stage5NationalEventMatch> {
+        val rows=mutableListOf<Stage5NationalEventMatch>()
+        readableDatabase.rawQuery("""SELECT r.id,h.display_name,a.display_name,r.home_games,r.away_games,r.scheduled_at,r.status
+            FROM national_event_results r JOIN national_teams h ON h.id=r.home_national_team_id
+            JOIN national_teams a ON a.id=r.away_national_team_id WHERE r.event_id=? ORDER BY r.scheduled_at""",arrayOf(eventId)).use { c ->
+            while(c.moveToNext())rows+=Stage5NationalEventMatch(c.getString(0),c.getString(1),c.getString(2),c.getInt(3),c.getInt(4),c.getLong(5),c.getString(6))
+        }
+        return rows
+    }
+
+    fun nationalEventBracket(eventId:String):List<Stage5BracketNode> {
+        val rows=mutableListOf<Stage5BracketNode>()
+        readableDatabase.rawQuery("""SELECT b.id,b.round_label,h.display_name,a.display_name,w.display_name,b.status,b.best_of
+            FROM national_event_bracket_nodes b LEFT JOIN national_teams h ON h.id=b.home_team_id
+            LEFT JOIN national_teams a ON a.id=b.away_team_id LEFT JOIN national_teams w ON w.id=b.winner_team_id
+            WHERE b.event_id=? ORDER BY b.round_order,b.match_order""",arrayOf(eventId)).use { c ->
+            while(c.moveToNext())rows+=Stage5BracketNode(c.getString(0),c.getString(1),rows.size+1,
+                if(c.isNull(2))null else c.getString(2),if(c.isNull(3))null else c.getString(3),
+                if(c.isNull(4))null else c.getString(4),c.getString(5),c.getInt(6))
+        }
+        return rows
+    }
+
     fun createNationalEvent(name:String,scope:String,format:String,bestOf:Int,startsAt:Long,endsAt:Long):String {
         require(name.isNotBlank() && scope in setOf("GLOBAL","CONTINENTAL","REGIONAL","INVITATIONAL")){"Nama atau cakupan event tidak valid."}
         require(format in setOf("ROUND_ROBIN","SINGLE_ELIMINATION","DOUBLE_ELIMINATION")){"Format event belum didukung oleh generator jadwal."}
@@ -652,7 +685,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
                 node("$prefix:WB:1",1,1,"Upper Semifinal",teams[0],teams[3])
                 node("$prefix:WB:2",1,2,"Upper Semifinal",teams[1],teams[2])
                 node("$prefix:UF:1",2,1,"Upper Final",hs="$prefix:WB:1",ho="WINNER",asrc="$prefix:WB:2",ao="WINNER")
-                node("$prefix:LS:1",2,1,"Lower Final",hs="$prefix:WB:1",ho="LOSER",asrc="$prefix:WB:2",ao="LOSER")
+                node("$prefix:LS:1",2,2,"Lower Semifinal",hs="$prefix:WB:1",ho="LOSER",asrc="$prefix:WB:2",ao="LOSER")
                 node("$prefix:LF:1",3,1,"Lower Final",hs="$prefix:UF:1",ho="LOSER",asrc="$prefix:LS:1",ao="WINNER")
                 node("$prefix:GF:1",4,1,"Grand Final",hs="$prefix:UF:1",ho="WINNER",asrc="$prefix:LF:1",ao="WINNER")
             }

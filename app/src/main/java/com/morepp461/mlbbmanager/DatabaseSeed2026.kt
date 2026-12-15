@@ -76,6 +76,18 @@ internal object DatabaseSeed2026 {
             check(result.packageId == MPL_STAFF_PACKAGE_ID) { "Unexpected MPL staff data package" }
         }
 
+        val fictionalPoolPackageId = "community.fictional-free-agents-2026"
+        val fictionalPoolImported = db.rawQuery(
+            "SELECT 1 FROM database_packages WHERE package_id=? LIMIT 1",
+            arrayOf(fictionalPoolPackageId)
+        ).use { it.moveToFirst() }
+        if (!fictionalPoolImported) {
+            val json = context.assets.open("database/seed/fictional-free-agents-2026.json")
+                .bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val result = DatabasePackageImporter(db).importJson(json)
+            check(result.packageId == fictionalPoolPackageId) { "Unexpected fictional free-agent package" }
+        }
+
         db.execSQL(
             "UPDATE database_packages SET is_active=0 WHERE is_active=1 AND package_id<>?",
             arrayOf(PACKAGE_ID)

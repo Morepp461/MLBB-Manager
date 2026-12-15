@@ -3,9 +3,11 @@
 Baseline: documentation v1.0  
 Active implementation branch: `feat/android-rust-foundation`
 
-## Stage 1 scope
+## Overall stage status
 
-Stage 1 delivers only the application/toolchain foundation. Game systems represented by placeholder navigation remain explicitly unimplemented and are scheduled in later stages.
+- **Stage 1 — Fondasi aplikasi dan toolchain: SELESAI**
+- **Next eligible stage: Stage 2 — Database game dan data dunia**
+- Stage 2 has not been started.
 
 ## Delivered foundation components
 
@@ -13,12 +15,28 @@ Stage 1 delivers only the application/toolchain foundation. Game systems represe
 - Android 10+ minimum SDK, landscape-only launcher activity, and offline/no-cloud-backup manifest policy.
 - Responsive dashboard shell with explicit placeholder labeling for future modules.
 - Career creation entry form and local SQLite career metadata persistence.
-- Transactional SQLite insert and input validation for the foundation career record.
-- Centralized local-only diagnostic logging and UI-level failure handling.
-- Rust library crate with a thin JNI bridge and deterministic seeded smoke-test function.
-- Native libraries built for arm64-v8a, armeabi-v7a, and x86_64.
-- CI checks Rust formatting, tests and clippy; builds Android; runs emulator instrumentation smoke tests; publishes debug APK artifact.
-- Instrumentation coverage for SQLite persistence across store recreation and Rust JNI loading/call determinism.
+- Transactional SQLite insert, input validation, and local error handling for the foundation career record.
+- SQLite persistence and invalid-input tests using Robolectric.
+- Centralized local-only diagnostic logging.
+- Rust library crate with a thin JNI bridge and deterministic seeded native smoke-test function.
+- Native libraries built and packaged for arm64-v8a, armeabi-v7a, and x86_64.
+- CI checks Rust formatting, Rust tests, clippy, Android debug build, JVM tests, Android instrumentation test compilation, packaged ABI libraries, and exported JNI symbol.
+- Successful debug APK artifact uploaded by GitHub Actions.
+
+## Stage 1 verification evidence
+
+- Rust formatting check: PASS.
+- Rust unit tests: PASS.
+- Rust clippy with warnings denied: PASS.
+- Android debug APK build: PASS.
+- Robolectric SQLite persistence and validation tests: PASS.
+- Android instrumentation test source compilation: PASS.
+- APK contains all three expected native library ABIs: PASS.
+- JNI entry point exported in the x86_64 native library: PASS.
+- GitHub Actions run: [49462244773](https://github.com/Morepp461/MLBB-Manager/actions/runs/49462244773).
+- Artifact: `mlbb-manager-debug-apk`.
+
+A device runtime smoke test was not executed in hosted CI. The available Linux runner has no hardware virtualization/KVM; the software-emulated Android device did not provide a compatible ADB target. The instrumentation tests remain available for execution on a real Android device or accelerated emulator. Final hardware/device compatibility testing remains part of Stage 8, not an unreported pass.
 
 ## Explicitly outside Stage 1
 

@@ -116,3 +116,18 @@ Secondary roles are explicitly assigned per player with an effectiveness penalty
 ## Stage 4 schema v6 — lifecycle integrity
 
 Schema v6 is an additive migration on top of Stage 4 schema v5. It adds `loans.returned_at` so a returned loan retains its original scheduled `ends_at` and gains a separate actual return timestamp. It also adds `staff_contract_terms.terminated_at` to preserve the original contract end date while recording early termination. Supporting indexes cover active loan and staff-contract lookups. The migration is idempotent and records migration history version 6.
+
+
+## Stage 4 data migration — schema v7
+
+Schema v7 retains the Stage 4 v6 domain schema and adds the bundled global MPL roster content through an idempotent seed migration. Existing v6 databases receive the same competition metadata and supplemental roster package as fresh installations; existing career data, roster memberships, contracts, loans and staff lifecycle records are preserved.
+
+The 2026 bundled world dataset now contains 76 organizations/teams, 362 player records, 362 season roster registrations, 21 staff records, 12 competition records and 20 competition-season records. The six active MPL regions are represented by:
+- Indonesia: 9 teams, MPL ID Season 18.
+- Philippines: 8 teams, MPL PH Season 18.
+- Malaysia: 8 teams, MPL MY Season 18.
+- Cambodia: 10 teams, MPL KH Season 11.
+- Singapore: 10 teams, MPL SG Season 12.
+- MENA: 8 teams, MPL MENA Season 10.
+
+The supplemental package is a text-only CC BY-SA 3.0 derivative with attribution in its manifest. A dedicated `REFERENCE_SNAPSHOT` validation mode accepts five-player professional roster snapshots while retaining the 10-player upper bound. This is restricted to bundled factual reference packages. Career-created and career-managed rosters continue to require 6–10 players through the career domain validation.

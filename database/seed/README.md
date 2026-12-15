@@ -19,7 +19,7 @@ File: `app/src/main/assets/database/seed/mpl-global-2026.json`
 - Source: Liquipedia Mobile Legends Wiki season roster pages; MPL PH cross-checked against Dot Esports and Joytify.
 - License: CC BY-SA 3.0. Redistribution must preserve attribution and use CC BY-SA 3.0 or a compatible license.
 - Snapshot: 2026-12-15.
-- Coverage: 44 first-team organizations, 294 player records and 295 season registrations across five additional active MPL regions:
+- Coverage: 44 first-team organizations, 294 player records and 294 season registrations across five additional active MPL regions:
   - MPL Philippines Season 18: 8 teams.
   - MPL Malaysia Season 18: 8 teams.
   - MPL Cambodia Season 11: 10 teams.
@@ -29,6 +29,8 @@ File: `app/src/main/assets/database/seed/mpl-global-2026.json`
 - The package includes the player entries shown in the team roster lists, including listed substitutes and DNP entries when included in the source snapshot. A reference snapshot may contain a five-player lineup; this does not weaken the 6–10 player rule for teams created or managed in a career.
 - Player birth dates, nationalities, attributes, salaries, contracts, and staff identities are omitted when they cannot be supported by the roster source. No player data is invented to pad a team.
 - No team logos, player portraits, game artwork, or other media are included.
+
+- Cambodia naming note: the official MPL Cambodia Season 11 source labels the women's roster Queen Phoenix, while Liquipedia uses Galaxy Phoenix for the same roster. The seed uses Queen Phoenix as the event name and retains Galaxy Phoenix as the organization alias.
 
 ### Development league roster snapshot
 
@@ -50,7 +52,7 @@ File: `app/src/main/assets/database/seed/development-leagues-2026.json`
 
 File: `app/src/main/assets/database/seed/mpl-global-staff-2026.json`
 
-- Coverage: 87 named staff and 87 team-staff assignments across 41 of the 44 supplemental MPL teams.
+- Coverage: 94 named staff and 94 team-staff assignments across 43 of the 44 supplemental MPL teams.
 - EverGarden has no named staff identity in the consulted season source; no placeholder staff identity is fabricated.
 - Sources include the 2026 MPL PH, MY, KH, SG and MENA season roster pages and cross-checks listed in the package manifest.
 - License marker: `FACTUAL_REFERENCE`. This identifies the package as factual names/roles only and does not claim that every source grants an open redistribution license. Legal review is required before third-party redistribution.

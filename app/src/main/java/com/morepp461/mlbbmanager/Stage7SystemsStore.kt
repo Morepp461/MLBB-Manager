@@ -134,7 +134,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             val debt = db.rawQuery("SELECT outstanding_usd,accrued_interest_usd,organization_id,maturity_at,status FROM organization_debts WHERE id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(debtId)).use {
                 require(it.moveToFirst()) { "Debt is not active" }; arrayOf(it.getLong(0).toString(),it.getLong(1).toString(),it.getString(2),it.getLong(3).toString(),it.getString(4))
             }
-            require(amountUsd <= debt.first + debt.second) { "Payment exceeds outstanding principal and accrued interest" }
+            require(amountUsd <= debt[0].toLong() + debt[1].toLong()) { "Payment exceeds outstanding principal and accrued interest" }
             val principal = debt[0].toLong()
             val accruedInterest = debt[1].toLong()
             val interestPaid = minOf(amountUsd, accruedInterest)

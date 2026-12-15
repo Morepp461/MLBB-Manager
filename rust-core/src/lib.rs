@@ -98,7 +98,8 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_trainingFatig
 
 #[no_mangle]
 pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_recoveryFatigueDelta(
-    _env: JNIEnv, _class: JClass,
+    _env: JNIEnv,
+    _class: JClass,
 ) -> jint {
     crate::domain::recovery_fatigue_delta() as jint
 }

@@ -321,7 +321,6 @@ internal object Stage5Schema {
                 arrayOf(firstStage,p.id))
             if(p.playoff!="NONE") db.execSQL("UPDATE stages SET format_key=? WHERE season_id IN (SELECT id FROM competition_seasons WHERE competition_id=? AND season_label LIKE '%2026%') AND stage_order=2",
                 arrayOf(p.playoff,p.id))
-        }
             val slotRows=mutableListOf<Array<String?>>()
             db.rawQuery("""SELECT s.id,t.id,t.organization_id,t.name,COALESCE(t.country_id,o.country_id),c.region_id,t.team_type
                 FROM competition_seasons s JOIN competitions c ON c.id=s.competition_id

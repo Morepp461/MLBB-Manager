@@ -358,7 +358,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
                 if(c.isNull(6)) null else c.getString(6),if(c.isNull(10)) null else c.getString(10),
                 c.getInt(7),if(c.isNull(8)) null else c.getString(8),c.getInt(9),
                 if(c.isNull(11)) null else c.getInt(11),if(c.isNull(12)) null else c.getInt(12),
-                if(c.isNull(13)) null else c.getString(13),if(c.isNull(14)) null else c.getString(14))
+                if(c.isNull(13)) null else c.getString(13),if(c.isNull(14)) null else c.getString(14),\n                c.getInt(15),c.getInt(16),c.getInt(17),c.getInt(18),c.getInt(19),c.getInt(20))
         }
     }
 

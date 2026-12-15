@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -28,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,26 +53,46 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        val store = CareerStore(this)
+        careerStore = CareerStore(this)
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = Canvas) {
-                    ManagerApp(store)
+                    ManagerApp(careerStore)
                 }
             }
         }
+    }
+
+    private lateinit var careerStore: CareerStore
+
+    override fun onDestroy() {
+        if (::careerStore.isInitialized) careerStore.close()
+        super.onDestroy()
     }
 }
 
 @Composable
 private fun ManagerApp(store: CareerStore) {
-    var career by remember { mutableStateOf(store.loadCareer()) }
-    var showCreate by remember { mutableStateOf(career == null) }
+    var career by remember { mutableStateOf<Career?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var showCreate by remember { mutableStateOf(false) }
     var selectedPage by remember { mutableStateOf("Dashboard") }
+
+    LaunchedEffect(store) {
+        runCatching { store.loadCareer() }
+            .onSuccess {
+                career = it
+                showCreate = it == null
+            }
+            .onFailure {
+                AppLogger.error("Failed to load local career metadata", it)
+                errorMessage = "Local career data could not be loaded. Your existing data was not overwritten."
+            }
+    }
 
     Row(Modifier.fillMaxSize().background(Canvas)) {
         Column(
-            Modifier.width(190.dp).fillMaxHeight().background(Panel).padding(16.dp),
+            Modifier.width(190.dp).fillMaxHeight().background(Panel).padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text("MLBB", color = Accent, fontSize = 15.sp, fontWeight = FontWeight.Black)
@@ -86,7 +109,7 @@ private fun ManagerApp(store: CareerStore) {
                     Text(if (selectedPage == page) "▌  $page" else "   $page", modifier = Modifier.fillMaxWidth(), fontSize = 12.sp)
                 }
             }
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(8.dp))
             Text("BUILD 0.1.0 • OFFLINE", color = Muted, fontSize = 9.sp)
         }
 
@@ -99,6 +122,12 @@ private fun ManagerApp(store: CareerStore) {
                 Text("● LOCAL SAVE", color = Color(0xFF79C99A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(18.dp))
+            errorMessage?.let { message ->
+                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF3A2226))) {
+                    Text(message, color = White, modifier = Modifier.padding(12.dp), fontSize = 12.sp)
+                }
+                Spacer(Modifier.height(10.dp))
+            }
             if (selectedPage == "Dashboard") {
                 if (career == null) {
                     EmptyCareerCard(onCreate = { showCreate = true })
@@ -115,9 +144,17 @@ private fun ManagerApp(store: CareerStore) {
         CreateCareerDialog(
             onDismiss = { showCreate = false },
             onCreate = { manager, organization, difficulty ->
-                career = store.createCareer(manager, organization, difficulty)
-                selectedPage = "Dashboard"
-                showCreate = false
+                runCatching { store.createCareer(manager, organization, difficulty) }
+                    .onSuccess {
+                        career = it
+                        errorMessage = null
+                        selectedPage = "Dashboard"
+                        showCreate = false
+                    }
+                    .onFailure {
+                        AppLogger.error("Failed to create local career metadata", it)
+                        errorMessage = "Career could not be saved. Check available device storage and try again."
+                    }
             }
         )
     }

@@ -1,0 +1,758 @@
+{
+  "manifest": {
+    "package_id": "community.fictional-free-agents-2026",
+    "version": "1.0.0",
+    "content_schema_version": 1,
+    "min_game_version": "0.1.0",
+    "license_id": "CC0-1.0",
+    "source_name": "MLBB Manager original fictional free-agent and staff pool",
+    "source_url": null,
+    "attribution": "All identities in this package are original fictional characters created for MLBB Manager. They do not represent real esports players or staff. Names are assigned to country codes according to culturally plausible naming conventions; nationality is explicitly recorded. CC0-1.0. Snapshot: 2026-12-15.",
+    "author": "MLBB Manager data pack maintainers",
+    "record_snapshot_date": "2026-12-15",
+    "roster_validation_mode": "CAREER"
+  },
+  "organizations": [],
+  "teams": [],
+  "players": [
+    {
+      "id": "fa26-id-01",
+      "display_name": "Raka Pratama",
+      "birth_date": "2003-04-12",
+      "nationality_country_id": "ID",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-id-02",
+      "display_name": "Dimas Arya",
+      "birth_date": "2004-09-03",
+      "nationality_country_id": "ID",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-id-03",
+      "display_name": "Fajar Nugroho",
+      "birth_date": "2002-11-21",
+      "nationality_country_id": "ID",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-id-04",
+      "display_name": "Rizky Mahendra",
+      "birth_date": "2005-02-17",
+      "nationality_country_id": "ID",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-id-05",
+      "display_name": "Bagas Saputra",
+      "birth_date": "2003-07-08",
+      "nationality_country_id": "ID",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-ph-01",
+      "display_name": "Miguel Santos",
+      "birth_date": "2003-01-14",
+      "nationality_country_id": "PH",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-ph-02",
+      "display_name": "Paolo Reyes",
+      "birth_date": "2004-05-29",
+      "nationality_country_id": "PH",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-ph-03",
+      "display_name": "Joaquin Dela Cruz",
+      "birth_date": "2002-08-11",
+      "nationality_country_id": "PH",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-ph-04",
+      "display_name": "Gabriel Mendoza",
+      "birth_date": "2005-03-22",
+      "nationality_country_id": "PH",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-ph-05",
+      "display_name": "Rafael Bautista",
+      "birth_date": "2003-12-02",
+      "nationality_country_id": "PH",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-my-01",
+      "display_name": "Aiman Hakimi",
+      "birth_date": "2003-06-10",
+      "nationality_country_id": "MY",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-my-02",
+      "display_name": "Haziq Firdaus",
+      "birth_date": "2004-02-19",
+      "nationality_country_id": "MY",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-my-03",
+      "display_name": "Amirul Danish",
+      "birth_date": "2002-10-07",
+      "nationality_country_id": "MY",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-my-04",
+      "display_name": "Wei Jian Lim",
+      "birth_date": "2005-04-25",
+      "nationality_country_id": "MY",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-my-05",
+      "display_name": "Khai Ren Tan",
+      "birth_date": "2003-09-16",
+      "nationality_country_id": "MY",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-sg-01",
+      "display_name": "Ethan Tan",
+      "birth_date": "2003-03-18",
+      "nationality_country_id": "SG",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-sg-02",
+      "display_name": "Lucas Goh",
+      "birth_date": "2004-07-24",
+      "nationality_country_id": "SG",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-sg-03",
+      "display_name": "Darren Lim",
+      "birth_date": "2002-12-09",
+      "nationality_country_id": "SG",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-sg-04",
+      "display_name": "Irfan Rahman",
+      "birth_date": "2005-01-30",
+      "nationality_country_id": "SG",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-sg-05",
+      "display_name": "Ryan Chua",
+      "birth_date": "2003-08-05",
+      "nationality_country_id": "SG",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-kh-01",
+      "display_name": "Sokha Vann",
+      "birth_date": "2003-02-13",
+      "nationality_country_id": "KH",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-kh-02",
+      "display_name": "Dara Chea",
+      "birth_date": "2004-06-26",
+      "nationality_country_id": "KH",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-kh-03",
+      "display_name": "Piseth Lim",
+      "birth_date": "2002-09-15",
+      "nationality_country_id": "KH",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-kh-04",
+      "display_name": "Sovann Rith",
+      "birth_date": "2005-05-20",
+      "nationality_country_id": "KH",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-kh-05",
+      "display_name": "Borey Chan",
+      "birth_date": "2003-11-04",
+      "nationality_country_id": "KH",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-th-01",
+      "display_name": "Nattapong Srisai",
+      "birth_date": "2003-04-27",
+      "nationality_country_id": "TH",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-th-02",
+      "display_name": "Thanawat Chaiyaporn",
+      "birth_date": "2004-08-12",
+      "nationality_country_id": "TH",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-th-03",
+      "display_name": "Kittisak Wongsa",
+      "birth_date": "2002-10-30",
+      "nationality_country_id": "TH",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-th-04",
+      "display_name": "Pongsakorn Rattanakul",
+      "birth_date": "2005-02-08",
+      "nationality_country_id": "TH",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-th-05",
+      "display_name": "Phurin Kanjana",
+      "birth_date": "2003-12-19",
+      "nationality_country_id": "TH",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-eg-01",
+      "display_name": "Omar Hassan",
+      "birth_date": "2003-01-26",
+      "nationality_country_id": "EG",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-eg-02",
+      "display_name": "Youssef Mahmoud",
+      "birth_date": "2004-05-13",
+      "nationality_country_id": "EG",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-eg-03",
+      "display_name": "Karim Adel",
+      "birth_date": "2002-07-31",
+      "nationality_country_id": "EG",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-eg-04",
+      "display_name": "Mostafa Nabil",
+      "birth_date": "2005-03-06",
+      "nationality_country_id": "EG",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-eg-05",
+      "display_name": "Ahmed Samir",
+      "birth_date": "2003-09-22",
+      "nationality_country_id": "EG",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-sa-01",
+      "display_name": "Fahad Alharbi",
+      "birth_date": "2003-02-16",
+      "nationality_country_id": "SA",
+      "primary_role_id": "exp",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-sa-02",
+      "display_name": "Saud Alqahtani",
+      "birth_date": "2004-06-08",
+      "nationality_country_id": "SA",
+      "primary_role_id": "jungle",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-sa-03",
+      "display_name": "Nawaf Alotaibi",
+      "birth_date": "2002-11-12",
+      "nationality_country_id": "SA",
+      "primary_role_id": "mid",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-sa-04",
+      "display_name": "Turki Almutairi",
+      "birth_date": "2005-04-03",
+      "nationality_country_id": "SA",
+      "primary_role_id": "gold",
+      "is_active": true,
+      "is_fictional": true
+    },
+    {
+      "id": "fa26-sa-05",
+      "display_name": "Abdulaziz Alzahrani",
+      "birth_date": "2003-08-27",
+      "nationality_country_id": "SA",
+      "primary_role_id": "roam",
+      "is_active": true,
+      "is_fictional": true
+    }
+  ],
+  "player_citizenships": [
+    {
+      "player_id": "fa26-id-01",
+      "country_id": "ID",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-id-02",
+      "country_id": "ID",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-id-03",
+      "country_id": "ID",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-id-04",
+      "country_id": "ID",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-id-05",
+      "country_id": "ID",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-ph-01",
+      "country_id": "PH",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-ph-02",
+      "country_id": "PH",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-ph-03",
+      "country_id": "PH",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-ph-04",
+      "country_id": "PH",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-ph-05",
+      "country_id": "PH",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-my-01",
+      "country_id": "MY",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-my-02",
+      "country_id": "MY",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-my-03",
+      "country_id": "MY",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-my-04",
+      "country_id": "MY",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-my-05",
+      "country_id": "MY",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-sg-01",
+      "country_id": "SG",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-sg-02",
+      "country_id": "SG",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-sg-03",
+      "country_id": "SG",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-sg-04",
+      "country_id": "SG",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-sg-05",
+      "country_id": "SG",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-kh-01",
+      "country_id": "KH",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-kh-02",
+      "country_id": "KH",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-kh-03",
+      "country_id": "KH",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-kh-04",
+      "country_id": "KH",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-kh-05",
+      "country_id": "KH",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-th-01",
+      "country_id": "TH",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-th-02",
+      "country_id": "TH",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-th-03",
+      "country_id": "TH",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-th-04",
+      "country_id": "TH",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-th-05",
+      "country_id": "TH",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-eg-01",
+      "country_id": "EG",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-eg-02",
+      "country_id": "EG",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-eg-03",
+      "country_id": "EG",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-eg-04",
+      "country_id": "EG",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-eg-05",
+      "country_id": "EG",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-sa-01",
+      "country_id": "SA",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-sa-02",
+      "country_id": "SA",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-sa-03",
+      "country_id": "SA",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-sa-04",
+      "country_id": "SA",
+      "is_primary": true
+    },
+    {
+      "player_id": "fa26-sa-05",
+      "country_id": "SA",
+      "is_primary": true
+    }
+  ],
+  "player_attributes": [],
+  "heroes": [],
+  "player_hero_proficiencies": [],
+  "staff": [
+    {
+      "id": "fst26-id-01",
+      "display_name": "Arif Wicaksono",
+      "specialization": "Head Coach",
+      "country_id": "ID",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-id-02",
+      "display_name": "Bima Kurniawan",
+      "specialization": "Analyst",
+      "country_id": "ID",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-id-03",
+      "display_name": "Nanda Permana",
+      "specialization": "Scout",
+      "country_id": "ID",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-ph-01",
+      "display_name": "Marco Villanueva",
+      "specialization": "Head Coach",
+      "country_id": "PH",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-ph-02",
+      "display_name": "Andrei Garcia",
+      "specialization": "Analyst",
+      "country_id": "PH",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-ph-03",
+      "display_name": "Luis Fernandez",
+      "specialization": "Scout",
+      "country_id": "PH",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-my-01",
+      "display_name": "Farid Iskandar",
+      "specialization": "Head Coach",
+      "country_id": "MY",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-my-02",
+      "display_name": "Jason Lee",
+      "specialization": "Analyst",
+      "country_id": "MY",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-my-03",
+      "display_name": "Syafiq Azman",
+      "specialization": "Scout",
+      "country_id": "MY",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-sg-01",
+      "display_name": "Adrian Koh",
+      "specialization": "Head Coach",
+      "country_id": "SG",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-sg-02",
+      "display_name": "Muhammad Faizal",
+      "specialization": "Analyst",
+      "country_id": "SG",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-sg-03",
+      "display_name": "Nicholas Ong",
+      "specialization": "Scout",
+      "country_id": "SG",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-kh-01",
+      "display_name": "Vicheka Sok",
+      "specialization": "Head Coach",
+      "country_id": "KH",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-kh-02",
+      "display_name": "Davy Chum",
+      "specialization": "Analyst",
+      "country_id": "KH",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-kh-03",
+      "display_name": "Rithy Khem",
+      "specialization": "Scout",
+      "country_id": "KH",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-th-01",
+      "display_name": "Anurak Boonmee",
+      "specialization": "Head Coach",
+      "country_id": "TH",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-th-02",
+      "display_name": "Sakchai Prasert",
+      "specialization": "Analyst",
+      "country_id": "TH",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-th-03",
+      "display_name": "Kritsada Charoen",
+      "specialization": "Scout",
+      "country_id": "TH",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-eg-01",
+      "display_name": "Tarek Ibrahim",
+      "specialization": "Head Coach",
+      "country_id": "EG",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-eg-02",
+      "display_name": "Mahmoud Farouk",
+      "specialization": "Analyst",
+      "country_id": "EG",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-eg-03",
+      "display_name": "Amr Khaled",
+      "specialization": "Scout",
+      "country_id": "EG",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-sa-01",
+      "display_name": "Khalid Alshammari",
+      "specialization": "Head Coach",
+      "country_id": "SA",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-sa-02",
+      "display_name": "Faisal Alghamdi",
+      "specialization": "Analyst",
+      "country_id": "SA",
+      "is_fictional": true
+    },
+    {
+      "id": "fst26-sa-03",
+      "display_name": "Abdullah Alenezi",
+      "specialization": "Scout",
+      "country_id": "SA",
+      "is_fictional": true
+    }
+  ],
+  "staff_attributes": [],
+  "team_staff": [],
+  "roster_registrations": [],
+  "competitions": []
+}

@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val Canvas = Color(0xFF101116)
 private val Panel = Color(0xFF1A1C24)
@@ -77,9 +81,10 @@ private fun ManagerApp(store: CareerStore) {
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showCreate by remember { mutableStateOf(false) }
     var selectedPage by remember { mutableStateOf("Dashboard") }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(store) {
-        runCatching { store.loadCareer() }
+        runCatching { withContext(Dispatchers.IO) { store.loadCareer() } }
             .onSuccess {
                 career = it
                 showCreate = it == null
@@ -144,17 +149,21 @@ private fun ManagerApp(store: CareerStore) {
         CreateCareerDialog(
             onDismiss = { showCreate = false },
             onCreate = { manager, organization, difficulty ->
-                runCatching { store.createCareer(manager, organization, difficulty) }
-                    .onSuccess {
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            store.createCareer(manager, organization, difficulty)
+                        }
+                    }.onSuccess {
                         career = it
                         errorMessage = null
                         selectedPage = "Dashboard"
                         showCreate = false
-                    }
-                    .onFailure {
+                    }.onFailure {
                         AppLogger.error("Failed to create local career metadata", it)
                         errorMessage = "Career could not be saved. Check available device storage and try again."
                     }
+                }
             }
         )
     }

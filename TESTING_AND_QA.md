@@ -94,9 +94,10 @@ No release until:
 - Scouting writes an uncertainty range rather than exposing exact potential as a report.
 - Training validates team membership, focus and intensity, applies bounded attribute gain/fatigue, and records a session; recovery updates player condition.
 - Scrim planning/completion records result and chemistry events.
-- Contract offers validate expiry/ownership/terms; acceptance creates a contract and roster membership atomically; renewal requires an active roster membership and active contract.
+- Contract offers validate expiry/ownership/terms; the UI exposes pending offer accept/reject; decisions are career-scoped and acceptance creates a contract and roster membership atomically; renewal requires an active roster membership and active contract.
 - Permanent transfer terminates the parent contract, closes the previous membership, writes transfer history, and creates the destination contract/membership in one transaction.
-- Loan creates a loan record, moves active membership without terminating the parent contract, and return restores membership to the parent club while preserving scheduled expiry and recording actual return time.
+- Loan creates a loan record, moves active membership without terminating the parent contract, cannot exceed the parent contract's remaining term, and return restores membership to the parent club while preserving scheduled expiry and recording actual return time.
+- Training plans are deactivated atomically when a player leaves a team through release, promotion, transfer, or loan.
 - Recovery rejects players outside the active career team's roster; scrim completion rejects records outside the active career.
 - Transfer and loan source membership must belong to the organization holding the active player contract.
 - Foreign-key and database integrity checks remain clean after representative Stage 4 operations.

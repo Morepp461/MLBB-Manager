@@ -165,6 +165,8 @@ private fun CreateCareerScreen(
     var organization by remember { mutableStateOf<String?>(null) }
     var orgName by remember { mutableStateOf("") }
     var owner by remember { mutableStateOf("") }
+    var ownerPersonality by remember { mutableStateOf("BALANCED") }
+    var initialCapital by remember { mutableStateOf("") }
     var competition by remember { mutableStateOf<String?>(null) }
     var slot by remember { mutableStateOf<String?>(null) }
     var target by remember { mutableStateOf("TOP_HALF") }
@@ -244,13 +246,16 @@ private fun CreateCareerScreen(
                     OutlinedTextField(academyStaffPlan,{academyStaffPlan=it},label={Text("Academy staff plan")},modifier=Modifier.fillMaxWidth())
                     Text("Owner dan target board",color=White,fontWeight=FontWeight.SemiBold)
                     OutlinedTextField(owner,{owner=it},label={Text("Owner name")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                    Text("Owner personality",color=Muted,fontSize=11.sp)
+                    ChoiceRow(listOf("Balanced" to "BALANCED","Ambitious" to "AMBITIOUS","Patient" to "PATIENT","Strict" to "STRICT","Investor" to "INVESTOR","Development-focused" to "DEVELOPMENT_FOCUSED"),ownerPersonality){ownerPersonality=it}
+                    OutlinedTextField(initialCapital,{initialCapital=it.filter(Char::isDigit)},label={Text("Starting capital (USD)")},singleLine=true,modifier=Modifier.fillMaxWidth())
                     ChoiceRow(listOf("Survive" to "SURVIVE","Top half" to "TOP_HALF","Playoffs" to "PLAYOFFS","Championship" to "CHAMPIONSHIP","Player development" to "DEVELOPMENT"),target){target=it}
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick={creationStep=1}){Text("BACK")}
                         Button(onClick={
                             onCreate(CareerStartOptions(managerName=manager,birthDate=birthDate.takeIf{it.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))},
                                 countryId=country.takeIf{it.isNotBlank()},background=background,difficulty=difficulty,mode=mode,
-                                organizationName=orgName,organizationCountryId=organizationCountry.takeIf{it.isNotBlank()},competitionId=competition,slotId=slot,ownerName=owner,
+                                organizationName=orgName,organizationCountryId=organizationCountry.takeIf{it.isNotBlank()},competitionId=competition,slotId=slot,ownerName=owner,ownerPersonality=ownerPersonality,initialCapitalUsd=initialCapital.toLongOrNull() ?: 0,
                                 boardTargetType=target,boardTargetValue=target.replace('_',' ').lowercase().replaceFirstChar{it.uppercase()},
                                 firstTeamRosterTarget=firstRoster,academyRosterTarget=academyRoster,
                                 firstTeamStaffPlan=firstStaffPlan,academyStaffPlan=academyStaffPlan,
@@ -259,7 +264,7 @@ private fun CreateCareerScreen(
                                 initialSigningBonusUsd=signingBonus.toLongOrNull() ?: 0,
                                 initialPerformanceBonusUsd=performanceBonus.toLongOrNull() ?: 0,
                                 initialDismissalCompensationUsd=dismissalCompensation.toLongOrNull() ?: 0))
-                        },enabled=owner.isNotBlank() && firstStaffPlan.isNotBlank() && academyStaffPlan.isNotBlank() && (initialSalary.toLongOrNull() ?: 0)>0,colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("CREATE ORGANIZATION")}
+                        },enabled=owner.isNotBlank() && firstStaffPlan.isNotBlank() && academyStaffPlan.isNotBlank() && (initialSalary.toLongOrNull() ?: 0)>0 && (initialCapital.toLongOrNull() ?: 0)>0,colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("CREATE ORGANIZATION")}
                     }
                 }
             }

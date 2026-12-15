@@ -88,14 +88,9 @@ class Stage5CompetitionTest {
         val store=CompetitionManagementStore(context)
         store.initializeSeason("mpl-id-s18-2026")
         val all=store.fixtures("mpl-id-s18-2026")
-        val seen=mutableSetOf<String>()
-        all.forEach { f ->
-            if(seen.size<9) {
-                store.recordResult(f.id,2,0)
-                seen+=f.homeTeam;seen+=f.awayTeam
-            }
-        }
-        assertEquals(9,seen.size)
+        all.forEach { fixture -> store.recordResult(fixture.id,2,0) }
+        assertEquals(9,store.standings("mpl-id-s18-2026").size)
+        assertTrue(store.standings("mpl-id-s18-2026").all{it.played>0})
         assertEquals(9,store.buildPlayoffBracket("mpl-id-s18-2026"))
         val first=store.bracket("mpl-id-s18-2026").first{it.status=="READY"}
         val fixtureId=first.id

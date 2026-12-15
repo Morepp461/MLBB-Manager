@@ -61,6 +61,7 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             while(c.moveToNext()) teams+=c.getString(0) to c.getString(1)
         }
         require(teams.size>=2) { "Minimal dua tim dengan registrasi aktif diperlukan untuk membuat jadwal." }
+        if(profile[0].startsWith("SWISS")) require(teams.size==16) { "Swiss profile ini membutuhkan tepat 16 tim terdaftar." }
         val existing=q(db,"SELECT COUNT(*) FROM fixtures f JOIN stages st ON st.id=f.stage_id WHERE st.season_id=?",arrayOf(seasonId))?.toIntOrNull() ?: 0
         require(existing==0) { "Jadwal season ini sudah dibuat; jadwal tidak akan digandakan." }
         db.beginTransaction()
@@ -72,32 +73,24 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
                     put("registered_at",System.currentTimeMillis())
                 })
             }
-            val grouped=if(profile[3].toInt()>0) teams.chunked((teams.size+1)/2) else listOf(teams)
             val start=profile[5]?.let { runCatching{LocalDate.parse(it)}.getOrNull() } ?: LocalDate.now()
             val zone=ZoneId.of("Asia/Jakarta")
             var fixtureCount=0
-            grouped.forEachIndexed { groupIndex,group ->
-                val rounds=roundRobin(group.map{it.first},profile[1].toInt())
-                rounds.forEachIndexed { roundIndex,round ->
-                    val day=start.plusDays((roundIndex*7L)+(groupIndex*2L))
-                    round.forEachIndexed { matchIndex,pair ->
-                        val id="st5-${seasonId}-g${groupIndex+1}-r${roundIndex+1}-m${matchIndex+1}"
-                        val scheduled=ZonedDateTime.of(day.year,day.monthValue,day.dayOfMonth,19,0,0,0,zone).toInstant().toEpochMilli()
-                        db.insertOrThrow("fixtures",null,ContentValues().apply {
-                            put("id",id);put("stage_id",stageId);put("home_team_id",pair.first);put("away_team_id",pair.second)
-                            put("scheduled_at",scheduled);put("status","SCHEDULED")
-                        })
-                        val roundLabel=if(profile[3].toInt()>0) "Group ${if(groupIndex==0) "A" else "B"} • Round ${roundIndex+1}" else "Round ${roundIndex+1}"
-                        db.insertOrThrow("fixture_metadata",null,ContentValues().apply {
-                            put("fixture_id",id);put("round_label",roundLabel);put("timezone_id","Asia/Jakarta")
-                            put("best_of",profile[2].toInt());put("event_type","MATCH")
-                        })
-                        db.insertOrThrow("calendar_events",null,ContentValues().apply {
-                            put("id","cal:$id");put("event_type","MATCH");put("title","${pair.first} vs ${pair.second}")
-                            put("starts_at",scheduled);put("timezone_id","Asia/Jakarta");put("competition_season_id",seasonId)
-                            put("fixture_id",id);put("status","SCHEDULED");put("created_at",System.currentTimeMillis())
-                        })
-                        fixtureCount++
+            if(profile[0].startsWith("SWISS")) {
+                val pairs=teams.sortedBy { it.first }.chunked(2).map { it[0].first to it[1].first }
+                pairs.forEachIndexed { index,pair ->
+                    fixtureCount+=insertFixture(db,seasonId,stageId,pair,start,1,index+1,profile[2].toInt(),"Swiss Round 1 • 0-0")
+                }
+            } else {
+                val grouped=if(profile[3].toInt()>0) teams.chunked((teams.size+1)/2) else listOf(teams)
+                grouped.forEachIndexed { groupIndex,group ->
+                    val rounds=roundRobin(group.map{it.first},profile[1].toInt())
+                    rounds.forEachIndexed { roundIndex,round ->
+                        val day=start.plusDays((roundIndex*7L)+(groupIndex*2L))
+                        round.forEachIndexed { matchIndex,pair ->
+                            val label=if(profile[3].toInt()>0) "Group ${if(groupIndex==0) "A" else "B"} • Round ${roundIndex+1}" else "Round ${roundIndex+1}"
+                            fixtureCount+=insertFixture(db,seasonId,stageId,pair,day,roundIndex+1,matchIndex+1,profile[2].toInt(),label,groupIndex+1)
+                        }
                     }
                 }
             }
@@ -111,6 +104,72 @@ class CompetitionManagementStore(context:Context):GameDatabase(context) {
             db.setTransactionSuccessful()
             return fixtureCount
         } finally { db.endTransaction() }
+    }
+
+    private fun insertFixture(db:SQLiteDatabase,seasonId:String,stageId:String,pair:Pair<String,String>,day:LocalDate,
+                              round:Int,index:Int,bestOf:Int,label:String,group:Int=1):Int {
+        val id="st5:$seasonId:g$group:r$round:m$index"
+        val zone=ZoneId.of("Asia/Jakarta")
+        val scheduled=ZonedDateTime.of(day.year,day.monthValue,day.dayOfMonth,19,0,0,0,zone).toInstant().toEpochMilli()
+        db.insertOrThrow("fixtures",null,ContentValues().apply {
+            put("id",id);put("stage_id",stageId);put("home_team_id",pair.first);put("away_team_id",pair.second)
+            put("scheduled_at",scheduled);put("status","SCHEDULED")
+        })
+        db.insertOrThrow("fixture_metadata",null,ContentValues().apply {
+            put("fixture_id",id);put("round_label",label);put("round_number",round);put("timezone_id","Asia/Jakarta")
+            put("best_of",bestOf);put("event_type","MATCH")
+        })
+        val home=q(db,"SELECT name FROM teams WHERE id=?",arrayOf(pair.first)) ?: pair.first
+        val away=q(db,"SELECT name FROM teams WHERE id=?",arrayOf(pair.second)) ?: pair.second
+        db.insertOrThrow("calendar_events",null,ContentValues().apply {
+            put("id","cal:$id");put("event_type","MATCH");put("title","$home vs $away")
+            put("starts_at",scheduled);put("timezone_id","Asia/Jakarta");put("competition_season_id",seasonId)
+            put("fixture_id",id);put("status","SCHEDULED");put("created_at",System.currentTimeMillis())
+        })
+        return 1
+    }
+
+    fun generateNextSwissRound(seasonId:String):Int {
+        val db=writableDatabase
+        val format=q(db,"SELECT p.format_key FROM competition_format_profiles p JOIN competition_seasons s ON s.competition_id=p.competition_id WHERE s.id=?",arrayOf(seasonId))
+        require(format?.startsWith("SWISS")==true) { "Season ini tidak menggunakan Swiss System." }
+        val stageId=q(db,"SELECT id FROM stages WHERE season_id=? ORDER BY stage_order LIMIT 1",arrayOf(seasonId)) ?: error("Stage Swiss tidak ditemukan.")
+        val currentRound=q(db,"SELECT COALESCE(MAX(m.round_number),0) FROM fixture_metadata m JOIN fixtures f ON f.id=m.fixture_id JOIN stages st ON st.id=f.stage_id WHERE st.season_id=?",arrayOf(seasonId))?.toIntOrNull() ?: 0
+        require(currentRound in 1..4) { "Tidak ada ronde Swiss berikutnya atau seluruh lima ronde sudah dijadwalkan." }
+        val pending=q(db,"SELECT COUNT(*) FROM fixtures f JOIN fixture_metadata m ON m.fixture_id=f.id JOIN stages st ON st.id=f.stage_id WHERE st.season_id=? AND m.round_number=? AND f.status<>'COMPLETED'",arrayOf(seasonId,currentRound.toString()))?.toIntOrNull() ?: 0
+        require(pending==0) { "Semua pertandingan ronde Swiss saat ini harus selesai sebelum ronde berikutnya dibuat." }
+        val records=mutableListOf<Triple<String,Int,Int>>()
+        db.rawQuery("SELECT team_id FROM competition_entries WHERE season_id=? AND entry_status='ACTIVE' ORDER BY seed",arrayOf(seasonId)).use { c ->
+            while(c.moveToNext()) {
+                val id=c.getString(0)
+                val wins=q(db,"SELECT COUNT(*) FROM fixtures f JOIN stages st ON st.id=f.stage_id JOIN fixture_results r ON r.fixture_id=f.id WHERE st.season_id=? AND r.winner_team_id=?",arrayOf(seasonId,id))?.toIntOrNull() ?: 0
+                val losses=q(db,"SELECT COUNT(*) FROM fixtures f JOIN stages st ON st.id=f.stage_id JOIN fixture_results r ON r.fixture_id=f.id WHERE st.season_id=? AND r.winner_team_id IS NOT NULL AND ((f.home_team_id=? AND r.winner_team_id<>?) OR (f.away_team_id=? AND r.winner_team_id<>?))",arrayOf(seasonId,id,id,id,id))?.toIntOrNull() ?: 0
+                if(wins>=3) db.execSQL("UPDATE competition_entries SET entry_status='QUALIFIED' WHERE season_id=? AND team_id=?",arrayOf(seasonId,id))
+                else if(losses>=3) db.execSQL("UPDATE competition_entries SET entry_status='ELIMINATED' WHERE season_id=? AND team_id=?",arrayOf(seasonId,id))
+                else records+=Triple(id,wins,losses)
+            }
+        }
+        require(records.size>=2 && records.size%2==0) { "Swiss pairing tidak dapat dibentuk dari jumlah peserta yang masih aktif." }
+        val opponents=mutableMapOf<String,MutableSet<String>>()
+        db.rawQuery("SELECT f.home_team_id,f.away_team_id FROM fixtures f JOIN stages st ON st.id=f.stage_id WHERE st.season_id=?",arrayOf(seasonId)).use { c ->
+            while(c.moveToNext()) { opponents.getOrPut(c.getString(0)){mutableSetOf()}+=c.getString(1);opponents.getOrPut(c.getString(1)){mutableSetOf()}+=c.getString(0) }
+        }
+        val remaining=records.sortedWith(compareByDescending<Triple<String,Int,Int>>{it.second}.thenBy{it.third}.thenBy{it.first}).map{it.first}.toMutableList()
+        val pairs=mutableListOf<Pair<String,String>>()
+        while(remaining.isNotEmpty()) {
+            val home=remaining.removeAt(0)
+            val index=remaining.indexOfFirst { it !in (opponents[home] ?: emptySet()) }
+            require(index>=0) { "Tidak ditemukan pairing tanpa rematch untuk ronde Swiss." }
+            pairs+=home to remaining.removeAt(index)
+        }
+        val start=q(db,"SELECT starts_at FROM competition_seasons WHERE id=?",arrayOf(seasonId))?.let{runCatching{LocalDate.parse(it)}.getOrNull()} ?: LocalDate.now()
+        val day=start.plusDays(currentRound*7L)
+        db.beginTransaction()
+        try {
+            pairs.forEachIndexed { index,pair -> insertFixture(db,seasonId,stageId,pair,day,currentRound+1,index+1,5,"Swiss Round ${currentRound+1}") }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        return pairs.size
     }
 
     private fun roundRobin(input:List<String>,legs:Int):List<List<Pair<String,String>>> {

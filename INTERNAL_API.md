@@ -116,3 +116,21 @@ All creation and employment transitions are transactional. Slot replacement reco
 - `organization.update_board_target` includes the season number and retains target history.
 
 The initial capital and bonus terms are persisted as setup/contract data. The later finance/world-simulation stage is responsible for applying capital to the live finance ledger and evaluating bonus payouts. Actual player/staff registrations are Stage 4.
+
+
+## Stage 4 player and squad commands
+
+The Android local store currently exposes the following domain operations; each mutating operation validates ownership/eligibility before committing:
+
+- squad.get_teams / squad.get_roster — list the career organization's first team and academy, active memberships, chemistry and role warnings.
+- squad.create_player / squad.sign_player — create original players and register them with active contract terms.
+- squad.promote_academy_player / squad.release_player — validate age/team ownership and close/open membership history atomically.
+- staff.hire — create staff attributes, a contract, and a team-scoped assignment. First-team and academy assignments are independent.
+- scouting.create_report — persist a potential range and confidence, not exact scouting certainty.
+- training.execute / training.recover — apply bounded development/condition deltas and append session history.
+- scrim.schedule / scrim.complete — persist scrim lifecycle and chemistry event.
+- contract.propose / contract.accept / contract.reject / contract.renew — validate terms, expiry, career ownership and active roster membership.
+- transfer.complete — atomically update contract, membership and transfer history.
+- loan.create / loan.return — retain parent contract and restore the parent-team membership on return.
+
+These operations are local/offline SQLite services with Rust domain validation where available. A future unified typed command boundary remains part of later integration work; UI must not bypass the store with direct table mutation.

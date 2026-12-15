@@ -171,3 +171,27 @@ Seluruh cakupan karier GM dan pendirian organisasi Tahap 3 telah diimplementasik
 ---
 
 Setiap checkpoint berikutnya harus menambahkan satu entri final dengan bukti commit, test, CI, dan QA. Jangan mengubah status tahap tanpa bukti.
+
+
+---
+
+### Tahap 4 — Pemain, roster, staf, kontrak dan pengembangan
+
+- **Status:** DALAM PENGERJAAN
+- **Branch implementasi:** feat/players-roster-staff-development
+- **Pull request:** [PR #6](https://github.com/Morepp461/MLBB-Manager/pull/6), open; not merged.
+- **Current implementation head at checkpoint draft:** 89fec2d6cac7aa195c50c211857901e5e972dfd8
+- **Previously verified CI head:** 85c0e895585520b44b5846d5630bf357d8f85be4, all Android/Rust jobs SUCCESS; later commits are undergoing fresh validation.
+
+#### Implemented scope
+- Schema v5 player memberships, development, contract terms/negotiations, staff contracts, scouting, training, scrims, chemistry and transfer negotiation records.
+- Android Players workspace for roster/free agents/staff/development/scouting/transfer market/scrims.
+- Career-scoped player registration, academy eligibility and promotion, staff appointment, training/recovery, scouting, scrim, contract, transfer and loan store operations.
+- Stage 4 functional integration test coverage added for roster limits, age/promotion, staff separation, development/scouting, contracts, transfer and loan lifecycle.
+
+#### Verification still required before marking complete
+- Final-head CI must pass Android build/JVM tests and Rust formatting/tests/lints.
+- Stage 4 integration test must pass on Robolectric.
+- Confirm no regression in Stage 1–3 tests and database integrity.
+- Review PR diff and merge only after all final-head checks are green.
+- Update this entry with final merge SHA, final artifact evidence and actual test outcomes; do not infer success from a previous commit's CI.

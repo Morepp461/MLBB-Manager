@@ -432,14 +432,18 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
     fun loadResult(fixtureId:String):MatchSimulationSummary? = loadSavedResult("fixture_id",fixtureId,fixtureId)
 
     fun loadBracketResult(nodeId:String):MatchSimulationSummary? = loadSavedResult("bracket_node_id",nodeId,"bracket:"+nodeId)
+    fun loadNationalResult(matchId:String):MatchSimulationSummary? = loadSavedResult("national_event_match_id",matchId,"national:"+matchId)
+    fun loadNationalBracketResult(nodeId:String):MatchSimulationSummary? = loadSavedResult("national_bracket_node_id",nodeId,"national-bracket:"+nodeId)
 
     private fun loadSavedResult(sourceColumn:String,sourceId:String,displayId:String):MatchSimulationSummary? {
-        require(sourceColumn in setOf("fixture_id","bracket_node_id"))
+        require(sourceColumn in setOf("fixture_id","bracket_node_id","national_event_match_id","national_bracket_node_id"))
         val db=readableDatabase
-        val series=db.rawQuery("""SELECT s.id,s.home_team_id,ht.name,s.away_team_id,at.name,
-            s.winner_team_id,s.home_wins,s.away_wins,s.engine_version
-            FROM match_series s JOIN teams ht ON ht.id=s.home_team_id
-            JOIN teams at ON at.id=s.away_team_id WHERE s.$sourceColumn=?""",arrayOf(sourceId)).use { c->
+        val series=db.rawQuery("""SELECT s.id,s.home_team_id,COALESCE(ht.name,hn.display_name),s.away_team_id,
+            COALESCE(at.name,an.display_name),s.winner_team_id,s.home_wins,s.away_wins,s.engine_version
+            FROM match_series s
+            LEFT JOIN teams ht ON ht.id=s.home_team_id LEFT JOIN national_teams hn ON hn.id=s.home_team_id
+            LEFT JOIN teams at ON at.id=s.away_team_id LEFT JOIN national_teams an ON an.id=s.away_team_id
+            WHERE s.$sourceColumn=?""",arrayOf(sourceId)).use { c->
             if(!c.moveToFirst())return null
             arrayOf(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),
                 if(c.isNull(5))null else c.getString(5),c.getInt(6).toString(),c.getInt(7).toString(),c.getString(8))

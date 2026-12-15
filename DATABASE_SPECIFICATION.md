@@ -148,7 +148,7 @@ The package uses CC BY-SA 3.0 with source URLs and attribution in its manifest. 
 
 ## Stage 4 data migration — schema v9
 
-Schema v9 is an additive, idempotent migration that imports the supplemental global MPL staff package without rebuilding or replacing existing roster, career or contract data. It adds 94 named staff records and 94 team-staff assignments across 43 of the 44 supplemental MPL teams. Together with the existing MPL Indonesia and development-league staff data, the bundled world database contains 164 staff records and 164 team-staff assignments.
+Schema v9 is an additive, idempotent migration that imports the supplemental global MPL staff package without rebuilding or replacing existing roster, career or contract data. It adds 94 named staff records and 94 team-staff assignments across 43 of the 44 supplemental MPL teams. Together with the existing MPL Indonesia and development-league staff data, the factual roster snapshot contains 164 named staff records and 164 team-staff assignments. Schema v10 adds 24 separate fictional unassigned staff, bringing the total staff entity count to 188 while retaining 164 factual team-staff assignments.
 
 EverGarden has no verifiable named staff in the consulted season source and therefore has no staff assignment. The staff package is marked `FACTUAL_REFERENCE`; this is a factual-data provenance marker, not an open redistribution license. Third-party redistribution remains subject to legal review. The database migration itself is independent of that external redistribution review.
 
@@ -159,3 +159,11 @@ The development data also includes MLBB Academy League Malaysia Season 6. Its ro
 
 
 Development staff coverage is 49 named assignments across 36 of 40 teams. Four independent development teams have no named staff in the consulted sources: Kagendra, Cosmic Frogs, Pabz Esports and On Point Esports. All 17 MPL-affiliated academy teams have separate staff assignments. The seed does not fabricate unknown staff.
+
+
+## Stage 4 data migration — schema v10
+
+Schema v10 is an additive content migration for the fictional free-agent and staff candidate pools. It adds 40 original fictional players and 24 original fictional staff, all marked `is_fictional=1`. The players are unattached free agents with no roster registration or active team membership. The staff are unassigned candidates with no team appointment. Country codes and player primary citizenship records are explicit for Indonesia, Philippines, Malaysia, Singapore, Cambodia, Thailand, Egypt and Saudi Arabia. The package is original CC0-1.0 content and does not claim to represent real people.
+
+The migration is idempotent, runs for fresh installs and upgrades from schema v9, preserves existing career/save rows, and rebuilds Stage 4 derived player profiles through the idempotent schema ensure path. Missing factual staff names are treated as vacant positions, not as data corruption or fabricated appointments. Career-time hiring can fill vacancies using the fictional staff pool. The world database now contains 695 player entities (655 factual season registrations plus 40 fictional free agents), 188 staff entities (164 factual staff plus 24 fictional candidates), and 164 factual team-staff assignments.
+

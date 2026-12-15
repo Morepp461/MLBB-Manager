@@ -210,6 +210,10 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             put("bestOf",bestOf);put("homeTeamId",home.id);put("awayTeamId",away.id)
             put("homePlayers",JSONArray(home.players.map{it.id}));put("awayPlayers",JSONArray(away.players.map{it.id}))
             put("heroCatalog",JSONArray(heroes.map{it.id}))
+            put("homePlayerData",JSONArray(home.playerData.toList()));put("awayPlayerData",JSONArray(away.playerData.toList()))
+            put("homeHeroSkills",JSONArray(home.heroSkills.toList()));put("awayHeroSkills",JSONArray(away.heroSkills.toList()))
+            put("heroSpecs",JSONArray(heroSpecs(heroes).toList()))
+            put("homeMeta",JSONArray(home.meta.toList()));put("awayMeta",JSONArray(away.meta.toList()))
         }.toString()
         db.beginTransaction()
         try {
@@ -357,6 +361,10 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             put("homePlayers",JSONArray(home.players.map{it.id}))
             put("awayPlayers",JSONArray(away.players.map{it.id}))
             put("heroCatalog",JSONArray(heroes.map{it.id}))
+            put("homePlayerData",JSONArray(home.playerData.toList()));put("awayPlayerData",JSONArray(away.playerData.toList()))
+            put("homeHeroSkills",JSONArray(home.heroSkills.toList()));put("awayHeroSkills",JSONArray(away.heroSkills.toList()))
+            put("heroSpecs",JSONArray(heroSpecs(heroes).toList()))
+            put("homeMeta",JSONArray(home.meta.toList()));put("awayMeta",JSONArray(away.meta.toList()))
             put("homePhilosophy",home.meta[0]);put("awayPhilosophy",away.meta[0])
         }.toString()
 

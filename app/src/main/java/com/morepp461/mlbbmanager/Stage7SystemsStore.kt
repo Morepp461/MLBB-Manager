@@ -1528,7 +1528,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                    WHERE s.is_fictional=1 AND s.specialization=?
                      AND NOT EXISTS(SELECT 1 FROM team_staff ts WHERE ts.staff_id=s.id AND ts.ends_at IS NULL)
                      AND NOT EXISTS(SELECT 1 FROM staff_contract_terms ct WHERE ct.staff_id=s.id AND ct.terminated_at IS NULL AND ct.ends_at>=?)
-                   ORDER BY ABS(s.id || ''),s.id LIMIT 1""",
+                   ORDER BY s.id LIMIT 1""",
                 arrayOf(specialization, now.toString())
             ).use { if (it.moveToFirst()) it.getString(0) else null } ?: continue
             val contractId = "ai-staff-contract:$careerId:$organizationId:$staffId:$now"

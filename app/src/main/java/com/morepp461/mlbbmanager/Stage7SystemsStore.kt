@@ -711,6 +711,28 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         return id
     }
 
+    fun renewSponsorDeal(careerId: Long, dealId: String, requestedStartAt: Long, durationDays: Long = 365L): String {
+        require(durationDays in 1L..36_500L) { "Sponsor renewal duration is invalid" }
+        val db = helper.readableDatabase
+        val previous = db.rawQuery(
+            "SELECT organization_id,sponsor_name,annual_value_usd,signing_bonus_usd,target_type,target_value,penalty_usd,ends_at,status FROM sponsor_deals WHERE career_id=? AND id=?",
+            arrayOf(careerId.toString(), dealId)
+        ).use { cursor ->
+            require(cursor.moveToFirst()) { "Sponsor deal not found" }
+            listOf(cursor.getString(0), cursor.getString(1), cursor.getLong(2).toString(),
+                cursor.getLong(3).toString(), cursor.getString(4), cursor.getInt(5).toString(),
+                cursor.getLong(6).toString(), cursor.getLong(7).toString(), cursor.getString(8))
+        }
+        require(previous[8] == "COMPLETED") { "Only completed sponsor deals can be renewed" }
+        val startsAt = maxOf(requestedStartAt, previous[7].toLong() + 1L)
+        val endsAt = startsAt + durationDays * 86_400_000L
+        require(endsAt >= startsAt) { "Sponsor renewal date overflow" }
+        return addSponsorDeal(
+            careerId, previous[0], previous[1], previous[2].toLong(), previous[3].toLong(),
+            previous[4], previous[5].toInt(), startsAt, endsAt, previous[6].toLong()
+        )
+    }
+
     /**
      * Processes one world date. AI choices use a career/date/seed-derived stream and only
      * legal, existing organizations are considered. It never mutates official rules or slots.

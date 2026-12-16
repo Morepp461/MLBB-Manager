@@ -336,6 +336,14 @@ private val englishUi = mapOf(
     "Staff nasional memiliki penugasan terpisah dari kontrak klub. Satu staf hanya dapat aktif pada satu tim nasional." to "National-team staff assignments are separate from club contracts. A staff member can be active for only one national team.",
     "Belum ada staf yang ditugaskan." to "No staff members have been assigned.",
     "Tidak ada kandidat staf yang tersedia." to "No staff candidates are available.",
+    "Belum ada kompetisi nasional." to "There are no national competitions.",
+    "Tahap identitas, slot, owner, dan target board selesai." to "The identity, slot, owner and board-target steps are complete.",
+    "Owner dan target board" to "Owner and board targets",
+    "Staf tim utama dan akademi wajib terpisah" to "First-team and academy staff must be separate",
+    "Belum ada klasemen. Generate jadwal dan catat hasil pertandingan untuk membangun standings." to "No standings yet. Generate a schedule and record match results to build the standings.",
+    "Panggilan hanya dapat diberikan kepada pemain aktif yang memiliki kewarganegaraan utama atau catatan citizenship untuk negara yang dipilih." to "Call-ups are limited to active players whose primary nationality or citizenship record matches the selected country.",
+    "Belum ada tawaran melatih tim nasional." to "There are no national-team coaching offers.",
+    "Belum ada staf yang ditugaskan." to "No staff members have been assigned.",
     "Belum ada kompetisi nasional." to "There are no national competitions."
 )
 

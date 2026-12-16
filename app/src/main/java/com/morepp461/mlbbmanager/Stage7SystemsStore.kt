@@ -19,7 +19,7 @@ import java.util.zip.ZipOutputStream
 import kotlin.math.max
 
 data class Stage7FinanceSummary(val balanceUsd: Long, val incomeUsd: Long, val expenseUsd: Long, val debtUsd: Long, val status: String)
-data class Stage7PrizeSplitProfile(val playerPercent: Int, val staffPercent: Int, val seasonNumber: Int, val seasonLocked: Boolean)
+data class Stage7PrizeSplitProfile(val playerPercent: Int, val staffPercent: Int, val seasonNumber: Int, val seasonLocked: Boolean, val lockedPlayerPercent: Int? = null, val lockedStaffPercent: Int? = null)
 data class Stage7PrizeDistribution(val eventId: String, val prizeUsd: Long, val playerPayoutUsd: Long, val staffPayoutUsd: Long, val retainedUsd: Long, val playerPercent: Int, val staffPercent: Int)
 data class Stage7DebtSummary(val id: String, val lender: String, val outstandingUsd: Long, val interestUsd: Long, val paymentUsd: Long, val status: String, val maturityAt: Long)
 data class Stage7SponsorSummary(val id: String, val sponsorName: String, val annualValueUsd: Long, val targetType: String, val targetValue: Int, val startsAt: Long, val endsAt: Long, val status: String)
@@ -465,11 +465,11 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             "SELECT player_percent,staff_percent FROM organization_prize_splits WHERE career_id=? AND organization_id=?",
             arrayOf(careerId.toString(), organizationId)
         ).use { if (it.moveToFirst()) it.getInt(0) to it.getInt(1) else 50 to 10 }
-        val locked = db.rawQuery(
-            "SELECT 1 FROM season_prize_splits WHERE career_id=? AND organization_id=? AND season_number=?",
+        val lockedSplit = db.rawQuery(
+            "SELECT player_percent,staff_percent FROM season_prize_splits WHERE career_id=? AND organization_id=? AND season_number=?",
             arrayOf(careerId.toString(), organizationId, season.toString())
-        ).use { it.moveToFirst() }
-        return Stage7PrizeSplitProfile(profile.first, profile.second, season, locked)
+        ).use { if (it.moveToFirst()) it.getInt(0) to it.getInt(1) else null }
+        return Stage7PrizeSplitProfile(profile.first, profile.second, season, lockedSplit != null, lockedSplit?.first, lockedSplit?.second)
     }
 
     fun setPrizeSplitProfile(careerId: Long, organizationId: String, playerPercent: Int, staffPercent: Int): Stage7PrizeSplitProfile {
@@ -512,7 +512,9 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             "SELECT player_percent,staff_percent FROM season_prize_splits WHERE career_id=? AND organization_id=? AND season_number=?",
             arrayOf(careerId.toString(), organizationId, seasonNumber.toString())
         ).use { require(it.moveToFirst()); it.getInt(0) to it.getInt(1) }
-        return Stage7PrizeSplitProfile(locked.first, locked.second, seasonNumber, true)
+        val profileAfterLock = prizeSplitProfile(careerId, organizationId)
+        return profileAfterLock.copy(seasonNumber = seasonNumber, seasonLocked = true,
+            lockedPlayerPercent = locked.first, lockedStaffPercent = locked.second)
     }
 
     fun settleTournamentPrize(

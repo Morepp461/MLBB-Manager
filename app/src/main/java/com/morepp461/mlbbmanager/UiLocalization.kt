@@ -431,6 +431,7 @@ fun localizeUiText(text: String, language: String): String {
     if (!isIndonesian) {
         englishUi[text]?.let { return it }
         extraEnglishUi[text]?.let { return it }
+        extraEnglishUi.entries.firstOrNull { text.startsWith(it.key) }?.let { return it.value + text.removePrefix(it.key) }
         indonesianUi.entries.firstOrNull { it.value == text }?.let { return it.key }
         extraIndonesianUi.entries.firstOrNull { it.value == text }?.let { return it.key }
         val englishPrefixes = listOf(
@@ -450,6 +451,7 @@ fun localizeUiText(text: String, language: String): String {
     }
     indonesianUi[text]?.let { return it }
     extraIndonesianUi[text]?.let { return it }
+    extraIndonesianUi.entries.firstOrNull { text.startsWith(it.key) }?.let { return it.value + text.removePrefix(it.key) }
     val prefixes = listOf(
         "Role coverage warning: " to "Peringatan cakupan role: ",
         "Country: " to "Negara: ",

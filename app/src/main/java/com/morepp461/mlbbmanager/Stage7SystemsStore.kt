@@ -105,7 +105,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             while (cur.moveToNext()) {
                 val packageId = cur.getString(0)
                 var count = 0
-                listOf("organizations","owners","teams","players","heroes","staff","sponsors","competitions").forEach { table ->
+                listOf("organizations","owners","teams","players","heroes","staff","sponsors","competitions","facilities","news_items","rivalries","awards","hall_of_fame_entries","records").forEach { table ->
                     count += db.rawQuery("SELECT COUNT(*) FROM \"$table\" WHERE package_id=?", arrayOf(packageId)).use { it.moveToFirst(); it.getInt(0) }
                 }
                 result += Stage7PackageSummary(packageId, cur.getString(1), cur.getString(2), cur.getInt(3) == 1, count)
@@ -127,7 +127,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 require(it.moveToFirst()) { "Package not found" }; it.getInt(0) == 1
             }
             require(!active) { "Deactivate a package before deleting it" }
-            val used = listOf("organizations","owners","teams","players","heroes","staff","sponsors","competitions").sumOf { table ->
+            val used = listOf("organizations","owners","teams","players","heroes","staff","sponsors","competitions","facilities","news_items","rivalries","awards","hall_of_fame_entries","records").sumOf { table ->
                 db.rawQuery("SELECT COUNT(*) FROM \"$table\" WHERE package_id=?", arrayOf(packageId)).use { it.moveToFirst(); it.getInt(0) }
             }
             require(used == 0) { "Package still owns $used database records; deleting it would break references" }

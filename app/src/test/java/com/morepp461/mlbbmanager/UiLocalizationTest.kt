@@ -36,5 +36,12 @@ class UiLocalizationTest {
         assertEquals("Paket dimuat ke editor Android. Periksa dan edit JSON sebelum mengimpor.", localizeUiText("Package loaded into the Android editor. Review and edit its JSON before importing.", "id"))
         assertEquals("Package loaded into the Android editor. Review and edit its JSON before importing.", localizeUiText("Paket dimuat ke editor Android. Periksa dan edit JSON sebelum mengimpor.", "en"))
         assertEquals("Tidak ada organisasi aktif yang ditetapkan untuk karier GM ini.", localizeUiText("No active organization is assigned to this GM career.", "id"))
+        assertEquals("TIM NASIONAL", localizeUiText("NATIONAL TEAM", "id"))
+        assertEquals("Filosofi tim diperbarui: Balanced", localizeUiText("Team philosophy updated: Balanced", "id"))
+        assertEquals("Pilih pemain", localizeUiText("Select player", "id"))
+        assertEquals("Mantan pelatih", localizeUiText("Former Coach", "id"))
+        assertEquals("Tidak ada organisasi aktif", localizeUiText("No active organization", "id"))
+        assertEquals("No active organization", localizeUiText("Tidak ada organisasi aktif", "en"))
+        assertEquals("Pemain • Usia 19 • OVR 80", localizeUiText("Pemain • Age 19 • OVR 80", "id"))
     }
 }

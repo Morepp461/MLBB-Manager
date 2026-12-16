@@ -32,7 +32,7 @@ class Stage7SchemaTest {
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", arrayOf(table)
             ).use { it.moveToFirst() })
         }
-        assertEquals(15, db.version)
+        assertEquals(16, db.version)
         assertTrue(database.verifyIntegrity().isEmpty())
         val officialSlotColumns = mutableSetOf<String>()
         db.rawQuery("PRAGMA table_info(official_competition_slots)", null).use { c ->
@@ -48,6 +48,16 @@ class Stage7SchemaTest {
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=15", null).use {
             it.moveToFirst(); it.getInt(0)
         })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=16", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        listOf("facilities", "news_items", "rivalries", "awards", "hall_of_fame_entries", "records").forEach { table ->
+            val columns = mutableSetOf<String>()
+            db.rawQuery("PRAGMA table_info(\\"$table\\")", null).use { cursor ->
+                while (cursor.moveToNext()) columns += cursor.getString(1)
+            }
+            assertTrue("$table must retain package provenance", columns.containsAll(listOf("source_id", "package_id")))
+        }
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='save_catalog'", null).use {
             it.moveToFirst(); it.getInt(0)
         })
@@ -70,7 +80,7 @@ class Stage7SchemaTest {
         val db = database.writableDatabase
         Stage7Schema.ensure(db)
         Stage7Schema.ensure(db)
-        assertEquals(15, db.version)
+        assertEquals(16, db.version)
         assertTrue(database.verifyIntegrity().isEmpty())
         database.close()
     }

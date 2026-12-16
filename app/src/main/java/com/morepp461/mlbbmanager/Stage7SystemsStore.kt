@@ -394,11 +394,11 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 state = nextRandom(state)
                 val cash = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getLong(0) else db.rawQuery("SELECT COALESCE(SUM(balance_usd),0) FROM finance_accounts WHERE organization_id=?", arrayOf(orgId)).use { accounts -> accounts.moveToFirst(); accounts.getLong(0) } }
                 db.insertWithOnConflict("organization_ai_profiles", null, ContentValues().apply { put("career_id", careerId); put("organization_id", orgId); put("updated_at", simulatedAt) }, SQLiteDatabase.CONFLICT_IGNORE)
-                val profile = db.rawQuery("SELECT transfer_aggressiveness,academy_investment,youth_preference,board_patience,coach_stability FROM organization_ai_profiles WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use {
-                    if (it.moveToFirst()) intArrayOf(it.getInt(0), it.getInt(1), it.getInt(2), it.getInt(3), it.getInt(4)) else intArrayOf(50, 50, 50, 50, 50)
+                val profile = db.rawQuery("SELECT transfer_aggressiveness,academy_investment,youth_preference,board_patience,coach_stability,superstar_preference,financial_conservatism,domestic_preference,risk_tolerance FROM organization_ai_profiles WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use {
+                    if (it.moveToFirst()) intArrayOf(it.getInt(0), it.getInt(1), it.getInt(2), it.getInt(3), it.getInt(4), it.getInt(5), it.getInt(6), it.getInt(7), it.getInt(8)) else intArrayOf(50, 50, 50, 50, 50, 50, 50, 50, 50)
                 }
                 val userOrganization = db.rawQuery("SELECT 1 FROM career_context WHERE current_organization_id=? AND employment_status='EMPLOYED' LIMIT 1", arrayOf(orgId)).use { it.moveToFirst() }
-                val aiSignings = if (userOrganization) 0 else runAiOrganizationOperations(db, careerId, orgId, state, profile[0], profile[2], profile[3], cash, simulatedAt)
+                val aiSignings = if (userOrganization) 0 else runAiOrganizationOperations(db, careerId, orgId, state, profile[0], profile[2], profile[3], cash, profile[5], profile[6], profile[7], profile[8], simulatedAt)
                 val cashAfterPlayers = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getLong(0) else cash }
                 val aiStaffHires = if (userOrganization) 0 else runAiStaffOperations(db, careerId, orgId, state xor 0x5A5A5A5AL, profile[1], profile[4], cashAfterPlayers, simulatedAt)
                 val aiAcademySessions = if (userOrganization) 0 else runAiAcademyOperations(db, careerId, orgId, state xor 0x13579BDFL, profile[1], cashAfterPlayers, simulatedAt)
@@ -1249,7 +1249,8 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
 
     private fun runAiOrganizationOperations(
         db: SQLiteDatabase, careerId: Long, organizationId: String, seed: Long,
-        aggressiveness: Int, youthPreference: Int, patience: Int, cashBalance: Long, simulatedAt: Long
+        aggressiveness: Int, youthPreference: Int, patience: Int, cashBalance: Long,
+        superstarPreference: Int, financialConservatism: Int, domesticPreference: Int, riskTolerance: Int, simulatedAt: Long
     ): Int {
         val now = simulatedAt
         val simulationDate = java.time.Instant.ofEpochMilli(simulatedAt).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
@@ -1369,10 +1370,28 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             }
         }
         if (candidates.isEmpty()) return actions
-        val chosen = candidates.sortedWith(compareByDescending<Candidate> {
-            it.ability * 4 + (if (it.local) 20 else 0) + (if (it.age <= 20) youthPreference.coerceIn(0, 100) / 2 else 0) +
-                aggressiveness.coerceIn(0, 100) - ((it.salary + it.transferFee) * 100 / transferBudget.coerceAtLeast(1)).toInt()
-        }.thenBy { (seed xor it.id.hashCode().toLong()).ushr(1) }.thenBy { it.id }).first()
+        val rustRanking = if (NativeBridge.isAvailable) runCatching {
+            NativeBridge.rankTransferCandidates(
+                aggressiveness, youthPreference, superstarPreference, financialConservatism,
+                domesticPreference, riskTolerance, transferBudget,
+                candidates.map { it.age }.toIntArray(),
+                candidates.map { it.ability }.toIntArray(),
+                candidates.map { it.salary.coerceAtMost(Int.MAX_VALUE.toLong()).toInt() }.toIntArray(),
+                candidates.map { it.transferFee.coerceAtMost(Int.MAX_VALUE.toLong()).toInt() }.toIntArray(),
+                candidates.map { if (it.local) 1 else 0 }.toIntArray(),
+                candidates.map { 1 }.toIntArray(),
+                candidates.map { 100 }.toIntArray(),
+                seed
+            ).toList()
+        }.getOrNull() else null
+        val rankedIndices = rustRanking ?: candidates.indices.sortedWith(compareByDescending<Int> { index ->
+            val candidate = candidates[index]
+            candidate.ability * 4 + (if (candidate.local) 20 else 0) +
+                (if (candidate.age <= 20) youthPreference.coerceIn(0, 100) / 2 else 0) +
+                aggressiveness.coerceIn(0, 100) -
+                ((candidate.salary + candidate.transferFee) * 100 / transferBudget.coerceAtLeast(1)).toInt()
+        }.thenBy { index -> (seed xor candidates[index].id.hashCode().toLong()).ushr(1) }.thenBy { index -> candidates[index].id })
+        val chosen = rankedIndices.firstOrNull()?.let(candidates::getOrNull) ?: return actions
         val contractId = "ai-contract:$careerId:$organizationId:${chosen.id}:$now"
         val contractEnd = now + 730L * 86_400_000L
         if (chosen.sourceContract != null && chosen.sourceOrganization != null && chosen.sourceTeam != null) {

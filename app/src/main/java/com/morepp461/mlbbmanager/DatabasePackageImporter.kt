@@ -67,6 +67,7 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 existingActive = db.rawQuery("SELECT is_active FROM database_packages WHERE package_id=?", arrayOf(packageId)).use {
                     if (it.moveToFirst()) it.getInt(0) == 1 else false
                 }
+                requirePackageCanBeReplaced(packageId)
                 deleteExistingPackageRows(packageId)
                 // Competition and hero catalogs are protected global data and are not part of world reset.
                 root.remove("competitions")
@@ -381,6 +382,31 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                         "must contain ${minimumSize}–10 players for $mode; found ${cursor.getInt(2)}"
                 )
             }
+        }
+    }
+
+    private fun requirePackageCanBeReplaced(packageId: String) {
+        val referenceQueries = listOf(
+            """SELECT 1 FROM career_context cc JOIN organizations o ON o.id=cc.current_organization_id WHERE o.package_id=? LIMIT 1""",
+            """SELECT 1 FROM team_roster_memberships rm JOIN teams t ON t.id=rm.team_id JOIN players p ON p.id=rm.player_id
+               WHERE t.package_id=? OR p.package_id=? LIMIT 1""",
+            """SELECT 1 FROM contracts c JOIN organizations o ON o.id=c.organization_id JOIN players p ON p.id=c.player_id
+               WHERE o.package_id=? OR p.package_id=? LIMIT 1""",
+            """SELECT 1 FROM team_staff ts JOIN teams t ON t.id=ts.team_id JOIN staff s ON s.id=ts.staff_id
+               WHERE t.package_id=? OR s.package_id=? LIMIT 1""",
+            """SELECT 1 FROM staff_contract_terms sc JOIN staff s ON s.id=sc.staff_id JOIN organizations o ON o.id=sc.organization_id
+               WHERE s.package_id=? OR o.package_id=? LIMIT 1""",
+            """SELECT 1 FROM competition_entries ce JOIN teams t ON t.id=ce.team_id WHERE t.package_id=? LIMIT 1""",
+            """SELECT 1 FROM team_lineup_members lm JOIN teams t ON t.id=lm.team_id JOIN players p ON p.id=lm.player_id
+               WHERE t.package_id=? OR p.package_id=? LIMIT 1""",
+            """SELECT 1 FROM match_player_stats ms JOIN players p ON p.id=ms.player_id WHERE p.package_id=? LIMIT 1"""
+        )
+        val referenced = referenceQueries.any { query ->
+            val args = Array(query.count { it == '?' }) { packageId }
+            db.rawQuery(query, args).use { it.moveToFirst() }
+        }
+        require(!referenced) {
+            "This package is referenced by career roster, contract, staff, lineup or match data. It cannot be replaced in place; use a new package ID to preserve existing careers."
         }
     }
 

@@ -890,7 +890,6 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 put("checksum_sha256", checksum); put("last_saved_at", now)
             }, "save_id=?", arrayOf(save.first))
             syncSaveCatalog(db, careerId, now)
-            syncSaveCatalog(db, careerId)
             db.insertOrThrow("save_event_log", null, ContentValues().apply {
                 put("id", UUID.randomUUID().toString()); put("save_id", save.first); put("event_type", "SNAPSHOT_CREATED")
                 put("occurred_at", now); put("payload_json", org.json.JSONObject().put("snapshotId", snapshotId).put("checksum", checksum).put("gameDate", save.third).toString())

@@ -167,3 +167,15 @@ Schema v10 is an additive content migration for the fictional free-agent and sta
 
 The migration is idempotent, runs for fresh installs and upgrades from schema v9, preserves existing career/save rows, and rebuilds Stage 4 derived player profiles through the idempotent schema ensure path. Missing factual staff names are treated as vacant positions, not as data corruption or fabricated appointments. Career-time hiring can fill vacancies using the fictional staff pool. The world database now contains 695 player entities (655 factual season registrations plus 40 fictional free agents), 188 staff entities (164 factual staff plus 24 fictional candidates), and 164 factual team-staff assignments.
 
+
+## Stage 7 data migration — schema v13–v17
+
+The Stage 7 branch advances the database from the Stage 6 v12 baseline to schema v17 through additive, idempotent migrations. Existing career, organization, player, roster, staff, competition and match rows are preserved.
+
+- **v13 — World simulation and economy:** organization AI profiles, world ticks, finance ledger, organization debt and payment history, sponsor deals/settlements, financial status, world news, rivalries, history events, awards, Hall of Fame, records, player retirement, media profiles, regeneration logs and initial save/editor metadata.
+- **v14 — Career lifecycle refinements:** save-slot lifecycle, retirement and world lifecycle refinements.
+- **v15 — Isolated career saves:** persistent save catalog, per-career snapshots and world-baseline metadata so multiple careers can restore independently without deleting other save archives.
+- **v16 — Editor provenance:** package provenance and package ownership for facilities and historical content.
+- **v17 — Season prize splits:** configurable player/staff prize shares, immutable season-locked splits and prize distribution events.
+
+GameDatabase.DATABASE_VERSION is 17. Fresh installs and upgrades use the same Stage 7 schema ensure path. Migration regression tests cover legacy v16 facility metadata and preservation of the seeded 2026 world data. The bundled MDL Indonesia fixture remains 16 teams, matching the source dataset and its documented Stage 4 snapshot.

@@ -273,15 +273,26 @@ class Stage7SystemsStoreTest {
         store.postFinanceTransaction(careerId, organizationId, "QA-2", "SPONSORSHIP", 50_000, "INCOME", "After snapshot")
         assertEquals(150_000L, store.financeSummary(careerId, organizationId).incomeUsd)
         // Simulate restoring the archive on a fresh local installation with no matching career slot.
-        val db = GameDatabase(context).writableDatabase
-        db.delete("careers", "id=?", arrayOf(careerId.toString()))
-        assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM careers WHERE id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
-        val restored = store.restoreSaveArchive(ByteArrayInputStream(archive.toByteArray()))
-        assertEquals("save-$careerId", restored.saveId)
-        assertEquals(100_000L, store.financeSummary(careerId, organizationId).incomeUsd)
-        assertTrue(restored.checksumSha256.matches(Regex("^[0-9a-f]{64}$")))
-        assertTrue(store.verifyDatabaseIntegrity().isEmpty())
+        val oldDb = GameDatabase(context)
+        oldDb.writableDatabase
         store.close()
+        oldDb.close()
+
+        // Restore into a genuinely clean local database, not merely a deleted career row.
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val freshDb = GameDatabase(context)
+        freshDb.writableDatabase
+        freshDb.close()
+        val restoredStore = Stage7SystemsStore(context)
+        val restored = restoredStore.restoreSaveArchive(ByteArrayInputStream(archive.toByteArray()))
+        assertEquals("save-$careerId", restored.saveId)
+        assertEquals(100_000L, restoredStore.financeSummary(careerId, organizationId).incomeUsd)
+        assertEquals(1, GameDatabase(context).readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM save_catalog WHERE career_id=?", arrayOf(careerId.toString())
+        ).use { it.moveToFirst(); it.getInt(0) })
+        assertTrue(restored.checksumSha256.matches(Regex("^[0-9a-f]{64}$")))
+        assertTrue(restoredStore.verifyDatabaseIntegrity().isEmpty())
+        restoredStore.close()
     }
 
 
@@ -531,6 +542,22 @@ class Stage7SystemsStoreTest {
             "SELECT COUNT(*) FROM database_packages WHERE package_id='preview-only-qa'", null
         ).use { it.moveToFirst(); it.getInt(0) }
         assertEquals(before, after)
+        store.close()
+    }
+
+    @Test
+    fun unchangedSaveSnapshotIsDeduplicated() {
+        val context = context()
+        val (careerId, _) = createCareer(context)
+        val store = Stage7SystemsStore(context)
+        store.registerSaveSlot("dedupe-$careerId", careerId, "Dedupe QA", "bundled", "stage7-world-v1", "baseline", "2026-12-16", 1)
+        val first = store.createSaveSnapshot(careerId, true)
+        val second = store.createSaveSnapshot(careerId, true)
+        assertEquals(first.snapshotId, second.snapshotId)
+        val count = GameDatabase(context).readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM save_snapshots WHERE save_id=?", arrayOf("dedupe-$careerId")
+        ).use { it.moveToFirst(); it.getInt(0) }
+        assertEquals(1, count)
         store.close()
     }
 

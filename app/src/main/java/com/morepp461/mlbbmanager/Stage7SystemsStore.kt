@@ -548,11 +548,11 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             val playerPayout = (prizeUsd / 100L) * split.first + (prizeUsd % 100L) * split.first / 100L
             val staffPayout = (prizeUsd / 100L) * split.second + (prizeUsd % 100L) * split.second / 100L
             val retained = prizeUsd - playerPayout - staffPayout
-            insertLedger(db, careerId, organizationId, "TOURNAMENT_PRIZE", "PRIZE", prizeUsd, "INCOME",
+            insertLedger(db, careerId, organizationId, sourceId, "TOURNAMENT_PRIZE", "PRIZE", prizeUsd, "INCOME",
                 "Tournament prize received: $sourceId", occurredAt)
-            if (playerPayout > 0) insertLedger(db, careerId, organizationId, "PLAYER_PRIZE_DISTRIBUTION", "PRIZE_DISTRIBUTION",
+            if (playerPayout > 0) insertLedger(db, careerId, organizationId, sourceId, "PLAYER_PRIZE_DISTRIBUTION", "PRIZE_DISTRIBUTION",
                 playerPayout, "EXPENSE", "Player prize distribution: $sourceId", occurredAt)
-            if (staffPayout > 0) insertLedger(db, careerId, organizationId, "STAFF_PRIZE_DISTRIBUTION", "PRIZE_DISTRIBUTION",
+            if (staffPayout > 0) insertLedger(db, careerId, organizationId, sourceId, "STAFF_PRIZE_DISTRIBUTION", "PRIZE_DISTRIBUTION",
                 staffPayout, "EXPENSE", "Staff prize distribution: $sourceId", occurredAt)
             db.insertOrThrow("prize_distribution_events", null, ContentValues().apply {
                 put("id", eventId); put("career_id", careerId); put("organization_id", organizationId)

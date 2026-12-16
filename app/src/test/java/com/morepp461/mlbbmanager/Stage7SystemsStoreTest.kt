@@ -263,4 +263,45 @@ class Stage7SystemsStoreTest {
         store.close()
     }
 
+
+    @Test
+    fun worldTickSignsEligibleFreeAgentWithinOrganizationCashReserve() {
+        val context = context()
+        val (careerId, organizationId) = createCareer(context)
+        val db = GameDatabase(context).writableDatabase
+        val teamId = db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1", arrayOf(organizationId)).use {
+            assertTrue(it.moveToFirst()); it.getString(0)
+        }
+        val roleId = db.rawQuery("SELECT id FROM game_roles ORDER BY sort_order LIMIT 1", null).use {
+            assertTrue(it.moveToFirst()); it.getString(0)
+        }
+        val countryId = db.rawQuery("SELECT country_id FROM organizations WHERE id=?", arrayOf(organizationId)).use {
+            assertTrue(it.moveToFirst()); it.getString(0)
+        }
+        db.delete("team_roster_memberships", "team_id=?", arrayOf(teamId))
+        db.insertOrThrow("players", null, ContentValues().apply {
+            put("id", "ai-qa-free-agent"); put("display_name", "QA Free Agent"); put("birth_date", "2004-01-01")
+            put("nationality_country_id", countryId); put("primary_role_id", roleId); put("is_active", 1); put("is_fictional", 1)
+        })
+        listOf("mechanics", "game_sense", "communication", "decision_making").forEach { key ->
+            db.insertOrThrow("player_attributes", null, ContentValues().apply { put("player_id", "ai-qa-free-agent"); put("attribute_key", key); put("value", 85) })
+        }
+        val now = System.currentTimeMillis()
+        db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
+            put("career_id", careerId); put("organization_id", organizationId); put("cash_balance_usd", 10_000_000)
+            put("insolvency_days", 0); put("status", "ACTIVE"); put("last_review_at", now); put("updated_at", now)
+        }, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
+        db.insertWithOnConflict("organization_ai_profiles", null, ContentValues().apply {
+            put("career_id", careerId); put("organization_id", organizationId); put("transfer_aggressiveness", 100)
+            put("youth_preference", 100); put("board_patience", 20); put("updated_at", now)
+        }, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
+        val store = Stage7SystemsStore(context)
+        store.registerSaveSlot("ai-save-$careerId", careerId, "AI QA", "bundled", "stage7-world-v1", "baseline", "2026-12-16", 1)
+        store.advanceWorldTick(careerId, "2026-12-16", 12345L)
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM team_roster_memberships WHERE player_id='ai-qa-free-agent' AND team_id=? AND left_at IS NULL", arrayOf(teamId)).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM contracts WHERE player_id='ai-qa-free-agent' AND organization_id=?", arrayOf(organizationId)).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='AI_PLAYER_SIGNED'", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
+        store.close()
+    }
+
 }

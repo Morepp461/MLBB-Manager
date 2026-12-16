@@ -290,10 +290,31 @@ class Stage7SystemsStoreTest {
         val context = context()
         val (careerId, _) = createCareer(context)
         val db = GameDatabase(context).writableDatabase
-        val fixtureId = db.rawQuery("SELECT id FROM fixtures ORDER BY id LIMIT 1", null).use { assertTrue(it.moveToFirst()); it.getString(0) }
         val teams = db.rawQuery("SELECT id FROM teams WHERE is_active=1 ORDER BY id LIMIT 2", null).use {
             assertTrue(it.moveToFirst()); val first = it.getString(0); assertTrue(it.moveToNext()); first to it.getString(0)
         }
+        db.insertOrThrow("competitions", null, ContentValues().apply {
+            put("id", "qa-season-competition"); put("name", "QA Season Competition")
+            put("tier", "PRO"); put("is_active", 1)
+        })
+        db.insertOrThrow("competition_rules", null, ContentValues().apply {
+            put("id", "qa-season-rule"); put("competition_id", "qa-season-competition")
+            put("rules_version", "1.0"); put("rules_json", "{}"); put("content_hash", "a".repeat(64)); put("is_official", 1)
+        })
+        db.insertOrThrow("competition_seasons", null, ContentValues().apply {
+            put("id", "qa-season-season"); put("competition_id", "qa-season-competition")
+            put("season_label", "QA 2026"); put("rule_snapshot_id", "qa-season-rule")
+        })
+        db.insertOrThrow("stages", null, ContentValues().apply {
+            put("id", "qa-season-stage"); put("season_id", "qa-season-season")
+            put("name", "Regular Season"); put("stage_order", 1); put("format_key", "ROUND_ROBIN")
+        })
+        db.insertOrThrow("fixtures", null, ContentValues().apply {
+            put("id", "qa-season-fixture"); put("stage_id", "qa-season-stage")
+            put("home_team_id", teams.first); put("away_team_id", teams.second)
+            put("scheduled_at", System.currentTimeMillis()); put("status", "COMPLETED")
+        })
+        val fixtureId = "qa-season-fixture"
         val playerId = db.rawQuery("SELECT id FROM players WHERE is_active=1 ORDER BY id LIMIT 1", null).use { assertTrue(it.moveToFirst()); it.getString(0) }
         val heroId = db.rawQuery("SELECT id FROM heroes WHERE is_active=1 ORDER BY id LIMIT 1", null).use { assertTrue(it.moveToFirst()); it.getString(0) }
         val now = System.currentTimeMillis()
@@ -668,6 +689,12 @@ class Stage7SystemsStoreTest {
         ).use { assertTrue(it.moveToFirst()); it.getString(0) }
         assertTrue(replacement != bankruptOrg)
         assertEquals("ID", db.rawQuery("SELECT country_id FROM organizations WHERE id=?", arrayOf(replacement)).use { assertTrue(it.moveToFirst()); it.getString(0) })
+        val replacementTeam = db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1", arrayOf(replacement)).use {
+            assertTrue(it.moveToFirst()); it.getString(0)
+        }
+        assertTrue(db.rawQuery("SELECT COUNT(*) FROM team_roster_memberships WHERE team_id=? AND left_at IS NULL", arrayOf(replacementTeam)).use {
+            it.moveToFirst(); it.getInt(0) in 5..10
+        })
         assertEquals(bankruptOrg, db.rawQuery(
             "SELECT organization_id FROM official_competition_slots WHERE id='qa-bankruptcy-slot'", null
         ).use { assertTrue(it.moveToFirst()); it.getString(0) })
@@ -714,9 +741,15 @@ class Stage7SystemsStoreTest {
         store.registerSaveSlot("isolated-a-$careerA", careerA, "Isolated A", "bundled", "stage7-world-v1", "baseline", "2026-12-16", 1)
         store.registerSaveSlot("isolated-b-$careerB", careerB, "Isolated B", "bundled", "stage7-world-v1", "baseline", "2026-12-16", 1)
         val db = GameDatabase(context).writableDatabase
-        val attribute = db.rawQuery(
-            "SELECT player_id,attribute_key FROM player_attributes ORDER BY player_id,attribute_key LIMIT 1", null
-        ).use { assertTrue(it.moveToFirst()); it.getString(0) to it.getString(1) }
+        val roleId = db.rawQuery("SELECT id FROM game_roles ORDER BY sort_order LIMIT 1", null).use { it.moveToFirst(); it.getString(0) }
+        db.insertOrThrow("players", null, ContentValues().apply {
+            put("id", "qa-isolation-player-a"); put("display_name", "Isolation QA A")
+            put("nationality_country_id", "ID"); put("primary_role_id", roleId); put("is_active", 1); put("is_fictional", 1)
+        })
+        db.insertOrThrow("player_attributes", null, ContentValues().apply {
+            put("player_id", "qa-isolation-player-a"); put("attribute_key", "mechanics"); put("value", 40)
+        })
+        val attribute = "qa-isolation-player-a" to "mechanics"
         db.update("player_attributes", ContentValues().apply { put("value", 23) },
             "player_id=? AND attribute_key=?", arrayOf(attribute.first, attribute.second))
         store.createSaveSnapshot(careerA, true)
@@ -753,9 +786,15 @@ class Stage7SystemsStoreTest {
         val saveId = "baseline-save-$careerId"
         store.registerSaveSlot(saveId, careerId, "Baseline Save", "bundled", "stage7-world-v1", "baseline", "2026-12-16", 1)
         val db = GameDatabase(context).writableDatabase
-        val attribute = db.rawQuery(
-            "SELECT player_id,attribute_key,value FROM player_attributes ORDER BY player_id,attribute_key LIMIT 1", null
-        ).use { assertTrue(it.moveToFirst()); Triple(it.getString(0), it.getString(1), it.getInt(2)) }
+        val roleId = db.rawQuery("SELECT id FROM game_roles ORDER BY sort_order LIMIT 1", null).use { it.moveToFirst(); it.getString(0) }
+        db.insertOrThrow("players", null, ContentValues().apply {
+            put("id", "qa-baseline-player"); put("display_name", "Baseline QA Player")
+            put("nationality_country_id", "ID"); put("primary_role_id", roleId); put("is_active", 1); put("is_fictional", 1)
+        })
+        db.insertOrThrow("player_attributes", null, ContentValues().apply {
+            put("player_id", "qa-baseline-player"); put("attribute_key", "mechanics"); put("value", 40)
+        })
+        val attribute = Triple("qa-baseline-player", "mechanics", 40)
         db.update("player_attributes", ContentValues().apply { put("value", 23) },
             "player_id=? AND attribute_key=?", arrayOf(attribute.first, attribute.second))
         store.createSaveSnapshot(careerId, true)

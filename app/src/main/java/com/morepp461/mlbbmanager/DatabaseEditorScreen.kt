@@ -360,9 +360,7 @@ fun DatabaseEditorScreen(
             confirmButton = {
                 TextButton(enabled = !busy, onClick = {
                     val duplicated = runCatching {
-                        val root = org.json.JSONObject(packageJson)
-                        root.getJSONObject("manifest").put("package_id", duplicateId.trim())
-                        root.toString()
+                        store.duplicateCommunityPackageJson(packageJson, duplicateId.trim())
                     }.getOrElse { onError(it.message ?: "Package JSON is invalid."); return@TextButton }
                     busy = true
                     scope.launch {

@@ -145,7 +145,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         }
     }
 
-    fun importCommunityPackage(input: java.io.InputStream): PackageImportResult {
+    fun importCommunityPackage(input: java.io.InputStream, replaceExisting: Boolean = false): PackageImportResult {
         val archive = CommunityPackageArchiveReader.read(input)
         val db = helper.writableDatabase
         val packageRoot = java.io.File(appContext.filesDir, "community-packages")
@@ -153,41 +153,50 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val packageId = runCatching { org.json.JSONObject(archive.json).getJSONObject("manifest").getString("package_id").trim() }
             .getOrElse { throw IllegalArgumentException("Package manifest identity is invalid", it) }
         require(Regex("^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$").matches(packageId)) { "Package id is not a safe filesystem identifier" }
+        val installed = db.rawQuery("SELECT 1 FROM database_packages WHERE package_id=?", arrayOf(packageId)).use { it.moveToFirst() }
+        require(!installed || replaceExisting) { "Package ID is already installed. Enable replace-existing to update this package." }
         val destination = java.io.File(packageRoot, packageId)
-        require(!destination.exists()) { "Package asset directory already exists; use a new package id for a new package version" }
+        require(!destination.exists() || (installed && replaceExisting)) { "An orphaned package asset directory already exists; resolve it before importing." }
         val staging = java.io.File(packageRoot, ".$packageId-staging-${UUID.randomUUID()}")
+        val backup = java.io.File(packageRoot, ".$packageId-backup-${UUID.randomUUID()}")
         require(staging.mkdirs()) { "Cannot create package staging directory" }
         var movedPackageFiles = false
+        var movedOldPackageFiles = false
         var result: PackageImportResult? = null
-        db.beginTransaction()
         try {
-            java.io.File(staging, "package.json").writeText(archive.json, Charsets.UTF_8)
-            if (archive.assets.isNotEmpty()) {
-                archive.assets.forEach { (path, bytes) ->
-                    val relative = path.removePrefix("assets/")
-                    val assetDirectory = java.io.File(staging, "assets")
-                    val target = java.io.File(assetDirectory, relative)
-                    require(target.canonicalPath.startsWith(assetDirectory.canonicalPath + java.io.File.separator)) { "Unsafe asset destination" }
-                    require(target.parentFile?.mkdirs() != false) { "Cannot create asset directory" }
-                    target.writeBytes(bytes)
+            db.beginTransaction()
+            try {
+                java.io.File(staging, "package.json").writeText(archive.json, Charsets.UTF_8)
+                if (archive.assets.isNotEmpty()) {
+                    archive.assets.forEach { (assetPath, bytes) ->
+                        val relative = assetPath.removePrefix("assets/")
+                        val assetDirectory = java.io.File(staging, "assets")
+                        val target = java.io.File(assetDirectory, relative)
+                        require(target.canonicalPath.startsWith(assetDirectory.canonicalPath + java.io.File.separator)) { "Unsafe asset destination" }
+                        require(target.parentFile?.mkdirs() != false) { "Cannot create asset directory" }
+                        target.writeBytes(bytes)
+                    }
                 }
+                result = DatabasePackageImporter(db).importJson(archive.json, replaceExisting)
+                if (destination.exists()) {
+                    require(destination.renameTo(backup)) { "Cannot stage the previous package assets for replacement" }
+                    movedOldPackageFiles = true
+                }
+                require(staging.renameTo(destination)) { "Cannot atomically commit package files" }
+                movedPackageFiles = true
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
             }
-            result = DatabasePackageImporter(db).importJson(archive.json)
-            require(staging.renameTo(destination)) { "Cannot atomically commit package files" }
-            movedPackageFiles = true
-            db.setTransactionSuccessful()
         } catch (failure: Throwable) {
             if (movedPackageFiles) destination.deleteRecursively()
+            if (movedOldPackageFiles && backup.exists()) {
+                require(backup.renameTo(destination)) { "Import failed and the previous package assets could not be restored: ${failure.message}" }
+            }
             throw failure
         } finally {
-            try {
-                db.endTransaction()
-            } catch (failure: Throwable) {
-                if (movedPackageFiles) destination.deleteRecursively()
-                throw failure
-            } finally {
-                if (staging.exists()) staging.deleteRecursively()
-            }
+            if (staging.exists()) staging.deleteRecursively()
+            if (backup.exists() && movedPackageFiles) backup.deleteRecursively()
         }
         return requireNotNull(result)
     }

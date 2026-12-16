@@ -247,7 +247,6 @@ private val indonesianUi = mapOf(
     "CLOSE" to "TUTUP",
     "MLBB" to "MLBB",
     "MANAGER" to "MANAGER",
-,
     "Pilih organisasi aktif" to "Pilih organisasi aktif",
     "Tahap 1 dari 2 • Identitas, liga, dan slot" to "Tahap 1 dari 2 • Identitas, liga, dan slot",
     "Tahap 2 dari 2 • Rencana roster dan staf" to "Tahap 2 dari 2 • Rencana roster dan staf",

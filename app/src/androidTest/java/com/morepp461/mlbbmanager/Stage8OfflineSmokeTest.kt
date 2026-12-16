@@ -6,6 +6,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -77,9 +79,13 @@ class Stage8OfflineSmokeTest {
                 .get(0)
                 .performScrollTo()
                 .performClick()
-            composeRule.waitUntil(timeoutMillis = 10_000) {
-                composeRule.onAllNodesWithText(module, substring = true)
-                    .fetchSemanticsNodes().size >= 2
+            composeRule.waitUntil(
+                timeoutMillis = 10_000,
+                conditionDescription = "The $english module page heading should open"
+            ) {
+                composeRule.onNodeWithTag("page-heading")
+                    .fetchSemanticsNode().config[SemanticsProperties.Text]
+                    .any { it.text == module }
             }
             if (english == "SAVES") {
                 val saveHeading = listOf("CAREER SAVE SLOTS", "SLOT SAVE KARIER").first {

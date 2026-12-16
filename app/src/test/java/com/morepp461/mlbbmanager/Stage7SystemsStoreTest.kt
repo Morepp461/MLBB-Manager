@@ -280,6 +280,12 @@ class Stage7SystemsStoreTest {
             assertTrue(it.moveToFirst()); it.getString(0)
         }
         db.delete("team_roster_memberships", "team_id=?", arrayOf(teamId))
+        db.delete("team_staff", "team_id=?", arrayOf(teamId))
+        db.execSQL("UPDATE staff_contract_terms SET terminated_at=? WHERE organization_id=? AND terminated_at IS NULL", arrayOf(System.currentTimeMillis(), organizationId))
+        db.insertOrThrow("staff", null, ContentValues().apply {
+            put("id", "ai-qa-headcoach"); put("display_name", "QA Head Coach"); put("specialization", "HEAD_COACH")
+            put("country_id", countryId); put("is_fictional", 1)
+        })
         db.insertOrThrow("players", null, ContentValues().apply {
             put("id", "ai-qa-free-agent"); put("display_name", "QA Free Agent"); put("birth_date", "2004-01-01")
             put("nationality_country_id", countryId); put("primary_role_id", roleId); put("is_active", 1); put("is_fictional", 1)
@@ -302,6 +308,8 @@ class Stage7SystemsStoreTest {
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM team_roster_memberships WHERE player_id='ai-qa-free-agent' AND team_id=? AND left_at IS NULL", arrayOf(teamId)).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM contracts WHERE player_id='ai-qa-free-agent' AND organization_id=?", arrayOf(organizationId)).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='AI_PLAYER_SIGNED'", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id=? AND staff_id='ai-qa-headcoach' AND ends_at IS NULL", arrayOf(teamId)).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='AI_STAFF_HIRED'", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
         store.close()
     }
 

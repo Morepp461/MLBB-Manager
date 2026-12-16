@@ -492,21 +492,25 @@ Seluruh ruang lingkup pada point.md terpenuhi: AI organization/transfer/staff li
 - Menambahkan instrumentation smoke test yang memverifikasi native Rust library tersedia dan Activity meminta orientasi landscape.
 - Menetapkan versionName aplikasi ke 1.0.0 dan release build tidak melakukan minification sebelum verifikasi JNI/shrinker lengkap.
 - Menambahkan `STAGE8_RELEASE_QA.md` sebagai matriks bukti, termasuk batasan signing key, device QA, lokalisasi, performa, long-run simulation, dan legal review.
+- Menambahkan lapisan lokalisasi UI Bahasa Indonesia/English untuk layar Career, Players, Competitions, Match Center, World & Finance, Database Editor, navigasi, label dinamis dan feedback operasi; regression test bilingual diperluas.
+- Menambahkan regression smoke 60 season yang menjalankan satu world/finance tick nyata per season, memverifikasi 60 tick, 59 transisi season, archive, ledger, integritas database, serta penolakan operasi setelah archive.
+- Menambahkan `USER_GUIDE.md` bilingual dan `THIRD_PARTY_NOTICES.md`; dokumen tersebut menyatakan legal review redistribusi pihak ketiga masih wajib.
+- Menghapus trigger push yang menduplikasi pipeline PR dan mengurangi pengulangan test task yang sama pada release build.
 
 ### Bukti pengujian
 
-- Belum ada hasil CI Stage 8 untuk branch ini pada saat checkpoint ditulis.
-- Tidak ada klaim bahwa APK release telah dibangun/ditandatangani/diinstal.
+- CI Rust/Android pada commit sebelumnya pernah melewati Rust formatting/tests/Clippy dan kompilasi native Android tiga ABI; run Stage 8 terbaru pada head saat checkpoint ini diperbarui masih berjalan/menunggu.
+- Tidak ada klaim bahwa APK release final telah dibangun, ditandatangani dengan persistent key, atau diinstal.
 - Tidak ada klaim bahwa emulator, perangkat fisik, offline playthrough, atau performance profiling telah lulus.
 
 ### Gap yang masih wajib ditutup sebelum status SELESAI
 
 1. Jalankan dan perbaiki seluruh workflow Stage 8 sampai PASS.
 2. Verifikasi install/launch APK release pada emulator dan perangkat Android fisik, termasuk upgrade dan offline gameplay.
-3. Implementasikan dan verifikasi lokalisasi UI Indonesia/English secara menyeluruh; audit awal menemukan banyak label layar masih hard-coded English.
+3. Selesaikan visual/terminology review lokalisasi Indonesia/English pada perangkat; code-level mapping dan automated bilingual tests sudah ditambahkan, tetapi review UI penuh belum diverifikasi.
 4. Jalankan performance/memory profiling pada perangkat low/mid/high representatif.
-5. Jalankan simulasi end-to-end multi-season sampai batas 60 season dan periksa konsistensi hasil/save.
-6. Selesaikan legal/provenance review dataset dan aset pihak ketiga.
+5. Jalankan regression 60-season world/finance smoke yang baru ditambahkan pada CI, lalu lakukan broader daily-calendar/fixture/balance simulation dan periksa konsistensi hasil/save.
+6. Selesaikan legal/provenance review dataset dan aset pihak ketiga; `THIRD_PARTY_NOTICES.md` secara eksplisit menandai redistribusi data pihak ketiga sebagai belum mendapat clearance.
 7. Verifikasi persistent release signing key untuk APK distribusi. APK yang ditandatangani ephemeral QA key hanya untuk pengujian dan bukan jalur update distribusi.
 8. Perbarui checkpoint ini hanya dengan SHA commit, CI, APK checksum, dan QA evidence yang benar-benar tersedia.
 

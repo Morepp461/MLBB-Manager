@@ -148,15 +148,25 @@ pub fn generate_regen_origins(count: usize, seed: u64) -> Vec<RegenOrigin> {
     }
     let unassigned = count - counts.iter().sum::<usize>();
     let mut order = [0_usize, 1, 2];
-    order.sort_by(|left, right| remainders[*right].cmp(&remainders[*left]).then_with(|| left.cmp(right)));
+    order.sort_by(|left, right| {
+        remainders[*right]
+            .cmp(&remainders[*left])
+            .then_with(|| left.cmp(right))
+    });
     for index in order.into_iter().take(unassigned) {
         counts[index] += 1;
     }
     let [local, professional, no_league] = counts;
     let mut origins = Vec::with_capacity(count);
     origins.extend(std::iter::repeat_n(RegenOrigin::Local, local));
-    origins.extend(std::iter::repeat_n(RegenOrigin::ProfessionalCountry, professional));
-    origins.extend(std::iter::repeat_n(RegenOrigin::NoProfessionalLeague, no_league));
+    origins.extend(std::iter::repeat_n(
+        RegenOrigin::ProfessionalCountry,
+        professional,
+    ));
+    origins.extend(std::iter::repeat_n(
+        RegenOrigin::NoProfessionalLeague,
+        no_league,
+    ));
 
     let mut state = if seed == 0 { 1 } else { seed };
     for index in (1..origins.len()).rev() {
@@ -267,7 +277,10 @@ mod tests {
     fn regen_handles_small_and_empty_batches() {
         assert!(generate_regen_origins(0, 9).is_empty());
         let three = generate_regen_origins(3, 1);
-        assert_eq!(three.iter().filter(|v| **v == RegenOrigin::Local).count(), 3);
+        assert_eq!(
+            three.iter().filter(|v| **v == RegenOrigin::Local).count(),
+            3
+        );
         let ten = generate_regen_origins(10, 1);
         assert_eq!(ten.iter().filter(|v| **v == RegenOrigin::Local).count(), 9);
         assert_eq!(

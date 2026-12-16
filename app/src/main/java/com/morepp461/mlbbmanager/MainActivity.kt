@@ -136,7 +136,7 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
                                     store.startCareer(options).also { created -> worldStore.createSaveSnapshot(created.careerId, true) }
                                 }
                             }.onSuccess { home=it; page="CAREER"; notice="Career berhasil dibuat dan disimpan secara lokal."; refresh() }
-                                .onFailure { error=it.message ?: "Career gagal dibuat." }
+                                .onFailure { android.util.Log.e("MLBBManager", "Career creation failed", it); error=it.message ?: "Career gagal dibuat." }
                             busy=false
                         }
                     }
@@ -211,7 +211,7 @@ private fun CreateCareerScreen(
     var manager by remember { mutableStateOf("") }
     var birthDate by remember { mutableStateOf("") }
     var country by remember { mutableStateOf(countries.firstOrNull()?.first.orEmpty()) }
-    var language by remember { mutableStateOf(languages.firstOrNull()?.first.orEmpty()) }
+    var language by remember { mutableStateOf("id") }
     var organizationCountry by remember { mutableStateOf(countries.firstOrNull()?.first.orEmpty()) }
     var background by remember { mutableStateOf("BEGINNER") }
     var difficulty by remember { mutableStateOf("Medium") }

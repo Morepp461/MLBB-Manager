@@ -295,6 +295,12 @@ class Stage7SystemsStoreTest {
             db.insertOrThrow("player_attributes", null, ContentValues().apply { put("player_id", "ai-qa-free-agent"); put("attribute_key", key); put("value", 85) })
         }
         val now = System.currentTimeMillis()
+        db.rawQuery("SELECT id FROM organizations", null).use { cur ->
+            while (cur.moveToNext()) db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
+                put("career_id", careerId); put("organization_id", cur.getString(0)); put("cash_balance_usd", 0)
+                put("insolvency_days", 0); put("status", "ACTIVE"); put("last_review_at", now); put("updated_at", now)
+            }, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
+        }
         db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
             put("career_id", careerId); put("organization_id", organizationId); put("cash_balance_usd", 10_000_000)
             put("insolvency_days", 0); put("status", "ACTIVE"); put("last_review_at", now); put("updated_at", now)
@@ -438,6 +444,12 @@ class Stage7SystemsStoreTest {
             put("contract_id", "ai-buyout-source-contract"); put("contract_seasons", 1); put("status", "ACTIVE"); put("signed_at", 1_700_000_000_000L)
         })
         val now = System.currentTimeMillis()
+        db.rawQuery("SELECT id FROM organizations", null).use { cur ->
+            while (cur.moveToNext()) db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
+                put("career_id", careerId); put("organization_id", cur.getString(0)); put("cash_balance_usd", 0)
+                put("insolvency_days", 0); put("status", "ACTIVE"); put("last_review_at", now); put("updated_at", now)
+            }, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
+        }
         db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
             put("career_id", careerId); put("organization_id", destinationOrg); put("cash_balance_usd", 10_000_000)
             put("insolvency_days", 0); put("status", "ACTIVE"); put("last_review_at", now); put("updated_at", now)

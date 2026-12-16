@@ -48,6 +48,19 @@ class Stage7SchemaTest {
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=15", null).use {
             it.moveToFirst(); it.getInt(0)
         })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='save_catalog'", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertTrue(db.rawQuery("PRAGMA foreign_key_list(save_snapshots)", null).use { cursor ->
+            var found = false
+            while (cursor.moveToNext()) if (cursor.getString(2) == "save_catalog") found = true
+            found
+        })
+        assertTrue(db.rawQuery("PRAGMA foreign_key_list(save_event_log)", null).use { cursor ->
+            var found = false
+            while (cursor.moveToNext()) if (cursor.getString(2) == "save_catalog") found = true
+            found
+        })
         database.close()
     }
 

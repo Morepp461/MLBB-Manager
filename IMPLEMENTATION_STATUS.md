@@ -206,7 +206,7 @@ Hosted CI compiles instrumentation tests but does not claim runtime execution on
 
 ## Stage 7 — Simulasi dunia, keuangan, sejarah, save dan Database Editor
 
-**Status: SELESAI.** Final hosted CI pada implementation head lulus: [workflow run 49713909001](https://github.com/Morepp461/MLBB-Manager/actions/runs/49713909001). Branch `feat/stage7-world-finance-history-save-editor`, PR #19. Baseline `main` schema v12; Stage 7 additive schema v13–v17.
+**Status: SELESAI.** Final hosted CI pada branch head `988aa5b6bb4c99d5443f46bc27d4ff0c35311ea8` lulus: [workflow run 49714767282](https://github.com/Morepp461/MLBB-Manager/actions/runs/49714767282). Branch `feat/stage7-world-finance-history-save-editor`, PR #19. Baseline `main` schema v12; Stage 7 additive schema v13–v17.
 
 ### Implementasi terintegrasi
 - World tick deterministik berbasis seed dan tanggal karier, idempotent per tanggal, menolak kalender mundur, menyimpan tanggal permainan, news dan append-only history.

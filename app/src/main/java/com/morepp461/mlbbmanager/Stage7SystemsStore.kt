@@ -1004,7 +1004,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 }
             }
             db.insertOrThrow("save_event_log", null, ContentValues().apply {
-                put("id", UUID.randomUUID().toString()); put("save_id", existingSaveId); put("event_type", "ARCHIVE_RESTORED")
+                put("id", UUID.randomUUID().toString()); put("save_id", manifest.getString("save_id")); put("event_type", "ARCHIVE_RESTORED")
                 put("occurred_at", System.currentTimeMillis()); put("payload_json", org.json.JSONObject().put("checksum", checksum).toString())
             })
             db.setTransactionSuccessful()

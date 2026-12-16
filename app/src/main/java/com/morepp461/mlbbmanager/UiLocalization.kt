@@ -349,6 +349,13 @@ private val englishUi = mapOf(
 )
 
 private val extraIndonesianUi = mapOf(
+    "SAVES" to "SAVE",
+    "BOARD" to "DIREKSI",
+    "JOBS" to "PEKERJAAN",
+    "PLAYERS" to "PEMAIN",
+    "COMPETITIONS" to "KOMPETISI",
+    "MATCHES" to "PERTANDINGAN",
+    "WORLD & FINANCE" to "DUNIA & KEUANGAN",
     "ELIGIBLE PLAYERS • " to "PEMAIN YANG MEMENUHI SYARAT • ",
     "ADD " to "TAMBAHKAN ",
     "VS" to "VS",
@@ -394,6 +401,13 @@ private val extraIndonesianUi = mapOf(
 )
 
 private val extraEnglishUi = mapOf(
+    "SAVE" to "SAVES",
+    "DIREKSI" to "BOARD",
+    "PEKERJAAN" to "JOBS",
+    "PEMAIN" to "PLAYERS",
+    "KOMPETISI" to "COMPETITIONS",
+    "PERTANDINGAN" to "MATCHES",
+    "DUNIA & KEUANGAN" to "WORLD & FINANCE",
     "Menampilkan 80 dari " to "Showing 80 of ",
     "Pensiunkan " to "Retire ",
     "PEMAIN YANG MEMENUHI SYARAT • " to "ELIGIBLE PLAYERS • ",
@@ -427,6 +441,10 @@ private val extraEnglishUi = mapOf(
 )
 
 fun localizeUiText(text: String, language: String): String {
+    val leadingPresentation = text.takeWhile { it == ' ' || it == '▌' }
+    if (leadingPresentation.isNotEmpty()) {
+        return leadingPresentation + localizeUiText(text.removePrefix(leadingPresentation), language)
+    }
     val isIndonesian = language.equals("id", ignoreCase = true) || language.equals("Indonesian", ignoreCase = true) || language.equals("Bahasa Indonesia", ignoreCase = true)
     if (!isIndonesian) {
         englishUi[text]?.let { return it }

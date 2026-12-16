@@ -28,7 +28,7 @@ internal object CommunityPackageArchiveReader {
                 if (entry.isDirectory) { zip.closeEntry(); continue }
                 val path = entry.name
                 require(safePath(path)) { "Unsafe package path: $path" }
-                val limit = if (path == "package.json") MAX_JSON else MAX_ASSET
+                val limit = when (path) { "package.json" -> MAX_JSON; "manifest.json" -> 1024 * 1024; else -> MAX_ASSET }
                 val bytes = readLimited(zip, limit)
                 total += bytes.size
                 require(total <= MAX_TOTAL) { "Expanded package exceeds 50 MiB" }

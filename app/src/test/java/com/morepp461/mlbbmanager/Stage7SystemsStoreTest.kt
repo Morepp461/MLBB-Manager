@@ -4,6 +4,8 @@ import android.content.ContentValues
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.*
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -199,4 +201,24 @@ class Stage7SystemsStoreTest {
         assertThrows(IllegalArgumentException::class.java) { store.payDebt(careerId, debtId, 70_000) }
         store.close()
     }
+
+    @Test
+    fun saveArchiveIsCareerScopedChecksummedAndRestorable() {
+        val context = context()
+        val (careerId, organizationId) = createCareer(context)
+        val store = Stage7SystemsStore(context)
+        store.registerSaveSlot("save-$careerId", careerId, "Stage 7 QA", "bundled", "stage7-world-v1", "baseline", "2026-12-16", 1)
+        store.postFinanceTransaction(careerId, organizationId, "QA-1", "SPONSORSHIP", 100_000, "INCOME", "Before snapshot")
+        val archive = ByteArrayOutputStream()
+        store.exportSaveArchive(careerId, archive)
+        store.postFinanceTransaction(careerId, organizationId, "QA-2", "SPONSORSHIP", 50_000, "INCOME", "After snapshot")
+        assertEquals(150_000L, store.financeSummary(careerId, organizationId).incomeUsd)
+        val restored = store.restoreSaveArchive(ByteArrayInputStream(archive.toByteArray()))
+        assertEquals("save-$careerId", restored.saveId)
+        assertEquals(100_000L, store.financeSummary(careerId, organizationId).incomeUsd)
+        assertTrue(restored.checksumSha256.matches(Regex("^[0-9a-f]{64}$")))
+        assertTrue(store.verifyDatabaseIntegrity().isEmpty())
+        store.close()
+    }
+
 }

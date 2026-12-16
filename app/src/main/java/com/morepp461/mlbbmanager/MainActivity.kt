@@ -256,7 +256,7 @@ private fun CreateCareerScreen(
         UiText("Country",color=Muted,fontSize=11.sp)
         ChoiceRow(countries.map{it.second to it.first},country){country=it}
         UiText("Primary language",color=Muted,fontSize=11.sp)
-        ChoiceRow(languages.map{it.second to it.first},language){language=it}
+        ChoiceRow(languages.filter { it.first == "id" || it.first == "en" }.map{it.second to it.first},language){language=it}
         UiText("Background",color=Muted,fontSize=11.sp)
         ChoiceRow(listOf("Beginner" to "BEGINNER","Former Pro" to "FORMER_PRO","Former Coach" to "FORMER_COACH","Analyst" to "ANALYST","Experienced Manager" to "EXPERIENCED_MANAGER"),background){background=it}
         UiText("Difficulty",color=Muted,fontSize=11.sp)

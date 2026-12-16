@@ -24,7 +24,7 @@ class Stage7SchemaTest {
             "organization_ai_profiles", "world_ticks", "finance_ledger", "organization_debts",
             "debt_payments", "sponsor_deals", "organization_financial_status", "world_news",
             "world_rivalries", "world_history_events", "world_awards", "world_hall_of_fame",
-            "world_records", "player_retirements", "regen_generation_log", "save_slots",
+            "world_records", "player_retirements", "retired_media_profiles", "regen_generation_log", "save_slots",
             "save_snapshots", "save_event_log", "editor_package_revisions"
         )
         required.forEach { table ->

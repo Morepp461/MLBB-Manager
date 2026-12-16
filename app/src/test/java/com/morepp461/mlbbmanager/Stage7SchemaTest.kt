@@ -32,7 +32,7 @@ class Stage7SchemaTest {
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", arrayOf(table)
             ).use { it.moveToFirst() })
         }
-        assertEquals(16, db.version)
+        assertEquals(17, db.version)
         assertTrue(database.verifyIntegrity().isEmpty())
         val officialSlotColumns = mutableSetOf<String>()
         db.rawQuery("PRAGMA table_info(official_competition_slots)", null).use { c ->
@@ -48,7 +48,7 @@ class Stage7SchemaTest {
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=15", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=16", null).use {
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=17", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         listOf("facilities", "news_items", "rivalries", "awards", "hall_of_fame_entries", "records").forEach { table ->
@@ -80,7 +80,7 @@ class Stage7SchemaTest {
         val db = database.writableDatabase
         Stage7Schema.ensure(db)
         Stage7Schema.ensure(db)
-        assertEquals(16, db.version)
+        assertEquals(17, db.version)
         assertTrue(database.verifyIntegrity().isEmpty())
         database.close()
     }
@@ -100,13 +100,13 @@ class Stage7SchemaTest {
             put("level", 1)
             put("condition_percent", 80)
         })
-        oldDb.delete("migration_history", "version=16", null)
-        oldDb.version = 15
+        oldDb.delete("migration_history", "version=17", null)
+        oldDb.version = 16
         original.close()
 
         val upgraded = GameDatabase(context)
         val db = upgraded.writableDatabase
-        assertEquals(16, db.version)
+        assertEquals(17, db.version)
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM facilities WHERE id='legacy-facility-v15'", null).use {
             it.moveToFirst(); it.getInt(0)
         })
@@ -115,7 +115,7 @@ class Stage7SchemaTest {
             while (cursor.moveToNext()) columns += cursor.getString(1)
         }
         assertTrue(columns.containsAll(listOf("source_id", "package_id")))
-        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=16", null).use {
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=17", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertTrue(upgraded.verifyIntegrity().isEmpty())

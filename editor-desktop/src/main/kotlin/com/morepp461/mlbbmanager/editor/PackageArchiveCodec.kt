@@ -225,7 +225,7 @@ object PackageArchiveCodec {
         manifest.addProperty("package_id", newPackageId)
         val duplicated = root.toString()
         val issues = validate(duplicated)
-        require(issues.isEmpty()) { issues.joinToString("\\n") }
+        require(issues.isEmpty()) { issues.joinToString("\n") }
         return duplicated
     }
 

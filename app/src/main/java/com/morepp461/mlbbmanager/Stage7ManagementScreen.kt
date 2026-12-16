@@ -47,6 +47,7 @@ fun Stage7ManagementScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var saveBusy by remember { mutableStateOf(false) }
+    var autosaveFrequency by remember(careerId) { mutableStateOf("DAILY") }
     var organizationId by remember(careerId) { mutableStateOf<String?>(null) }
     var summary by remember(careerId) { mutableStateOf<Stage7FinanceSummary?>(null) }
     var news by remember(careerId) { mutableStateOf(emptyList<Stage7NewsItem>()) }
@@ -91,12 +92,14 @@ fun Stage7ManagementScreen(
             runCatching {
                 withContext(Dispatchers.IO) {
                     val org = store.careerOrganizationId(careerId)
-                    Triple(org, org?.let { store.financeSummary(careerId, it) }, store.latestNews(careerId))
+                    val dashboard = Triple(org, org?.let { store.financeSummary(careerId, it) }, store.latestNews(careerId))
+                    dashboard to store.autosaveFrequency(careerId)
                 }
             }.onSuccess {
-                organizationId = it.first
-                summary = it.second
-                news = it.third
+                organizationId = it.first.first
+                summary = it.first.second
+                news = it.first.third
+                autosaveFrequency = it.second
             }.onFailure { onError(it.message ?: "World data could not be loaded.") }
         }
     }
@@ -155,6 +158,15 @@ fun Stage7ManagementScreen(
                             busy = false
                         }
                     }) { Text("EVALUATE SEASON") }
+                    OutlinedButton(enabled = !busy, onClick = {
+                        busy = true
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO) { store.completeCareerSeason(careerId) } }
+                                .onSuccess { onMessage("Career season updated: $it. Season 60 is the final playable season.") ; refresh() }
+                                .onFailure { onError(it.message ?: "Season transition failed.") }
+                            busy = false
+                        }
+                    }) { Text("END / ADVANCE SEASON") }
                     OutlinedButton(enabled = !busy, onClick = { refresh() }) { Text("REFRESH") }
                 }
                 if (busy) CircularProgressIndicator(color = Color(0xFFE34B4B))
@@ -164,6 +176,20 @@ fun Stage7ManagementScreen(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("CAREER SAVE", color = Color.White, fontWeight = FontWeight.Bold)
                 Text("Atomic local snapshots, SHA-256 checksums and single-career ZIP export/restore. Restores must target the original save slot.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("AUTOSAVE: ${autosaveFrequency}", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                    OutlinedButton(enabled = !saveBusy, onClick = {
+                        val options = listOf("DAILY", "WEEKLY", "FORTNIGHTLY", "OFF")
+                        val next = options[(options.indexOf(autosaveFrequency).coerceAtLeast(0) + 1) % options.size]
+                        saveBusy = true
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO) { store.setAutosaveFrequency(careerId, next) } }
+                                .onSuccess { autosaveFrequency = next; onMessage("Autosave frequency set to $next.") }
+                                .onFailure { onError(it.message ?: "Autosave setting failed.") }
+                            saveBusy = false
+                        }
+                    }) { Text("CHANGE") }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = !saveBusy, onClick = {
                         saveBusy = true

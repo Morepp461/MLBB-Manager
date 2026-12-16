@@ -1158,13 +1158,48 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
 
     private fun snapshotSelection(
         db: SQLiteDatabase, table: String, careerId: Long, managerId: String?
-    ): Pair<String?, Array<String>> = when {
-        table == "careers" -> "id=?" to arrayOf(careerId.toString())
-        hasColumn(db, table, "career_id") -> "career_id=?" to arrayOf(careerId.toString())
-        hasColumn(db, table, "manager_id") -> "manager_id=?" to arrayOf(managerId.orEmpty())
-        table == "manager_profiles" -> "id=?" to arrayOf(managerId.orEmpty())
-        table == "manager_contract_terms" -> "contract_id IN (SELECT id FROM manager_contracts WHERE manager_id=?)" to arrayOf(managerId.orEmpty())
-        else -> null to emptyArray()
+    ): Pair<String?, Array<String>> =
+        snapshotSelectionRecursive(db, table, careerId, managerId, mutableSetOf()) ?: (null to emptyArray())
+
+    private fun snapshotSelectionRecursive(
+        db: SQLiteDatabase, table: String, careerId: Long, managerId: String?, visited: MutableSet<String>
+    ): Pair<String, Array<String>>? {
+        if (!visited.add(table)) return null
+        when {
+            table == "careers" -> return "id=?" to arrayOf(careerId.toString())
+            hasColumn(db, table, "career_id") -> return "career_id=?" to arrayOf(careerId.toString())
+            hasColumn(db, table, "manager_id") -> return "manager_id=?" to arrayOf(managerId.orEmpty())
+            table == "manager_profiles" -> return "id=?" to arrayOf(managerId.orEmpty())
+        }
+        val foreignKeys = mutableListOf<Triple<String, String, String>>()
+        db.rawQuery("PRAGMA foreign_key_list(\"$table\")", null).use { cur ->
+            while (cur.moveToNext()) {
+                val parent = cur.getString(2)
+                val childColumn = cur.getString(3)
+                val parentColumn = if (cur.isNull(4) || cur.getString(4).isBlank()) primaryKeyColumn(db, parent) else cur.getString(4)
+                if (childColumn.isNotBlank() && parentColumn.isNotBlank()) foreignKeys += Triple(parent, childColumn, parentColumn)
+            }
+        }
+        foreignKeys.forEach { (parent, childColumn, parentColumn) ->
+            val parentSelection = snapshotSelectionRecursive(db, parent, careerId, managerId, visited.toMutableSet()) ?: return@forEach
+            return "\"$childColumn\" IN (SELECT \"$parentColumn\" FROM \"$parent\" WHERE ${parentSelection.first})" to parentSelection.second
+        }
+        return null
+    }
+
+    private fun primaryKeyColumn(db: SQLiteDatabase, table: String): String {
+        var selected = ""
+        var selectedOrder = Int.MAX_VALUE
+        db.rawQuery("PRAGMA table_info(\"$table\")", null).use { cur ->
+            while (cur.moveToNext()) {
+                val order = cur.getInt(5)
+                if (order > 0 && order < selectedOrder) {
+                    selectedOrder = order
+                    selected = cur.getString(1)
+                }
+            }
+        }
+        return selected
     }
 
     private fun worldSnapshotTables(db: SQLiteDatabase): List<String> {

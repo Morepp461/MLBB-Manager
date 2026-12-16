@@ -53,6 +53,18 @@ class PackageArchiveCodecTest {
         assertTrue(differences.any { it.contains("players[p2]: added") })
     }
 
+    @Test fun rejectsTamperedPackageJsonAgainstArchiveChecksum() {
+        val file = File.createTempFile("mlbb-checksum", ".zip")
+        ZipOutputStream(file.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("manifest.json"))
+            zip.write("""{"format":"MLBBM-PACKAGE-1","package_id":"community.qa","version":"1.0.0","checksum_sha256":"0000000000000000000000000000000000000000000000000000000000000000"}""".toByteArray())
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("package.json")); zip.write(valid.toByteArray()); zip.closeEntry()
+        }
+        assertThrows(IllegalArgumentException::class.java) { PackageArchiveCodec.read(file) }
+        file.delete()
+    }
+
     @Test fun rejectsPathTraversal() {
         val file = File.createTempFile("mlbb-malformed", ".zip")
         ZipOutputStream(file.outputStream()).use { zip ->

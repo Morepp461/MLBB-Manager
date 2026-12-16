@@ -628,4 +628,37 @@ class Stage7SystemsStoreTest {
         assertTrue(store.verifyDatabaseIntegrity().isEmpty())
         store.close()
     }
+
+    @Test
+    fun startingAnotherCareerCanResetToBaselineWithoutDeletingExistingSaveArchives() {
+        val context = context()
+        val store = Stage7SystemsStore(context)
+        assertTrue(store.ensureWorldBaseline())
+        val (careerId, organizationId) = createCareer(context)
+        val saveId = "baseline-save-$careerId"
+        store.registerSaveSlot(saveId, careerId, "Baseline Save", "bundled", "stage7-world-v1", "baseline", "2026-12-16", 1)
+        val db = GameDatabase(context).writableDatabase
+        val attribute = db.rawQuery(
+            "SELECT player_id,attribute_key,value FROM player_attributes ORDER BY player_id,attribute_key LIMIT 1", null
+        ).use { assertTrue(it.moveToFirst()); Triple(it.getString(0), it.getString(1), it.getInt(2)) }
+        db.update("player_attributes", ContentValues().apply { put("value", 23) },
+            "player_id=? AND attribute_key=?", arrayOf(attribute.first, attribute.second))
+        store.createSaveSnapshot(careerId, true)
+        db.update("player_attributes", ContentValues().apply { put("value", 91) },
+            "player_id=? AND attribute_key=?", arrayOf(attribute.first, attribute.second))
+
+        assertTrue(store.resetToWorldBaselineIfSavesExist())
+        assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM careers WHERE id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM save_catalog WHERE save_id=?", arrayOf(saveId)).use { it.moveToFirst(); it.getInt(0) })
+        assertTrue(db.rawQuery("SELECT COUNT(*) FROM save_snapshots WHERE save_id=?", arrayOf(saveId)).use { it.moveToFirst(); it.getInt(0) } > 0)
+
+        store.recoverLatestKnownGoodSnapshot(careerId)
+        val restoredValue = db.rawQuery(
+            "SELECT value FROM player_attributes WHERE player_id=? AND attribute_key=?",
+            arrayOf(attribute.first, attribute.second)
+        ).use { assertTrue(it.moveToFirst()); it.getInt(0) }
+        assertEquals(23, restoredValue)
+        assertTrue(store.verifyDatabaseIntegrity().isEmpty())
+        store.close()
+    }
 }

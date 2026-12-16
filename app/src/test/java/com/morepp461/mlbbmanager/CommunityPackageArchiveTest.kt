@@ -2,11 +2,16 @@ package com.morepp461.mlbbmanager
 
 import org.junit.Assert.*
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class CommunityPackageArchiveTest {
     @Test fun readsPackageJsonAndAssets() {
         val bytes = ByteArrayOutputStream()

@@ -368,7 +368,8 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 val aiSignings = if (userOrganization) 0 else runAiOrganizationOperations(db, careerId, orgId, state, profile[0], profile[2], profile[3], cash)
                 val cashAfterPlayers = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getLong(0) else cash }
                 val aiStaffHires = if (userOrganization) 0 else runAiStaffOperations(db, careerId, orgId, state xor 0x5A5A5A5AL, profile[1], profile[4], cashAfterPlayers)
-                if (aiSignings + aiStaffHires > 0) events += aiSignings + aiStaffHires
+                val aiAcademySessions = if (userOrganization) 0 else runAiAcademyOperations(db, careerId, orgId, state xor 0x13579BDFL, profile[1], cashAfterPlayers)
+                if (aiSignings + aiStaffHires + aiAcademySessions > 0) events += aiSignings + aiStaffHires + aiAcademySessions
                 val cashBeforeOperations = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getLong(0) else cash }
                 val payrollDaily = db.rawQuery("SELECT COALESCE(SUM(c.salary_usd),0)/365 FROM contracts c WHERE c.organization_id=? AND c.ends_at>=?", arrayOf(orgId, System.currentTimeMillis().toString())).use { it.moveToFirst(); it.getLong(0) }
                 val staffPayrollDaily = db.rawQuery("SELECT COALESCE(SUM(salary_usd),0)/365 FROM staff_contract_terms WHERE organization_id=? AND terminated_at IS NULL AND ends_at>=?", arrayOf(orgId, System.currentTimeMillis().toString())).use { it.moveToFirst(); it.getLong(0) }
@@ -1347,6 +1348,80 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         })
         insertNews(db, careerId, organizationId, "TRANSFER", "AI organization signs a player", "A $" + chosen.salary + " annual contract was agreed for a role-gap signing; transfer fee $" + chosen.transferFee + ".", 100, false, eventId)
         return actions + 1
+    }
+
+    private fun runAiAcademyOperations(
+        db: SQLiteDatabase, careerId: Long, organizationId: String, seed: Long,
+        academyInvestment: Int, cashBalance: Long
+    ): Int {
+        if (academyInvestment < 20 || cashBalance < 50_000L) return 0
+        val academyTeam = db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='ACADEMY' AND is_active=1 ORDER BY id LIMIT 1", arrayOf(organizationId)).use {
+            if (it.moveToFirst()) it.getString(0) else return 0
+        }
+        data class AcademyPlayer(val id: String, val potential: Int, val fatigue: Int)
+        val candidates = mutableListOf<AcademyPlayer>()
+        db.rawQuery(
+            """SELECT p.id,COALESCE(d.potential,70),COALESCE(d.fatigue,0),
+                      CAST((julianday('now')-julianday(p.birth_date))/365.25 AS INTEGER)
+               FROM team_roster_memberships rm JOIN players p ON p.id=rm.player_id
+               LEFT JOIN player_development_profiles d ON d.player_id=p.id
+               WHERE rm.team_id=? AND rm.left_at IS NULL AND p.is_active=1 AND p.birth_date IS NOT NULL
+               ORDER BY COALESCE(d.potential,70) DESC,p.id LIMIT 100""",
+            arrayOf(academyTeam)
+        ).use { cur ->
+            while (cur.moveToNext()) {
+                val age = cur.getInt(3)
+                if (age in 13..19 && cur.getInt(2) < 85) candidates += AcademyPlayer(cur.getString(0), cur.getInt(1), cur.getInt(2))
+            }
+        }
+        if (candidates.isEmpty()) return 0
+        val player = candidates.sortedWith(compareByDescending<AcademyPlayer> { it.potential - it.fatigue }.thenBy { (seed xor it.id.hashCode().toLong()).ushr(1) }).first()
+        val focusKeys = listOf("mechanics", "game_sense", "communication", "decision_making", "adaptability", "composure")
+        val attributes = mutableMapOf<String, Int>()
+        db.rawQuery("SELECT attribute_key,value FROM player_attributes WHERE player_id=?", arrayOf(player.id)).use { cur ->
+            while (cur.moveToNext()) attributes[cur.getString(0)] = cur.getInt(1)
+        }
+        val focus = focusKeys.filter { (attributes[it] ?: 50) < player.potential }
+            .minByOrNull { attributes[it] ?: 50 } ?: return 0
+        val now = System.currentTimeMillis()
+        val planId = "ai-academy-plan:$careerId:$organizationId:${player.id}"
+        val existingPlan = db.rawQuery("SELECT id FROM player_training_plans WHERE id=?", arrayOf(planId)).use { it.moveToFirst() }
+        if (!existingPlan) {
+            db.insertOrThrow("player_training_plans", null, ContentValues().apply {
+                put("id", planId); put("player_id", player.id); put("team_id", academyTeam)
+                put("focus_key", focus); put("intensity", "NORMAL"); putNull("coach_staff_id")
+                put("is_active", 1); put("starts_at", now); put("updated_at", now)
+            })
+        } else {
+            db.update("player_training_plans", ContentValues().apply { put("focus_key", focus); put("updated_at", now) }, "id=?", arrayOf(planId))
+        }
+        val currentValue = attributes[focus] ?: 50
+        val newValue = (currentValue + 1).coerceAtMost(player.potential).coerceAtMost(100)
+        if (attributes.containsKey(focus)) {
+            db.update("player_attributes", ContentValues().apply { put("value", newValue) }, "player_id=? AND attribute_key=?", arrayOf(player.id, focus))
+        } else {
+            db.insertOrThrow("player_attributes", null, ContentValues().apply { put("player_id", player.id); put("attribute_key", focus); put("value", newValue) })
+        }
+        db.insertWithOnConflict("player_development_profiles", null, ContentValues().apply {
+            put("player_id", player.id); put("potential", player.potential); put("motivation", 71)
+            put("morale", 70); put("confidence", 50); put("fatigue", (player.fatigue + 2).coerceAtMost(100))
+            put("burnout", 0); put("health", 100); put("personality_key", "BALANCED"); put("updated_at", now)
+        }, SQLiteDatabase.CONFLICT_IGNORE)
+        db.execSQL("UPDATE player_development_profiles SET fatigue=MIN(100,fatigue+2),motivation=MIN(100,motivation+1),updated_at=? WHERE player_id=?", arrayOf(now, player.id))
+        db.insertOrThrow("player_training_sessions", null, ContentValues().apply {
+            put("id", UUID.randomUUID().toString()); put("plan_id", planId); put("player_id", player.id)
+            put("focus_key", focus); put("intensity", "NORMAL"); put("attribute_delta", newValue - currentValue)
+            put("fatigue_delta", 2); put("outcome", "AI_ACADEMY_DEVELOPMENT"); put("occurred_at", now)
+        })
+        db.insertOrThrow("world_history_events", null, ContentValues().apply {
+            put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("event_type", "AI_ACADEMY_TRAINING")
+            put("entity_type", "PLAYER"); put("entity_id", player.id); put("occurred_at", now)
+            put("title", "AI academy completed a training session")
+            put("payload_json", org.json.JSONObject().put("organizationId", organizationId).put("teamId", academyTeam)
+                .put("focus", focus).put("attributeValue", newValue).toString())
+            put("seed", seed); put("engine_version", engineVersion); put("created_at", now)
+        })
+        return 1
     }
 
     private fun runAiStaffOperations(

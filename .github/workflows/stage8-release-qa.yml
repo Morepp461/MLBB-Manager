@@ -60,7 +60,12 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: gradle connectedDebugAndroidTest --stacktrace --console=plain
+          script: |
+            set -euo pipefail
+            adb wait-for-device
+            adb shell svc wifi disable
+            adb shell svc data disable
+            gradle connectedDebugAndroidTest --stacktrace --console=plain
       - name: Verify offline manifest and native ABI packaging
         shell: bash
         run: |

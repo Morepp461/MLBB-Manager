@@ -21,4 +21,13 @@ class UiLocalizationTest {
     fun unsupportedFutureLocaleFallsBackToEnglish() {
         assertEquals("CREATE CAREER", localizeUiText("CREATE CAREER", "ms"))
     }
+    
+    @Test
+    fun dynamicLabelsAreLocalizedForBothLanguages() {
+        assertEquals("PEMAIN YANG MEMENUHI SYARAT • 12", localizeUiText("ELIGIBLE PLAYERS • 12", "id"))
+        assertEquals("NATIONAL SQUAD • Indonesia", localizeUiText("SKUAD NASIONAL • Indonesia", "en"))
+        assertEquals("Pensiunkan Player A", localizeUiText("Retire Player A", "id"))
+        assertEquals("AUTOSAVE: DAILY", localizeUiText("SIMPAN OTOMATIS: DAILY", "en"))
+        assertEquals("Hasil: 2 - 1", localizeUiText("Result: 2 - 1", "id"))
+    }
 }

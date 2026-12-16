@@ -716,10 +716,10 @@ class Stage7SystemsStoreTest {
         ).use { assertTrue(it.moveToFirst()); it.getString(0) }
         assertTrue(replacement != bankruptOrg)
         assertEquals("ID", db.rawQuery("SELECT country_id FROM organizations WHERE id=?", arrayOf(replacement)).use { assertTrue(it.moveToFirst()); it.getString(0) })
-        val replacementTeam = db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1", arrayOf(replacement)).use {
+        val selectedReplacementTeam = db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1", arrayOf(replacement)).use {
             assertTrue(it.moveToFirst()); it.getString(0)
         }
-        assertTrue(db.rawQuery("SELECT COUNT(*) FROM team_roster_memberships WHERE team_id=? AND left_at IS NULL", arrayOf(replacementTeam)).use {
+        assertTrue(db.rawQuery("SELECT COUNT(*) FROM team_roster_memberships WHERE team_id=? AND left_at IS NULL", arrayOf(selectedReplacementTeam)).use {
             it.moveToFirst(); it.getInt(0) in 5..10
         })
         assertEquals(bankruptOrg, db.rawQuery(

@@ -163,8 +163,9 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             if (archive.assets.isNotEmpty()) {
                 archive.assets.forEach { (path, bytes) ->
                     val relative = path.removePrefix("assets/")
-                    val target = java.io.File(staging, relative)
-                    require(target.canonicalPath.startsWith(staging.canonicalPath + java.io.File.separator)) { "Unsafe asset destination" }
+                    val assetDirectory = java.io.File(staging, "assets")
+                    val target = java.io.File(assetDirectory, relative)
+                    require(target.canonicalPath.startsWith(assetDirectory.canonicalPath + java.io.File.separator)) { "Unsafe asset destination" }
                     require(target.parentFile?.mkdirs() != false) { "Cannot create asset directory" }
                     target.writeBytes(bytes)
                 }

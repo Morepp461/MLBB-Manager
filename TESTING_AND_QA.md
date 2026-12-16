@@ -124,3 +124,21 @@ Hosted CI does not prove runtime touch/layout behavior on physical Android devic
 - Final hosted CI on the Stage 7 implementation head passed Rust formatting/tests/Clippy, Android debug build and all JVM/Robolectric tests, Android instrumentation source compilation, desktop editor tests/build, three Android native ABIs, JNI entry-point checks and APK artifact upload.
 
 Hosted CI does not prove runtime interaction on a physical Android device. Device installation, touch/layout QA, performance and release APK validation remain explicit Stage 8 work.
+
+
+## Stage 8 release-candidate verification
+
+The Stage 8 workflow is defined in `.github/workflows/stage8-release-qa.yml`. It supplements the existing Stage 7 debug CI with a release-variant build, Android emulator instrumentation smoke test, packaged manifest/ABI checks, APK signature verification, and an offline install/launch attempt.
+
+The instrumentation smoke test asserts that the Rust native library loads on the installed ABI and that the main activity remains landscape-only. The release workflow rejects a packaged APK that declares `android.permission.INTERNET`.
+
+A release candidate signed with an ephemeral CI QA key is only an install-test artifact and cannot be used for later in-place updates. A persistent release keystore must be configured through repository secrets before a distributable update-compatible APK can be produced.
+
+These checks do not replace:
+- real-device install, upgrade, touch/layout, low-memory and offline playthrough QA;
+- complete Indonesian/English UI localization review;
+- representative-device performance measurements;
+- long-horizon season 1–60 simulation and save/recovery review;
+- legal review of third-party data and assets.
+
+See `STAGE8_RELEASE_QA.md` for the evidence matrix. Stage 8 must remain open until each release gate has actual test evidence.

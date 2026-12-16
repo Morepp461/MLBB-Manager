@@ -5,12 +5,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.waitUntil
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -37,7 +35,7 @@ class Stage8OfflineSmokeTest {
         editableFields.get(1).performTextInput("2000-01-01")
         composeRule.waitUntil(timeoutMillis = 20_000) {
             runCatching {
-                composeRule.onAllNodesWithText("CREATE CAREER").onFirst().assertIsEnabled()
+                composeRule.onAllNodesWithText("CREATE CAREER").get(0).assertIsEnabled()
             }.isSuccess
         }
         composeRule.onAllNodesWithText("CREATE CAREER").onFirst()

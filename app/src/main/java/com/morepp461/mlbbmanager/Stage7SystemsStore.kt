@@ -103,6 +103,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             updateCashBalance(db, careerId, organizationId, amountUsd, direction, occurredAt)
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
+        autoSaveIfRegistered(careerId)
         return id
     }
 
@@ -128,6 +129,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             insertLedger(db, careerId, organizationId, id, "LOAN_PROCEEDS", "LOAN", principalUsd, "INCOME", "Loan principal received", startsAt)
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
+        autoSaveIfRegistered(careerId)
         return id
     }
 
@@ -185,6 +187,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             }
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
+        autoSaveIfRegistered(careerId)
         return id
     }
 
@@ -271,6 +274,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
+        autoSaveIfRegistered(careerId)
         return Stage7TickResult(tickId, organizations, events, seed)
     }
 
@@ -497,6 +501,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
+        autoSaveIfRegistered(careerId)
     }
 
     fun registerSaveSlot(saveId: String, careerId: Long, displayName: String, packageVersion: String, engine: String, rulesetVersion: String, currentDate: String?, season: Int) {
@@ -674,6 +679,11 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
         return createSaveSnapshot(careerId, true)
+    }
+
+    private fun autoSaveIfRegistered(careerId: Long) {
+        val exists = helper.readableDatabase.rawQuery("SELECT 1 FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst() }
+        if (exists) runCatching { createSaveSnapshot(careerId, true) }
     }
 
     private fun careerScopedTables(db: SQLiteDatabase): List<String> {

@@ -425,7 +425,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             arrayOf(careerId.toString())
         ).use { cur -> buildList { while (cur.moveToNext()) add(cur.getString(0)) } }
         val through = parsedDate.plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() - 1L
-        debtOrganizations.forEach { debtOrg -> runCatching { processDebtRepayments(careerId, debtOrg, through) } }
+        debtOrganizations.forEach { debtOrg -> events += runCatching { processDebtRepayments(careerId, debtOrg, through) }.getOrDefault(0) }
         autoSaveIfRegistered(careerId)
         return Stage7TickResult(tickId, organizations, events, seed)
     }

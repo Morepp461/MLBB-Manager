@@ -184,7 +184,9 @@ fun DatabaseEditorScreen(
             zip.putNextEntry(ZipEntry("package.json")); zip.write(packageBytes); zip.closeEntry()
             assets.toSortedMap().forEach { (path, bytes) -> zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry() }
         }
-        return buffer.toByteArray()
+        val archiveBytes = buffer.toByteArray()
+        CommunityPackageArchiveReader.read(ByteArrayInputStream(archiveBytes))
+        return archiveBytes
     }
     fun buildEditedArchive(): ByteArray = buildEditedArchiveFor(packageJson, packageAssets)
     val editedExportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->

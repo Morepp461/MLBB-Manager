@@ -415,17 +415,61 @@ Semua pertandingan terjadwal yang didukung dapat disimulasikan termasuk AI vs AI
 **Keputusan:** Seluruh kriteria penerimaan Tahap 6 terpenuhi. Tahap 6 **SELESAI** dan Tahap 7 **SIAP DIMULAI** sesuai point.md.
 
 
+
 ---
 
-## Catatan progres — Tahap 7 (belum final)
+## Checkpoint final — Tahap 7: Simulasi dunia, keuangan, sejarah, save dan Database Editor
 
-- **Status:** DALAM PENGERJAAN, bukan checkpoint selesai.
-- **Branch:** `feat/stage7-world-finance-history-save-editor`
-- **PR:** [#19](https://github.com/Morepp461/MLBB-Manager/pull/19) (draft).
-- **Baseline:** main schema v12; branch Stage 7 schema v13.
-- **Implementasi awal:** schema world/finance/history/save/editor; transactional finance ledger, debt interest/payment, sponsor settlement, seeded world tick, financial warning news, rivalry, retirement, awards/records/Hall of Fame persistence, editor validation dasar dan dashboard Android.
-- **Test baru:** Stage7SchemaTest dan Stage7SystemsStoreTest; ekspektasi schema test lama diperbarui ke v13.
-- **CI awal:** workflow run [49669775639](https://github.com/Morepp461/MLBB-Manager/actions/runs/49669775639) sedang berjalan ketika catatan ini dibuat.
-- **Pekerjaan yang masih berada di Tahap 7:** AI transfer/roster/staff lifecycle; bankruptcy/restructuring; real regeneration; Hall of Fame/record evaluation; career-isolated save snapshots dan ZIP/recovery; Android + desktop Database Editor lengkap; integrasi UI dan end-to-end tests.
+- **Status:** SELESAI.
+- **Tanggal selesai:** 2026-12-16.
+- **Branch:** feat/stage7-world-finance-history-save-editor.
+- **Implementasi Stage 7:** b289b8cb6dd96793b793e75aec5545f9b0240c52.
+- **PR:** #19 — Stage 7.
+- **Baseline database:** main v12; Stage 7 final schema v17.
+- **CI final implementation head:** workflow run 49711420182 — PASS.
 
-Catatan ini hanya melaporkan progres yang sudah ada pada branch dan tidak menggantikan checkpoint final.
+### Hasil yang diselesaikan
+
+- Simulasi world tick seeded/idempotent, kalender in-game, operasi AI organisasi, transfer AI yang dibatasi cash reserve, dan lifecycle staf first team/academy.
+- Finance ledger transactional, utang, bunga, cicilan, restrukturisasi, sponsor, settlement/penalty/renewal, prize split terkunci per musim, insolvency dan bankruptcy.
+- News, rivalries, retirement, awards, records, Hall of Fame dan career history.
+- Youth regeneration dengan kewarganegaraan primer yang sesuai, logging idempotent per season dan distribusi origin 90/7/3.
+- Multi-save career isolation, baseline reset, autosave cadence, snapshot deduplication, ZIP export/restore, checksum validation, recovery fallback dan season-60 archive/read-only.
+- Android dan desktop Database Editor dengan draft/edit, validation preview, transactional import/rollback, provenance, asset handling, duplicate/remap, compare, ZIP export/checksum dan proteksi competition rules/official slots.
+- UI roster untuk pensiun pemain dengan validasi career/team membership, umur berdasarkan tanggal game dan pilihan jalur RETIRED/STAFF/MEDIA.
+
+### Pengujian dan hasil
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Rust formatting | PASS |
+| Rust unit tests | PASS |
+| Rust Clippy dengan -D warnings | PASS |
+| Android Rust native libraries: arm64-v8a, armeabi-v7a, x86_64 | PASS |
+| Android assembleDebug | PASS |
+| Seluruh JVM/Robolectric tests termasuk Stage7 regression suite | PASS |
+| Stage 7 schema/migration v13–v17 | PASS |
+| Regeneration 90/7/3 acceptance test pada 100 pemain | PASS |
+| Retirement roster/career/date validation test | PASS |
+| Debt restructuring, sponsor, bankruptcy dan finance ledger tests | PASS |
+| Save isolation, checksum, ZIP restore dan recovery tests | PASS |
+| Android instrumentation source compilation | PASS |
+| Desktop Database Editor tests dan build | PASS |
+| APK ABI packaging dan JNI symbol verification | PASS |
+| Debug APK artifact upload | PASS |
+
+- **Debug APK artifact:** [mlbb-manager-debug-apk, artifact 16959871593](https://github.com/Morepp461/MLBB-Manager/actions/runs/49711420182/artifacts/16959871593).
+- **Artifact ZIP SHA-256:** ed11e856eda04c985fcd7d682b272fe406a77e6692f2edb55bf89cbcf551f55a.
+- **Diagnostics artifact:** [stage7-android-diagnostics, artifact 16958978356](https://github.com/Morepp461/MLBB-Manager/actions/runs/49711420182/artifacts/16958978356).
+
+### Batasan yang menjadi ruang lingkup Tahap 8
+
+- Hosted CI membuktikan build, JVM/Robolectric tests, instrumentation source compilation, desktop tests, native ABI packaging, JNI symbols dan artifact upload. Runtime instrumentation/touch QA pada perangkat fisik belum diklaim lulus.
+- Device install/upgrade, performa pada perangkat representatif, lokalisasi final, release APK signing/distribution dan QA end-to-end lintas seluruh sistem merupakan pekerjaan Tahap 8.
+- Tidak ada perubahan terhadap official competition rules atau team-slot counts melalui community package.
+
+### Kriteria penerimaan Tahap 7
+
+Seluruh ruang lingkup pada point.md terpenuhi: AI organization/transfer/staff lifecycle; ekonomi, sponsor, utang, restructuring dan bankruptcy; berita, rivalitas, retirement, regen, awards, Hall of Fame dan records; multi-save/autosave/ZIP/checksum/recovery; serta Android dan desktop Database Editor dengan proteksi rules/slots. Regression suite, Android/Rust/desktop CI dan APK packaging lulus.
+
+**Keputusan:** Tahap 7 SELESAI. Tahap 8 SIAP DIMULAI setelah PR #19 digabungkan sesuai aturan branch dan checkpoint ini tercatat.

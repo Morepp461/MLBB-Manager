@@ -576,16 +576,46 @@ class Stage7SystemsStoreTest {
 
 
     @Test
-    fun careerAllowsFinalSeasonThenArchivesAndStopsWorldCalendar() {
+    fun careerProgressesThroughAllSixtySeasonBoundariesThenArchivesAndStopsWorldCalendar() {
         val context = context()
         val (careerId, _) = createCareer(context)
         val store = Stage7SystemsStore(context)
-        store.registerSaveSlot("final-season-$careerId", careerId, "Final Season QA", "bundled", "stage7-world-v1", "baseline", "2055-01-01", 59)
+        store.registerSaveSlot("final-season-$careerId", careerId, "Full Career QA", "bundled", "stage7-world-v1", "baseline", "2026-12-16", 1)
+
+        // Exercise every persisted season transition rather than only jumping into season 59.
+        for (expectedSeason in 2..60) {
+            assertEquals(expectedSeason, store.completeCareerSeason(careerId))
+            assertEquals(
+                "ACTIVE",
+                GameDatabase(context).readableDatabase.rawQuery(
+                    "SELECT archive_status FROM save_slots WHERE career_id=?",
+                    arrayOf(careerId.toString())
+                ).use { it.moveToFirst(); it.getString(0) }
+            )
+        }
+
         assertEquals(60, store.completeCareerSeason(careerId))
-        assertEquals("ACTIVE", GameDatabase(context).readableDatabase.rawQuery("SELECT archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getString(0) })
-        assertEquals(60, store.completeCareerSeason(careerId))
-        assertEquals("ARCHIVED", GameDatabase(context).readableDatabase.rawQuery("SELECT archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getString(0) })
-        assertThrows(IllegalArgumentException::class.java) { store.advanceWorldTick(careerId, "2055-01-02", 9L) }
+        val db = GameDatabase(context).readableDatabase
+        assertEquals(
+            "ARCHIVED",
+            db.rawQuery("SELECT archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString()))
+                .use { it.moveToFirst(); it.getString(0) }
+        )
+        assertEquals(
+            59,
+            db.rawQuery(
+                "SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='SEASON_ADVANCED'",
+                arrayOf(careerId.toString())
+            ).use { it.moveToFirst(); it.getInt(0) }
+        )
+        assertEquals(
+            1,
+            db.rawQuery(
+                "SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='CAREER_ARCHIVED'",
+                arrayOf(careerId.toString())
+            ).use { it.moveToFirst(); it.getInt(0) }
+        )
+        assertThrows(IllegalArgumentException::class.java) { store.advanceWorldTick(careerId, "2087-12-16", 9L) }
         assertThrows(IllegalArgumentException::class.java) { store.generateRegeneratedPlayers(careerId, 1, 9L) }
         store.close()
     }

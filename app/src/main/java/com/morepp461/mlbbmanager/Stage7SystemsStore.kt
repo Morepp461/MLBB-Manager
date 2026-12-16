@@ -1257,6 +1257,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             row.optLong("career_id", -1L) == careerId && row.optString("save_id") == manifest.getString("save_id")
         }) { "Save archive slot metadata does not match its manifest" }
         val db = helper.writableDatabase
+        val packageSnapshots = if (archiveSchemaVersion >= 15) captureInstalledPackages(db) else emptyList()
         val careerExists = db.rawQuery("SELECT 1 FROM careers WHERE id=?", arrayOf(careerId.toString())).use { it.moveToFirst() }
         val existingSaveId = if (careerExists) db.rawQuery(
             "SELECT save_id FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())
@@ -1305,6 +1306,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                     db.insertOrThrow(table, null, values)
                 }
             }
+            if (isolatedWorldArchive) reimportMissingPackages(db, packageSnapshots, tableData)
             // A portable archive may be restored on a clean installation with no catalog row.
             // Rebuild the catalog inside the same transaction before writing save-scoped events.
             syncSaveCatalog(db, careerId)

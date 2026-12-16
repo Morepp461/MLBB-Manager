@@ -92,25 +92,14 @@ jobs:
           grep -Fx "lib/arm64-v8a/libmlbb_core.so" "$RUNNER_TEMP/apk-files.txt"
           grep -Fx "lib/armeabi-v7a/libmlbb_core.so" "$RUNNER_TEMP/apk-files.txt"
           grep -Fx "lib/x86_64/libmlbb_core.so" "$RUNNER_TEMP/apk-files.txt"
+          # Direct APK distribution (Google Drive), not Google Play.
+          # Android requires a signature for installation; no Play App Signing
+          # or repository keystore secrets are required by this project.
           mkdir -p "$RUNNER_TEMP/release-signing"
-          if [[ -n "${ANDROID_KEYSTORE_BASE64:-}" && -n "${ANDROID_KEYSTORE_PASSWORD:-}" && -n "${ANDROID_KEY_ALIAS:-}" && -n "${ANDROID_KEY_PASSWORD:-}" ]]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -D > "$RUNNER_TEMP/release-signing/release.jks"
-            KEYSTORE="$RUNNER_TEMP/release-signing/release.jks"
-            STORE_PASS="$ANDROID_KEYSTORE_PASSWORD"
-            KEY_ALIAS="$ANDROID_KEY_ALIAS"
-            KEY_PASS="$ANDROID_KEY_PASSWORD"
-            SIGNING_MODE="persistent-release-keystore"
-          else
-            keytool -genkeypair -v -keystore "$RUNNER_TEMP/release-signing/qa-only.jks" -storepass "qa-only-password" -keypass "qa-only-password" -alias "qa-only" -keyalg RSA -keysize 2048 -validity 30 -dname "CN=MLBB Manager QA,O=Morepp461,C=ID"
-            KEYSTORE="$RUNNER_TEMP/release-signing/qa-only.jks"
-            STORE_PASS="qa-only-password"
-            KEY_ALIAS="qa-only"
-            KEY_PASS="qa-only-password"
-            SIGNING_MODE="ephemeral-qa-key-not-for-updates"
-          fi
-          "$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass "pass:$STORE_PASS" --ks-key-alias "$KEY_ALIAS" --key-pass "pass:$KEY_PASS" --out "$RUNNER_TEMP/mlbb-manager-release.apk" "$APK"
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/release-signing/direct-apk.jks" -storepass "direct-apk-ci" -keypass "direct-apk-ci" -alias "direct-apk" -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=MLBB Manager Direct APK,O=Morepp461,C=ID"
+          "$APKSIGNER" sign --ks "$RUNNER_TEMP/release-signing/direct-apk.jks" --ks-pass "pass:direct-apk-ci" --ks-key-alias "direct-apk" --key-pass "pass:direct-apk-ci" --out "$RUNNER_TEMP/mlbb-manager-release.apk" "$APK"
           "$APKSIGNER" verify --verbose --print-certs "$RUNNER_TEMP/mlbb-manager-release.apk"
-          printf '%s\n' "$SIGNING_MODE" > "$RUNNER_TEMP/signing-mode.txt"
+          printf '%s\\n' "direct-apk-ci-signature" > "$RUNNER_TEMP/signing-mode.txt"
           echo "RELEASE_APK=$RUNNER_TEMP/mlbb-manager-release.apk" >> "$GITHUB_ENV"
       - name: Install and launch release APK offline
         uses: reactivecircus/android-emulator-runner@v2

@@ -273,13 +273,13 @@ fun Stage7ManagementScreen(
                 debts.forEach { debt ->
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(debt.lender, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                        Text("Outstanding $@@{debt.outstandingUsd} + interest $@@{debt.interestUsd} • $@@{debt.paymentUsd}/period • @@{debt.status}", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                        Text("Outstanding $${debt.outstandingUsd} + interest $${debt.interestUsd} • $${debt.paymentUsd}/period • ${debt.status}", color = Color(0xFF9A9EAA), fontSize = 10.sp)
                         Button(enabled = !busy && debt.outstandingUsd + debt.interestUsd > 0, onClick = {
                             val amount = if (debt.paymentUsd > 0) minOf(debt.paymentUsd, debt.outstandingUsd + debt.interestUsd) else debt.outstandingUsd + debt.interestUsd
                             busy = true
                             scope.launch {
                                 runCatching { withContext(Dispatchers.IO) { store.payDebt(careerId, debt.id, amount) } }
-                                    .onSuccess { onMessage("Loan payment posted: $@@{it} USD.") ; refresh() }
+                                    .onSuccess { onMessage("Loan payment posted: $${it} USD.") ; refresh() }
                                     .onFailure { onError(it.message ?: "Loan payment failed.") }
                                 busy = false
                             }
@@ -291,7 +291,7 @@ fun Stage7ManagementScreen(
                 sponsors.forEach { deal ->
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(deal.sponsorName, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                        Text("$@@{deal.annualValueUsd} USD/year • @@{deal.targetType} @@{deal.targetValue} • @@{deal.status}", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                        Text("$${deal.annualValueUsd} USD/year • ${deal.targetType} ${deal.targetValue} • ${deal.status}", color = Color(0xFF9A9EAA), fontSize = 10.sp)
                         if (deal.status == "ACTIVE") {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Button(enabled = !busy, onClick = { settleSponsor(deal, true) }) { Text("TARGET MET") }
@@ -313,7 +313,7 @@ fun Stage7ManagementScreen(
                 if (ledger.isEmpty()) Text("No ledger entries yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
                 ledger.forEach { entry ->
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("@@{entry.direction} • @@{entry.category} • @@{entry.amountUsd} USD", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text("${entry.direction} • ${entry.category} • ${entry.amountUsd} USD", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         Text(entry.description, color = Color(0xFF9A9EAA), fontSize = 10.sp)
                     }
                 }

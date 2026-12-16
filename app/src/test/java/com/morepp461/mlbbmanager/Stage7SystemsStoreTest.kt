@@ -971,11 +971,28 @@ class Stage7SystemsStoreTest {
         store.createSaveSnapshot(careerId, true)
         db.update("player_attributes", ContentValues().apply { put("value", 91) },
             "player_id=? AND attribute_key=?", arrayOf(attribute.first, attribute.second))
+        val packageJson = JSONObject()
+            .put("manifest", JSONObject().put("package_id", "baseline-package-qa")
+                .put("version", "1.0.0").put("content_schema_version", 1)
+                .put("min_game_version", "0.1.0").put("license_id", "CC0-1.0").put("source_name", "Baseline package QA"))
+            .put("organizations", org.json.JSONArray().put(JSONObject().put("id", "baseline-package-org").put("name", "Baseline Package Org")))
+            .put("facilities", org.json.JSONArray().put(JSONObject().put("id", "baseline-package-facility")
+                .put("organization_id", "baseline-package-org").put("facility_type", "TRAINING")
+                .put("level", 2).put("condition_percent", 90)))
+        val packageArchive = ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(packageArchive).use { zip ->
+            zip.putNextEntry(java.util.zip.ZipEntry("package.json"))
+            zip.write(packageJson.toString().toByteArray(Charsets.UTF_8)); zip.closeEntry()
+        }
+        store.importCommunityPackage(ByteArrayInputStream(packageArchive.toByteArray()))
 
         assertTrue(store.resetToWorldBaselineIfSavesExist())
         assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM careers WHERE id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM save_catalog WHERE save_id=?", arrayOf(saveId)).use { it.moveToFirst(); it.getInt(0) })
         assertTrue(db.rawQuery("SELECT COUNT(*) FROM save_snapshots WHERE save_id=?", arrayOf(saveId)).use { it.moveToFirst(); it.getInt(0) } > 0)
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM organizations WHERE id='baseline-package-org' AND package_id='baseline-package-qa'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM facilities WHERE id='baseline-package-facility' AND package_id='baseline-package-qa'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertTrue(java.io.File(context.filesDir, "community-packages/baseline-package-qa/package.json").isFile)
 
         store.recoverLatestKnownGoodSnapshot(careerId)
         val restoredValue = db.rawQuery(
@@ -983,6 +1000,8 @@ class Stage7SystemsStoreTest {
             arrayOf(attribute.first, attribute.second)
         ).use { assertTrue(it.moveToFirst()); it.getInt(0) }
         assertEquals(23, restoredValue)
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM organizations WHERE id='baseline-package-org' AND package_id='baseline-package-qa'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM facilities WHERE id='baseline-package-facility' AND package_id='baseline-package-qa'", null).use { it.moveToFirst(); it.getInt(0) })
         assertTrue(store.verifyDatabaseIntegrity().isEmpty())
         store.close()
     }

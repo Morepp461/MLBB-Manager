@@ -737,6 +737,57 @@ class Stage7SystemsStoreTest {
     }
 
     @Test
+    fun androidDatabaseEditorCanReplaceUnusedInstalledPackageAndPreserveActivation() {
+        val context = context()
+        val store = Stage7SystemsStore(context)
+        fun archive(version: String, organizationName: String, facilityLevel: Int): ByteArray {
+            val json = JSONObject()
+                .put("manifest", JSONObject()
+                    .put("package_id", "stage7-replace-qa")
+                    .put("version", version)
+                    .put("content_schema_version", 1)
+                    .put("min_game_version", "0.1.0")
+                    .put("license_id", "CC0-1.0")
+                    .put("source_name", "Stage 7 replacement QA"))
+                .put("organizations", org.json.JSONArray().put(JSONObject()
+                    .put("id", "replace-qa-org").put("name", organizationName)))
+                .put("facilities", org.json.JSONArray().put(JSONObject()
+                    .put("id", "replace-qa-facility").put("organization_id", "replace-qa-org")
+                    .put("facility_type", "TRAINING").put("level", facilityLevel).put("condition_percent", 90)))
+                .toString()
+            return ByteArrayOutputStream().also { output ->
+                java.util.zip.ZipOutputStream(output).use { zip ->
+                    zip.putNextEntry(java.util.zip.ZipEntry("package.json"))
+                    zip.write(json.toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
+                }
+            }.toByteArray()
+        }
+
+        store.importCommunityPackage(ByteArrayInputStream(archive("1.0.0", "Original Package Org", 2)))
+        store.activateCommunityPackage("stage7-replace-qa")
+        val updated = store.importCommunityPackage(
+            ByteArrayInputStream(archive("1.1.0", "Updated Package Org", 4)),
+            replaceExisting = true
+        )
+        assertEquals("1.1.0", updated.version)
+        val db = GameDatabase(context).readableDatabase
+        db.rawQuery(
+            "SELECT p.version,p.is_active,o.name,f.level FROM database_packages p JOIN organizations o ON o.package_id=p.package_id JOIN facilities f ON f.package_id=p.package_id WHERE p.package_id=?",
+            arrayOf("stage7-replace-qa")
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("1.1.0", cursor.getString(0))
+            assertEquals(1, cursor.getInt(1))
+            assertEquals("Updated Package Org", cursor.getString(2))
+            assertEquals(4, cursor.getInt(3))
+        }
+        assertTrue(java.io.File(context.filesDir, "community-packages/stage7-replace-qa/package.json").isFile)
+        assertTrue(store.verifyDatabaseIntegrity().isEmpty())
+        store.close()
+    }
+
+    @Test
     fun tournamentPrizeUsesLockedSeasonSplitAndUpdatesPlayerMotivation() {
         val context = context()
         val store = Stage7SystemsStore(context)

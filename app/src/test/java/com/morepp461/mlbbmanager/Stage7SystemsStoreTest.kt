@@ -427,7 +427,8 @@ class Stage7SystemsStoreTest {
             "SELECT COUNT(*) FROM database_packages WHERE package_id='atomic-failure-qa'", null
         ).use { it.moveToFirst(); it.getInt(0) })
         assertFalse(java.io.File(context.filesDir, "community-packages/atomic-failure-qa").exists())
-        assertFalse(java.io.File(context.filesDir, "community-packages/.atomic-failure-qa-staging").exists())
+        val packageRoot = java.io.File(context.filesDir, "community-packages")
+        assertTrue(packageRoot.listFiles()?.none { it.name.startsWith(".atomic-failure-qa-staging-") } != false)
         store.close()
     }
 

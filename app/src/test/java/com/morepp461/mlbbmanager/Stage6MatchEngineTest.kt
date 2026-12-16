@@ -17,7 +17,7 @@ class Stage6MatchEngineTest {
         context.deleteDatabase("mlbb_manager.db")
         val store=MatchEngineStore(context)
         val db=store.writableDatabase
-        assertEquals(16, db.version)
+        assertEquals(17, db.version)
         val heroCount=db.rawQuery("SELECT COUNT(*) FROM hero_role_profiles",null).use{it.moveToFirst();it.getInt(0)}
         assertEquals(20,heroCount)
         val roleCounts=mutableMapOf<String,Int>()

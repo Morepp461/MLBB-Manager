@@ -186,8 +186,8 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   require(salary>=0&&(if(NativeBridge.isAvailable) NativeBridge.validateContractSeasons(seasons) else seasons in 1..6)&&(buyout==null||buyout>=0)){"Offer kontrak tidak valid."}
   val orgId=org(career);val id="contract-offer:"+UUID.randomUUID();val now=System.currentTimeMillis()
   writableDatabase.insertOrThrow("player_contract_negotiations",null,ContentValues().apply{put("id",id);put("career_id",career);put("player_id",player);put("organization_id",orgId);put("salary_usd",salary);put("contract_seasons",seasons);if(buyout==null)putNull("buyout_usd")else put("buyout_usd",buyout);put("status","PENDING");put("created_at",now);put("expires_at",now+7L*86400000L)})
-  return id
   autosaveCareerIfRegistered(career)
+  return id
  }
  fun contractOffers(career:Long):List<SquadContractOffer> {
   val orgId=org(career);val now=System.currentTimeMillis();val db=writableDatabase
@@ -347,19 +347,21 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   require(focus in ATTRIBUTE_KEYS&&intensity in listOf("LOW","NORMAL","HIGH")){"Program latihan tidak valid."}
   require(db.rawQuery("SELECT 1 FROM team_roster_memberships WHERE team_id=? AND player_id=? AND left_at IS NULL",arrayOf(team,player)).use{it.moveToFirst()}){"Pemain bukan anggota tim."}
   val now=System.currentTimeMillis();val plan="plan:"+UUID.randomUUID()
+  var gain=0
   db.beginTransaction()
   try {
    db.execSQL("UPDATE player_training_plans SET is_active=0 WHERE player_id=? AND is_active=1",arrayOf(player))
    db.insertOrThrow("player_training_plans",null,ContentValues().apply{put("id",plan);put("player_id",player);put("team_id",team);put("focus_key",focus);put("intensity",intensity);put("is_active",1);put("starts_at",now);put("updated_at",now)})
    val values=db.rawQuery("SELECT a.value,dp.potential,dp.fatigue FROM player_attributes a JOIN player_development_profiles dp ON dp.player_id=a.player_id WHERE a.player_id=? AND a.attribute_key=?",arrayOf(player,focus)).use{c->require(c.moveToFirst()){"Atribut pemain tidak ditemukan."};Triple(c.getInt(0),c.getInt(1),c.getInt(2))}
-   val gain=if(NativeBridge.isAvailable) NativeBridge.trainingGain(values.first,values.second,values.third) else if(values.first<values.second&&values.third<85)1 else 0
+   gain=if(NativeBridge.isAvailable) NativeBridge.trainingGain(values.first,values.second,values.third) else if(values.first<values.second&&values.third<85)1 else 0
    val fatigue=if(NativeBridge.isAvailable) NativeBridge.trainingFatigueDelta(when(intensity){"LOW"->0;"HIGH"->2;else->1}) else when(intensity){"LOW"->3;"HIGH"->12;else->7}
    if(gain>0)db.execSQL("UPDATE player_attributes SET value=MIN(100,value+1) WHERE player_id=? AND attribute_key=?",arrayOf(player,focus))
    db.execSQL("UPDATE player_development_profiles SET fatigue=MIN(100,fatigue+?),updated_at=? WHERE player_id=?",arrayOf(fatigue,now,player))
    db.insertOrThrow("player_training_sessions",null,ContentValues().apply{put("id","session:"+UUID.randomUUID());put("plan_id",plan);put("player_id",player);put("focus_key",focus);put("intensity",intensity);put("attribute_delta",gain);put("fatigue_delta",fatigue);put("outcome",if(gain>0)"IMPROVED" else "MAINTAINED");put("occurred_at",now)})
-   db.setTransactionSuccessful();return gain
+   db.setTransactionSuccessful()
   }finally{db.endTransaction()}
   autosaveCareerIfRegistered(career)
+  return gain
  }
  fun recover(career:Long,team:String,player:String){
   val orgId=org(career);val db=writableDatabase

@@ -1,5 +1,8 @@
 package com.morepp461.mlbbmanager
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -80,7 +83,6 @@ fun Stage7ManagementScreen(
                     }
                 }.onSuccess {
                     onMessage("Save restored and verified: ${it.saveId}.")
-                    refresh()
                 }.onFailure { onError(it.message ?: "Save restore failed.") }
                 saveBusy = false
             }

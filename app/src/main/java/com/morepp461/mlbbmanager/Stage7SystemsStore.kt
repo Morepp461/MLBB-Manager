@@ -822,13 +822,13 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
     }
 
     fun autosaveAllActiveSaves(): Int {
-        val ids = mutableListOf<Long>()
-        helper.readableDatabase.rawQuery("SELECT career_id FROM save_slots WHERE archive_status='ACTIVE' ORDER BY last_saved_at DESC", null).use { cur ->
-            while (cur.moveToNext()) ids += cur.getLong(0)
-        }
-        var saved = 0
-        ids.forEach { careerId -> runCatching { createSaveSnapshot(careerId, true); saved++ } }
-        return saved
+        // The app has one active world at a time. Snapshotting every slot here would
+        // incorrectly stamp the currently loaded world onto every career save.
+        val activeCareer = helper.readableDatabase.rawQuery(
+            "SELECT career_id FROM save_slots WHERE archive_status='ACTIVE' ORDER BY last_saved_at DESC,career_id DESC LIMIT 1",
+            null
+        ).use { if (it.moveToFirst()) it.getLong(0) else null } ?: return 0
+        return if (runCatching { createSaveSnapshot(activeCareer, true) }.isSuccess) 1 else 0
     }
 
     fun createSaveSnapshot(careerId: Long, knownGood: Boolean = true): SaveSnapshotResult {
@@ -912,18 +912,14 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
 
     fun recoverLatestKnownGoodSnapshot(careerId: Long): SaveSnapshotResult {
         val db = helper.readableDatabase
-        requireCareer(db, careerId)
-        val saveId = db.rawQuery("SELECT save_id FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
-            require(it.moveToFirst()) { "Save slot is not registered for this career" }; it.getString(0)
-        }
-        data class Candidate(val path: String, val checksum: String, val schemaVersion: Int, val createdAt: Long)
+        data class Candidate(val saveId: String, val path: String, val checksum: String, val schemaVersion: Int, val createdAt: Long)
         val candidates = mutableListOf<Candidate>()
         db.rawQuery(
-            """SELECT snapshot_path,checksum_sha256,schema_version,created_at
-               FROM save_snapshots WHERE save_id=? AND is_known_good=1 ORDER BY created_at DESC""",
-            arrayOf(saveId)
+            """SELECT save_id,snapshot_path,checksum_sha256,schema_version,created_at
+               FROM save_snapshots WHERE is_known_good=1 ORDER BY created_at DESC""",
+            null
         ).use { cur ->
-            while (cur.moveToNext()) candidates += Candidate(cur.getString(0), cur.getString(1), cur.getInt(2), cur.getLong(3))
+            while (cur.moveToNext()) candidates += Candidate(cur.getString(0), cur.getString(1), cur.getString(2), cur.getInt(3), cur.getLong(4))
         }
         for (candidate in candidates) {
             val archiveBytes = runCatching {
@@ -932,13 +928,13 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 val bytes = file.readBytes()
                 require(sha256(bytes) == candidate.checksum) { "Snapshot checksum mismatch" }
                 val payload = org.json.JSONObject(bytes.toString(Charsets.UTF_8))
-                require(payload.optLong("career_id", -1L) == careerId) { "Snapshot career identity mismatch" }
+                require(payload.optLong("career_id", -1L) == careerId && candidate.saveId.isNotBlank()) { "Snapshot career identity mismatch" }
                 require(payload.optInt("schema_version") == candidate.schemaVersion && candidate.schemaVersion in 13..14) {
                     "Snapshot schema version is unsupported"
                 }
                 val manifest = org.json.JSONObject()
                     .put("format", "MLBBM-SAVE-1")
-                    .put("save_id", saveId)
+                    .put("save_id", candidate.saveId)
                     .put("career_id", careerId)
                     .put("schema_version", candidate.schemaVersion)
                     .put("checksum_sha256", candidate.checksum)
@@ -1805,6 +1801,28 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             }
         }
         return issues
+    }
+
+    fun recoverDatabaseIfNeeded(): Boolean {
+        val issues = runCatching { verifyDatabaseIntegrity() }.getOrElse { listOf(it.message ?: "Database integrity check failed") }
+        if (issues.isEmpty()) return false
+        val candidateCareerIds = mutableListOf<Long>()
+        helper.readableDatabase.rawQuery(
+            "SELECT snapshot_path FROM save_snapshots WHERE is_known_good=1 ORDER BY created_at DESC", null
+        ).use { cur ->
+            while (cur.moveToNext()) {
+                val id = runCatching {
+                    val payload = org.json.JSONObject(File(cur.getString(0)).readText())
+                    payload.optLong("career_id", -1L).takeIf { it > 0L }
+                }.getOrNull()
+                if (id != null && id !in candidateCareerIds) candidateCareerIds += id
+            }
+        }
+        for (careerId in candidateCareerIds) {
+            runCatching { recoverLatestKnownGoodSnapshot(careerId) }
+            if (runCatching { verifyDatabaseIntegrity().isEmpty() }.getOrDefault(false)) return true
+        }
+        return false
     }
 
     fun verifyDatabaseIntegrity(): List<String> = helper.verifyIntegrity()

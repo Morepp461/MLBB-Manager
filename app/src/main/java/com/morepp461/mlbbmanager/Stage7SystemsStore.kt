@@ -306,6 +306,113 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         } finally { db.endTransaction() }
     }
 
+    fun evaluateSeasonHistory(careerId: Long): Int {
+        val db = helper.writableDatabase
+        val season = db.rawQuery("SELECT season_number FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+            require(it.moveToFirst()) { "Career save slot is missing" }; it.getInt(0)
+        }
+        require(season in 1..60)
+        val lastEvaluation = db.rawQuery("SELECT COALESCE(MAX(occurred_at),0) FROM world_history_events WHERE career_id=? AND event_type='SEASON_HISTORY_EVALUATED'", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getLong(0) }
+        data class PlayerSeason(val id: String, val name: String, val games: Int, val average: Double, val kills: Int, val bestRating: Int, val bestKills: Int)
+        val players = mutableListOf<PlayerSeason>()
+        db.rawQuery(
+            """SELECT p.id,p.display_name,COUNT(*),AVG(m.rating),SUM(m.kills),MAX(m.rating),MAX(m.kills)
+               FROM match_player_stats m JOIN match_games g ON g.id=m.game_id
+               JOIN match_series s ON s.id=g.series_id JOIN players p ON p.id=m.player_id
+               WHERE s.career_id=? AND s.created_at>? GROUP BY p.id,p.display_name
+               ORDER BY AVG(m.rating) DESC,COUNT(*) DESC,p.id""",
+            arrayOf(careerId.toString(), lastEvaluation.toString())
+        ).use { cur ->
+            while (cur.moveToNext()) players += PlayerSeason(cur.getString(0), cur.getString(1), cur.getInt(2), cur.getDouble(3), cur.getInt(4), cur.getInt(5), cur.getInt(6))
+        }
+        var awards = 0
+        val dbNow = System.currentTimeMillis()
+        db.beginTransaction()
+        try {
+            requireCareer(db, careerId)
+            val mvp = players.filter { it.games >= 3 }.maxWithOrNull(compareBy<PlayerSeason> { it.average * 0.7 + it.games.coerceAtMost(10) * 3.0 }.thenBy { it.id })
+            mvp?.let { player ->
+                val score = (player.average * 0.7 + player.games.coerceAtMost(10) * 3.0).coerceAtMost(100.0)
+                val inserted = db.insertWithOnConflict("world_awards", null, ContentValues().apply {
+                    put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("season_number", season)
+                    put("award_key", "SEASON_MVP"); put("recipient_type", "PLAYER"); put("recipient_id", player.id)
+                    put("score", score); put("rationale", "Average match rating ${player.average}; ${player.games} games played.")
+                    put("created_at", dbNow)
+                }, SQLiteDatabase.CONFLICT_IGNORE)
+                if (inserted != -1L) awards++
+            }
+            val topKills = players.maxWithOrNull(compareBy<PlayerSeason> { it.kills }.thenBy { it.id })
+            topKills?.let { player ->
+                val inserted = db.insertWithOnConflict("world_awards", null, ContentValues().apply {
+                    put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("season_number", season)
+                    put("award_key", "TOP_FRAGGER"); put("recipient_type", "PLAYER"); put("recipient_id", player.id)
+                    put("score", player.kills.toDouble()); put("rationale", "${player.kills} kills across ${player.games} games.")
+                    put("created_at", dbNow)
+                }, SQLiteDatabase.CONFLICT_IGNORE)
+                if (inserted != -1L) awards++
+            }
+            val winningTeam = db.rawQuery(
+                "SELECT winner_team_id,COUNT(*) AS wins FROM match_series WHERE career_id=? AND created_at>? AND winner_team_id IS NOT NULL GROUP BY winner_team_id ORDER BY wins DESC,winner_team_id LIMIT 1",
+                arrayOf(careerId.toString(), lastEvaluation.toString())
+            ).use { if (it.moveToFirst()) it.getString(0) to it.getInt(1) else null }
+            winningTeam?.let { (teamId, wins) ->
+                val inserted = db.insertWithOnConflict("world_awards", null, ContentValues().apply {
+                    put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("season_number", season)
+                    put("award_key", "TEAM_OF_SEASON"); put("recipient_type", "TEAM"); put("recipient_id", teamId)
+                    put("score", wins.toDouble()); put("rationale", "${wins} series won in the evaluated season.")
+                    put("created_at", dbNow)
+                }, SQLiteDatabase.CONFLICT_IGNORE)
+                if (inserted != -1L) awards++
+            }
+            players.forEach { player ->
+                val previousRating = db.rawQuery("SELECT COALESCE(MAX(value),0) FROM world_records WHERE career_id=? AND record_key='PLAYER_SINGLE_MATCH_RATING' AND entity_id=?", arrayOf(careerId.toString(), player.id)).use { it.moveToFirst(); it.getDouble(0) }
+                if (player.bestRating.toDouble() > previousRating) {
+                    db.insertOrThrow("world_records", null, ContentValues().apply {
+                        put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("record_key", "PLAYER_SINGLE_MATCH_RATING")
+                        put("entity_type", "PLAYER"); put("entity_id", player.id); put("value", player.bestRating.toDouble())
+                        put("achieved_at", dbNow); put("season_number", season); putNull("evidence_event_id")
+                    })
+                }
+                val previousKills = db.rawQuery("SELECT COALESCE(MAX(value),0) FROM world_records WHERE career_id=? AND record_key='PLAYER_SINGLE_MATCH_KILLS' AND entity_id=?", arrayOf(careerId.toString(), player.id)).use { it.moveToFirst(); it.getDouble(0) }
+                if (player.bestKills.toDouble() > previousKills) {
+                    db.insertOrThrow("world_records", null, ContentValues().apply {
+                        put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("record_key", "PLAYER_SINGLE_MATCH_KILLS")
+                        put("entity_type", "PLAYER"); put("entity_id", player.id); put("value", player.bestKills.toDouble())
+                        put("achieved_at", dbNow); put("season_number", season); putNull("evidence_event_id")
+                    })
+                }
+            }
+            db.rawQuery(
+                """SELECT p.id,p.display_name,COUNT(*),AVG(m.rating) FROM match_player_stats m
+                   JOIN match_games g ON g.id=m.game_id JOIN match_series s ON s.id=g.series_id
+                   JOIN players p ON p.id=m.player_id WHERE s.career_id=?
+                   GROUP BY p.id,p.display_name HAVING COUNT(*)>=30 AND AVG(m.rating)>=90""",
+                arrayOf(careerId.toString())
+            ).use { cur ->
+                while (cur.moveToNext()) {
+                    val playerId = cur.getString(0)
+                    val score = cur.getDouble(3)
+                    db.insertWithOnConflict("world_hall_of_fame", null, ContentValues().apply {
+                        put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("entity_type", "PLAYER")
+                        put("entity_id", playerId); put("inducted_at", dbNow); put("score", score)
+                        put("criteria_json", org.json.JSONObject().put("competitiveGames", cur.getInt(2)).put("averageRating", score).put("minimumGames", 30).put("minimumAverageRating", 90).toString())
+                        put("rationale", "Career average rating reached at least 90 across 30 or more competitive games.")
+                    }, SQLiteDatabase.CONFLICT_IGNORE)
+                }
+            }
+            db.insertOrThrow("world_history_events", null, ContentValues().apply {
+                put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("event_type", "SEASON_HISTORY_EVALUATED")
+                put("entity_type", "CAREER"); put("entity_id", careerId.toString()); put("occurred_at", dbNow)
+                put("title", "Season $season history evaluated")
+                put("payload_json", org.json.JSONObject().put("season", season).put("awardsCreated", awards).put("playersEvaluated", players.size).toString())
+                put("seed", 0); put("engine_version", engineVersion); put("created_at", dbNow)
+            })
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        autoSaveIfRegistered(careerId)
+        return awards
+    }
+
     fun generateRegeneratedPlayers(careerId: Long, count: Int = 10, seed: Long = System.currentTimeMillis()): Stage7RegenResult {
         require(count in 1..500) { "Youth intake size must be between 1 and 500" }
         val db = helper.writableDatabase

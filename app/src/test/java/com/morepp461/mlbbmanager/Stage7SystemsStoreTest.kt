@@ -304,4 +304,20 @@ class Stage7SystemsStoreTest {
         store.close()
     }
 
+
+    @Test
+    fun careerAllowsFinalSeasonThenArchivesAndStopsWorldCalendar() {
+        val context = context()
+        val (careerId, _) = createCareer(context)
+        val store = Stage7SystemsStore(context)
+        store.registerSaveSlot("final-season-$careerId", careerId, "Final Season QA", "bundled", "stage7-world-v1", "baseline", "2055-01-01", 59)
+        assertEquals(60, store.completeCareerSeason(careerId))
+        assertEquals("ACTIVE", GameDatabase(context).readableDatabase.rawQuery("SELECT archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getString(0) })
+        assertEquals(60, store.completeCareerSeason(careerId))
+        assertEquals("ARCHIVED", GameDatabase(context).readableDatabase.rawQuery("SELECT archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getString(0) })
+        assertThrows(IllegalArgumentException::class.java) { store.advanceWorldTick(careerId, "2055-01-02", 9L) }
+        assertThrows(IllegalArgumentException::class.java) { store.generateRegeneratedPlayers(careerId, 1, 9L) }
+        store.close()
+    }
+
 }

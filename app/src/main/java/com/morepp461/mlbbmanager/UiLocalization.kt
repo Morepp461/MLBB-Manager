@@ -492,7 +492,7 @@ private val extraIndonesianUi = mapOf(
     "GENERAL MANAGER" to "GENERAL MANAGER",
     "Board tolerance and AI challenge" to "Toleransi direksi dan tantangan AI",
     "No current organization" to "Tidak ada organisasi saat ini",
-undefined    "Custom organization logo saved locally" to "Logo organisasi kustom disimpan secara lokal",
+    "Custom organization logo saved locally" to "Logo organisasi kustom disimpan secara lokal",
     "GM appointment: Active" to "Penunjukan GM: Aktif",
     "GM appointment: Inactive" to "Penunjukan GM: Tidak aktif",
     "No active target" to "Tidak ada target aktif",

@@ -350,7 +350,6 @@ private fun CreateCareerScreen(
 }
 
 @Composable
-@Composable
 private fun CareerSavesScreen(
     saves: List<CareerSaveSummary>,
     activeCareerId: Long,
@@ -388,6 +387,7 @@ private fun CareerSavesScreen(
     }
 }
 
+@Composable
 private fun CareerOverview(home: CareerHome,onResign:()->Unit) {
     val managerAge=home.birthDate?.let { runCatching { java.time.Period.between(java.time.LocalDate.parse(it),java.time.LocalDate.now()).years }.getOrNull() }
     Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {

@@ -349,6 +349,32 @@ private val englishUi = mapOf(
 )
 
 private val extraIndonesianUi = mapOf(
+    "NATIONAL TEAM" to "TIM NASIONAL",
+    "LOCAL TEAM REGISTRATION" to "PENDAFTARAN TIM LOKAL",
+    "OFFICIAL SLOT REGISTRATION" to "PENDAFTARAN SLOT RESMI",
+    "Cannot open selected package" to "Tidak dapat membuka paket yang dipilih",
+    "Team philosophy updated: " to "Filosofi tim diperbarui: ",
+    "Select player" to "Pilih pemain",
+    "Select hero" to "Pilih hero",
+    "Hero proficiency saved for " to "Penguasaan hero disimpan untuk ",
+    "Age unknown" to "Usia tidak diketahui",
+    " • Age " to " • Usia ",
+    " • Fatigue " to " • Kelelahan ",
+    " • Salary USD " to " • Gaji USD ",
+    "Cannot create save archive" to "Tidak dapat membuat arsip save",
+    "Save export failed." to "Ekspor save gagal.",
+    "Cannot open save archive" to "Tidak dapat membuka arsip save",
+    "Save restore failed." to "Pemulihan save gagal.",
+    "This sponsor has no settlement period in the selected game month." to "Sponsor ini tidak memiliki periode pembayaran pada bulan permainan yang dipilih.",
+    "Former Pro" to "Mantan pro",
+    "Former Coach" to "Mantan pelatih",
+    "Experienced Manager" to "Manajer berpengalaman",
+    "CHOOSE LOGO" to "PILIH LOGO",
+    "No custom logo selected" to "Tidak ada logo kustom dipilih",
+    "Custom logo selected" to "Logo kustom dipilih",
+    "Top half" to "Separuh atas",
+    "Player development" to "Pengembangan pemain",
+    " seasons" to " musim",
     "Package list failed." to "Gagal memuat daftar paket.",
     "Cannot create package ZIP" to "Tidak dapat membuat ZIP paket",
     "Package export failed." to "Ekspor paket gagal.",
@@ -564,6 +590,12 @@ fun localizeUiText(text: String, language: String): String {
         return leadingPresentation + localizeUiText(text.removePrefix(leadingPresentation), language)
     }
     val isIndonesian = language.equals("id", ignoreCase = true) || language.equals("Indonesian", ignoreCase = true) || language.equals("Bahasa Indonesia", ignoreCase = true)
+    when (text) {
+        "No active organization" -> return if (isIndonesian) "Tidak ada organisasi aktif" else text
+        "Tidak ada organisasi aktif" -> return if (isIndonesian) text else "No active organization"
+        "No organization" -> return if (isIndonesian) "Tidak ada organisasi" else text
+        "Tidak ada organisasi" -> return if (isIndonesian) text else "No organization"
+    }
     if (!isIndonesian) {
         englishUi[text]?.let { return it }
         extraEnglishUi[text]?.let { return it }

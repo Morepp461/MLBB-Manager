@@ -270,8 +270,18 @@ mod tests {
         assert_eq!(three.iter().filter(|v| **v == RegenOrigin::Local).count(), 3);
         let ten = generate_regen_origins(10, 1);
         assert_eq!(ten.iter().filter(|v| **v == RegenOrigin::Local).count(), 9);
-        assert_eq!(ten.iter().filter(|v| **v == RegenOrigin::ProfessionalCountry).count(), 1);
-        assert_eq!(ten.iter().filter(|v| **v == RegenOrigin::NoProfessionalLeague).count(), 0);
+        assert_eq!(
+            ten.iter()
+                .filter(|v| **v == RegenOrigin::ProfessionalCountry)
+                .count(),
+            1
+        );
+        assert_eq!(
+            ten.iter()
+                .filter(|v| **v == RegenOrigin::NoProfessionalLeague)
+                .count(),
+            0
+        );
         assert_eq!(generate_regen_origins(1, 9), vec![RegenOrigin::Local]);
     }
 }

@@ -206,7 +206,7 @@ Hosted CI compiles instrumentation tests but does not claim runtime execution on
 
 ## Stage 7 — Simulasi dunia, keuangan, sejarah, save dan Database Editor
 
-**Status: IMPLEMENTASI LENGKAP; VERIFIKASI CI HEAD TERAKHIR BERJALAN.** Branch `feat/stage7-world-finance-history-save-editor`, PR #19. Baseline `main` schema v12; Stage 7 additive schema v13–v17.
+**Status: SELESAI.** Final hosted CI pada implementation head lulus: [workflow run 49713909001](https://github.com/Morepp461/MLBB-Manager/actions/runs/49713909001). Branch `feat/stage7-world-finance-history-save-editor`, PR #19. Baseline `main` schema v12; Stage 7 additive schema v13–v17.
 
 ### Implementasi terintegrasi
 - World tick deterministik berbasis seed dan tanggal karier, idempotent per tanggal, menolak kalender mundur, menyimpan tanggal permainan, news dan append-only history.
@@ -228,4 +228,4 @@ Hosted CI compiles instrumentation tests but does not claim runtime execution on
 - Save isolation, unchanged snapshot deduplication, weekly in-game cadence, ZIP restore, checksum recovery fallback dan baseline reset tanpa menghapus arsip karier.
 - Android package validation preview, archive export/import, provenance, duplicate/remap dan rollback; desktop archive/editor tests.
 
-**Verification boundary:** hosted CI membuktikan compile, automated tests, Android instrumentation source compilation, desktop build/tests, native ABI/JNI packaging dan APK artifact. Runtime touch/layout/performance QA pada perangkat fisik, release signing/distribution dan final end-to-end playthrough tetap berada pada Stage 8. Stage 7 baru berstatus **SELESAI** setelah workflow final pada head branch ini PASS dan checkpoint final diperbarui.
+**Verification boundary:** hosted CI membuktikan Rust formatting/tests/Clippy, Android debug build dan JVM/Robolectric tests, Android instrumentation source compilation, desktop build/tests, native ABI/JNI packaging dan debug APK artifact upload. Runtime touch/layout/performance QA pada perangkat fisik, release signing/distribution dan final end-to-end playthrough tetap berada pada Stage 8. Stage 7 berstatus **SELESAI**; PR #19 menunggu integrasi ke main.

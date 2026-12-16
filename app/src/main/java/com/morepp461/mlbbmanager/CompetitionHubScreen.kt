@@ -113,28 +113,28 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             listOf("COMPETITIONS","CALENDAR","NATIONAL TEAM").forEach { item ->
-                FilterChip(selected=section==item,onClick={section=item},label={Text(item,fontSize=10.sp)},
+                FilterChip(selected=section==item,onClick={section=item},label={UiText(item,fontSize=10.sp)},
                     colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Stage5Accent,selectedLabelColor=Stage5White))
             }
             Spacer(Modifier.weight(1f))
             if(busy) CircularProgressIndicator(color=Stage5Accent,modifier=Modifier.size(20.dp),strokeWidth=2.dp)
-            TextButton(onClick={refreshAll()}) { Text("REFRESH",color=Stage5White) }
+            TextButton(onClick={refreshAll()}) { UiText("REFRESH",color=Stage5White) }
         }
 
         when(section) {
             "COMPETITIONS" -> {
                 Panel5 {
-                    Text("COMPETITION DATABASE",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                    Text("Season dan format dibaca dari snapshot lokal. Format yang belum diverifikasi tidak dapat menghasilkan jadwal.",color=Stage5Muted,fontSize=11.sp)
-                    if(seasons.isEmpty()) Text("Belum ada season kompetisi yang tersedia.",color=Stage5Muted,fontSize=12.sp)
+                    UiText("COMPETITION DATABASE",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    UiText("Season dan format dibaca dari snapshot lokal. Format yang belum diverifikasi tidak dapat menghasilkan jadwal.",color=Stage5Muted,fontSize=11.sp)
+                    if(seasons.isEmpty()) UiText("Belum ada season kompetisi yang tersedia.",color=Stage5Muted,fontSize=12.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                         seasons.forEach { season ->
-                            FilterChip(selected=selected?.seasonId==season.seasonId,onClick={selected=season},label={Text("${season.competitionName} • ${season.seasonLabel}",fontSize=10.sp)})
+                            FilterChip(selected=selected?.seasonId==season.seasonId,onClick={selected=season},label={UiText("${season.competitionName} • ${season.seasonLabel}",fontSize=10.sp)})
                         }
                     }
                     selected?.let { season ->
-                        Text(season.competitionName,color=Stage5White,fontSize=20.sp,fontWeight=FontWeight.Bold)
-                        Text("${season.seasonLabel} • ${season.tier} • ${season.formatKey} • ${if(season.verified) "FORMAT VERIFIED" else "FORMAT PENDING"}",color=if(season.verified) Color(0xFF80C99A) else Color(0xFFE7B96B),fontSize=10.sp)
+                        UiText(season.competitionName,color=Stage5White,fontSize=20.sp,fontWeight=FontWeight.Bold)
+                        UiText("${season.seasonLabel} • ${season.tier} • ${season.formatKey} • ${if(season.verified) "FORMAT VERIFIED" else "FORMAT PENDING"}",color=if(season.verified) Color(0xFF80C99A) else Color(0xFFE7B96B),fontSize=10.sp)
                         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                             Button(enabled=!busy && season.verified, onClick={
                                 busy=true
@@ -144,7 +144,7 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                         .onFailure { onError(it.message ?: "Jadwal gagal dibuat.") }
                                     busy=false
                                 }
-                            },colors=ButtonDefaults.buttonColors(containerColor=Stage5Accent)){Text("GENERATE SCHEDULE")}
+                            },colors=ButtonDefaults.buttonColors(containerColor=Stage5Accent)){UiText("GENERATE SCHEDULE")}
                             if(season.formatKey.startsWith("SWISS")) OutlinedButton(enabled=!busy,onClick={
                                 busy=true
                                 scope.launch {
@@ -153,7 +153,7 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                         .onFailure { onError(it.message ?: "Ronde Swiss belum dapat dibuat.") }
                                     busy=false
                                 }
-                            }){Text("NEXT SWISS ROUND")}
+                            }){UiText("NEXT SWISS ROUND")}
                             OutlinedButton(enabled=!busy && season.verified && season.tier !in setOf("COMMUNITY","SEMI_PRO"),onClick={
                                 busy=true
                                 scope.launch {
@@ -162,30 +162,30 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                         .onFailure { onError(it.message ?: "Bracket belum dapat dibuat.") }
                                     busy=false
                                 }
-                            }){Text("BUILD PLAYOFF")}
+                            }){UiText("BUILD PLAYOFF")}
                         }
                     }
                 }
                 selected?.let { season ->
                 Panel5 {
-                    Text("LEAGUE STANDINGS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                    if(standings.isEmpty()) Text("Belum ada klasemen. Generate jadwal dan catat hasil pertandingan untuk membangun standings.",color=Stage5Muted,fontSize=12.sp)
+                    UiText("LEAGUE STANDINGS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    if(standings.isEmpty()) UiText("Belum ada klasemen. Generate jadwal dan catat hasil pertandingan untuk membangun standings.",color=Stage5Muted,fontSize=12.sp)
                     standings.forEach { row ->
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                            Text(row.rank.toString(),color=Stage5Accent,fontWeight=FontWeight.Bold,modifier=Modifier.width(22.dp))
-                            Text(row.teamName,color=Stage5White,modifier=Modifier.weight(1f),fontSize=12.sp)
-                            Text("${row.groupKey?.let{"Group $it • "} ?: ""}${row.played}  ${row.wins}-${row.draws}-${row.losses}  ${row.gameFor}:${row.gameAgainst}  Pts ${row.points}",color=Stage5Muted,fontSize=10.sp)
+                            UiText(row.rank.toString(),color=Stage5Accent,fontWeight=FontWeight.Bold,modifier=Modifier.width(22.dp))
+                            UiText(row.teamName,color=Stage5White,modifier=Modifier.weight(1f),fontSize=12.sp)
+                            UiText("${row.groupKey?.let{"Group $it • "} ?: ""}${row.played}  ${row.wins}-${row.draws}-${row.losses}  ${row.gameFor}:${row.gameAgainst}  Pts ${row.points}",color=Stage5Muted,fontSize=10.sp)
                         }
                     }
                 }
                 Panel5 {
-                    Text(if(season.tier in setOf("COMMUNITY","SEMI_PRO")) "LOCAL TEAM REGISTRATION" else "OFFICIAL SLOT REGISTRATION",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                    if(eligibleTeams.isEmpty()) Text(if(season.tier in setOf("COMMUNITY","SEMI_PRO")) "Tidak ada tim lokal yang memenuhi eligibility dan roster minimum." else "Tidak ada slot resmi yang dapat diisi oleh tim pada karier ini.",color=Stage5Muted,fontSize=11.sp)
+                    UiText(if(season.tier in setOf("COMMUNITY","SEMI_PRO")) "LOCAL TEAM REGISTRATION" else "OFFICIAL SLOT REGISTRATION",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    if(eligibleTeams.isEmpty()) UiText(if(season.tier in setOf("COMMUNITY","SEMI_PRO")) "Tidak ada tim lokal yang memenuhi eligibility dan roster minimum." else "Tidak ada slot resmi yang dapat diisi oleh tim pada karier ini.",color=Stage5Muted,fontSize=11.sp)
                     eligibleTeams.forEach { team ->
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                             Column(Modifier.weight(1f)) {
-                                Text(team.name,color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
-                                Text("${team.organization} • ${team.country} • ${team.rosterCount} active players",color=Stage5Muted,fontSize=10.sp)
+                                UiText(team.name,color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                                UiText("${team.organization} • ${team.country} • ${team.rosterCount} active players",color=Stage5Muted,fontSize=10.sp)
                             }
                             Button(enabled=!busy,onClick={
                                 busy=true
@@ -198,23 +198,23 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                         .onFailure { onError(it.message ?: "Registrasi tim ditolak oleh aturan kompetisi.") }
                                     busy=false
                                 }
-                            }){Text("REGISTER")}
+                            }){UiText("REGISTER")}
                         }
                     }
                 }
                 Panel5 {
-                    Text("FIXTURES & RESULTS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                    if(fixtures.isEmpty()) Text("Jadwal belum dibuat.",color=Stage5Muted,fontSize=12.sp)
+                    UiText("FIXTURES & RESULTS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    if(fixtures.isEmpty()) UiText("Jadwal belum dibuat.",color=Stage5Muted,fontSize=12.sp)
                     fixtures.take(80).forEach { fixture ->
                         var homeScore by remember(fixture.id) { mutableStateOf("") }
                         var awayScore by remember(fixture.id) { mutableStateOf("") }
                         Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                            Text("${fixture.homeTeam} vs ${fixture.awayTeam}",color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
-                            Text("${fixture.roundLabel} • ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM,DateFormat.SHORT).format(Date(fixture.scheduledAt))} • BO${fixture.bestOf} • ${fixture.status}",color=Stage5Muted,fontSize=10.sp)
-                            if(fixture.homeGames!=null) Text("Result: ${fixture.homeGames} - ${fixture.awayGames}",color=Stage5White,fontSize=11.sp)
+                            UiText("${fixture.homeTeam} vs ${fixture.awayTeam}",color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                            UiText("${fixture.roundLabel} • ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM,DateFormat.SHORT).format(Date(fixture.scheduledAt))} • BO${fixture.bestOf} • ${fixture.status}",color=Stage5Muted,fontSize=10.sp)
+                            if(fixture.homeGames!=null) UiText("Result: ${fixture.homeGames} - ${fixture.awayGames}",color=Stage5White,fontSize=11.sp)
                             else Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                                OutlinedTextField(homeScore,{homeScore=it.filter(Char::isDigit).take(1)},label={Text("Home")},singleLine=true,modifier=Modifier.weight(1f))
-                                OutlinedTextField(awayScore,{awayScore=it.filter(Char::isDigit).take(1)},label={Text("Away")},singleLine=true,modifier=Modifier.weight(1f))
+                                OutlinedTextField(homeScore,{homeScore=it.filter(Char::isDigit).take(1)},label={UiText("Home")},singleLine=true,modifier=Modifier.weight(1f))
+                                OutlinedTextField(awayScore,{awayScore=it.filter(Char::isDigit).take(1)},label={UiText("Away")},singleLine=true,modifier=Modifier.weight(1f))
                                 Button(enabled=!busy && homeScore.isNotBlank() && awayScore.isNotBlank(),onClick={
                                     busy=true
                                     scope.launch {
@@ -223,38 +223,38 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                             .onFailure { onError(it.message ?: "Hasil tidak valid.") }
                                         busy=false
                                     }
-                                }){Text("SAVE")}
+                                }){UiText("SAVE")}
                             }
                             HorizontalDivider(color=Stage5Raised)
                         }
                     }
-                    if(fixtures.size>80) Text("Menampilkan 80 dari ${fixtures.size} fixture.",color=Stage5Muted,fontSize=10.sp)
+                    if(fixtures.size>80) UiText("Menampilkan 80 dari ${fixtures.size} fixture.",color=Stage5Muted,fontSize=10.sp)
                 }
                 Panel5 {
-                    Text("PLAYOFF BRACKET",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                    if(bracket.isEmpty()) Text("Bracket belum dibuat atau format playoff belum mendukung pembentukan bracket.",color=Stage5Muted,fontSize=12.sp)
+                    UiText("PLAYOFF BRACKET",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    if(bracket.isEmpty()) UiText("Bracket belum dibuat atau format playoff belum mendukung pembentukan bracket.",color=Stage5Muted,fontSize=12.sp)
                     bracket.forEach { node ->
-                        Text("${node.round} • ${node.homeTeam ?: "TBD"} vs ${node.awayTeam ?: "TBD"} • ${node.status}${node.winnerTeam?.let{" • Winner: $it"} ?: ""}",color=Stage5White,fontSize=11.sp)
+                        UiText("${node.round} • ${node.homeTeam ?: "TBD"} vs ${node.awayTeam ?: "TBD"} • ${node.status}${node.winnerTeam?.let{" • Winner: $it"} ?: ""}",color=Stage5White,fontSize=11.sp)
                     }
                 }
                 }
                 Panel5 {
-                    Text("COMMUNITY / SEMI-PRO COMPETITIONS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                    Text("Kompetisi pengembangan lokal. Hasilnya tidak membuka jalur kualifikasi regional dan tidak menggantikan slot profesional.",color=Stage5Muted,fontSize=11.sp)
-                    OutlinedTextField(communityName,{communityName=it},label={Text("Competition name")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                    UiText("COMMUNITY / SEMI-PRO COMPETITIONS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    UiText("Kompetisi pengembangan lokal. Hasilnya tidak membuka jalur kualifikasi regional dan tidak menggantikan slot profesional.",color=Stage5Muted,fontSize=11.sp)
+                    OutlinedTextField(communityName,{communityName=it},label={UiText("Competition name")},singleLine=true,modifier=Modifier.fillMaxWidth())
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(communityStart,{communityStart=it},label={Text("Start (YYYY-MM-DD)")},singleLine=true,modifier=Modifier.weight(1f))
-                        OutlinedTextField(communityEnd,{communityEnd=it},label={Text("End (YYYY-MM-DD)")},singleLine=true,modifier=Modifier.weight(1f))
+                        OutlinedTextField(communityStart,{communityStart=it},label={UiText("Start (YYYY-MM-DD)")},singleLine=true,modifier=Modifier.weight(1f))
+                        OutlinedTextField(communityEnd,{communityEnd=it},label={UiText("End (YYYY-MM-DD)")},singleLine=true,modifier=Modifier.weight(1f))
                     }
-                    Text("Country: $countryId",color=Stage5Muted,fontSize=10.sp)
+                    UiText("Country: $countryId",color=Stage5Muted,fontSize=10.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                        countries.forEach { (id,name) -> FilterChip(selected=countryId==id,onClick={countryId=id},label={Text(name,fontSize=9.sp)}) }
+                        countries.forEach { (id,name) -> FilterChip(selected=countryId==id,onClick={countryId=id},label={UiText(name,fontSize=9.sp)}) }
                     }
                     Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                        FilterChip(selected=communityTier=="COMMUNITY",onClick={communityTier="COMMUNITY"},label={Text("COMMUNITY")})
-                        FilterChip(selected=communityTier=="SEMI_PRO",onClick={communityTier="SEMI_PRO"},label={Text("SEMI-PRO")})
-                        FilterChip(selected=communityLegs==1,onClick={communityLegs=1},label={Text("1 LEG")})
-                        FilterChip(selected=communityLegs==2,onClick={communityLegs=2},label={Text("2 LEGS")})
+                        FilterChip(selected=communityTier=="COMMUNITY",onClick={communityTier="COMMUNITY"},label={UiText("COMMUNITY")})
+                        FilterChip(selected=communityTier=="SEMI_PRO",onClick={communityTier="SEMI_PRO"},label={UiText("SEMI-PRO")})
+                        FilterChip(selected=communityLegs==1,onClick={communityLegs=1},label={UiText("1 LEG")})
+                        FilterChip(selected=communityLegs==2,onClick={communityLegs=2},label={UiText("2 LEGS")})
                     }
                     Button(enabled=!busy && communityName.isNotBlank(),onClick={
                         busy=true
@@ -272,38 +272,38 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                             }.onFailure { onError(it.message ?: "Kompetisi komunitas gagal dibuat.") }
                             busy=false
                         }
-                    }){Text("CREATE LOCAL COMPETITION")}
+                    }){UiText("CREATE LOCAL COMPETITION")}
                     seasons.filter{it.tier in setOf("COMMUNITY","SEMI_PRO")}.forEach { local ->
                         TextButton(onClick={selected=local}) {
-                            Text("${local.competitionName} • ${local.seasonLabel}",color=Stage5White)
+                            UiText("${local.competitionName} • ${local.seasonLabel}",color=Stage5White)
                         }
                     }
                 }
             }
             "CALENDAR" -> Panel5 {
-                Text("GLOBAL COMPETITIVE CALENDAR",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                if(calendar.isEmpty()) Text("Belum ada event terjadwal. Kalender akan terisi setelah jadwal season dibuat.",color=Stage5Muted,fontSize=12.sp)
+                UiText("GLOBAL COMPETITIVE CALENDAR",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                if(calendar.isEmpty()) UiText("Belum ada event terjadwal. Kalender akan terisi setelah jadwal season dibuat.",color=Stage5Muted,fontSize=12.sp)
                 calendar.forEach { event ->
-                    Text(event.title,color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
-                    Text("${event.eventType} • ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM,DateFormat.SHORT).format(Date(event.startsAt))} • ${event.timezone} • ${event.status}",color=Stage5Muted,fontSize=10.sp)
+                    UiText(event.title,color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                    UiText("${event.eventType} • ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM,DateFormat.SHORT).format(Date(event.startsAt))} • ${event.timezone} • ${event.status}",color=Stage5Muted,fontSize=10.sp)
                     HorizontalDivider(color=Stage5Raised)
                 }
             }
             else -> {
                 Panel5 {
-                    Text("NATIONAL TEAM SELECTION",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                    Text("Panggilan hanya dapat diberikan kepada pemain aktif yang memiliki kewarganegaraan utama atau catatan citizenship untuk negara yang dipilih.",color=Stage5Muted,fontSize=11.sp)
+                    UiText("NATIONAL TEAM SELECTION",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    UiText("Panggilan hanya dapat diberikan kepada pemain aktif yang memiliki kewarganegaraan utama atau catatan citizenship untuk negara yang dipilih.",color=Stage5Muted,fontSize=11.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                         countries.forEach { (id,name) ->
-                            FilterChip(selected=countryId==id,onClick={countryId=id},label={Text(name,fontSize=10.sp)})
+                            FilterChip(selected=countryId==id,onClick={countryId=id},label={UiText(name,fontSize=10.sp)})
                         }
                     }
-                    Text("ELIGIBLE PLAYERS • ${eligiblePlayers.size}",color=Stage5White,fontWeight=FontWeight.Bold,fontSize=12.sp)
+                    UiText("ELIGIBLE PLAYERS • ${eligiblePlayers.size}",color=Stage5White,fontWeight=FontWeight.Bold,fontSize=12.sp)
                     eligiblePlayers.forEach { player ->
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                             Column(Modifier.weight(1f)) {
-                                Text(player.name,color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
-                                Text("${player.role} • ${player.club ?: "Free agent"} • ${player.age?.let{"Age $it"} ?: "Age unknown"}",color=Stage5Muted,fontSize=10.sp)
+                                UiText(player.name,color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                                UiText("${player.role} • ${player.club ?: "Free agent"} • ${player.age?.let{"Age $it"} ?: "Age unknown"}",color=Stage5Muted,fontSize=10.sp)
                             }
                             Button(enabled=!busy && callups.none{it.playerId==player.id && it.status!="RELEASED"},onClick={
                                 busy=true
@@ -313,42 +313,42 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                         .onFailure { onError(it.message ?: "Panggilan gagal.") }
                                     busy=false
                                 }
-                            }){Text("CALL UP")}
+                            }){UiText("CALL UP")}
                         }
                         HorizontalDivider(color=Stage5Raised)
                     }
                 }
                 Panel5 {
-                    Text("NATIONAL SQUAD • ${countries.firstOrNull{it.first==countryId}?.second ?: countryId}",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                    if(callups.isEmpty()) Text("Belum ada pemain yang dipanggil.",color=Stage5Muted,fontSize=12.sp)
+                    UiText("NATIONAL SQUAD • ${countries.firstOrNull{it.first==countryId}?.second ?: countryId}",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    if(callups.isEmpty()) UiText("Belum ada pemain yang dipanggil.",color=Stage5Muted,fontSize=12.sp)
                     callups.forEach { callup ->
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                             Column(Modifier.weight(1f)) {
-                                Text(callup.playerName,color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
-                                Text("${callup.role} • ${callup.status}",color=Stage5Muted,fontSize=10.sp)
+                                UiText(callup.playerName,color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                                UiText("${callup.role} • ${callup.status}",color=Stage5Muted,fontSize=10.sp)
                             }
                             if(callup.status=="CALLED") {
                                 TextButton(onClick={scope.launch {
                                     runCatching { withContext(Dispatchers.IO){store.decideCallup(careerId,callup.id,true)} }
                                         .onSuccess { onMessage("Panggilan diterima.");refreshAll() }.onFailure { onError(it.message ?: "Gagal memperbarui panggilan.") }
-                                }}){Text("ACCEPT")}
+                                }}){UiText("ACCEPT")}
                                 TextButton(onClick={scope.launch {
                                     runCatching { withContext(Dispatchers.IO){store.decideCallup(careerId,callup.id,false)} }
                                         .onSuccess { onMessage("Panggilan ditolak.");refreshAll() }.onFailure { onError(it.message ?: "Gagal memperbarui panggilan.") }
-                                }}){Text("DECLINE")}
+                                }}){UiText("DECLINE")}
                             }
                         }
                     }
                 }
 
                 Panel5 {
-                    Text("NATIONAL TEAM COACH OFFERS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                    if(nationalJobOffers.isEmpty()) Text("Belum ada tawaran melatih tim nasional.",color=Stage5Muted,fontSize=11.sp)
+                    UiText("NATIONAL TEAM COACH OFFERS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    if(nationalJobOffers.isEmpty()) UiText("Belum ada tawaran melatih tim nasional.",color=Stage5Muted,fontSize=11.sp)
                     nationalJobOffers.filter{it.status=="PENDING"}.forEach { offer ->
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                             Column(Modifier.weight(1f)) {
-                                Text("${offer.countryName} National Team",color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
-                                Text("USD ${offer.salaryUsd} • ${offer.seasons} season(s) • Expires ${Date(offer.expiresAt)}",color=Stage5Muted,fontSize=10.sp)
+                                UiText("${offer.countryName} National Team",color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                                UiText("USD ${offer.salaryUsd} • ${offer.seasons} season(s) • Expires ${Date(offer.expiresAt)}",color=Stage5Muted,fontSize=10.sp)
                             }
                             Button(enabled=!busy,onClick={
                                 busy=true
@@ -358,29 +358,29 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                         .onFailure { onError(it.message ?: "Tawaran tidak dapat diterima.") }
                                     busy=false
                                 }
-                            }){Text("ACCEPT")}
+                            }){UiText("ACCEPT")}
                         }
                     }
                 }
                 Panel5 {
-                    Text("NATIONAL TEAM STAFF",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                    Text("Staff nasional memiliki penugasan terpisah dari kontrak klub. Satu staf hanya dapat aktif pada satu tim nasional.",color=Stage5Muted,fontSize=10.sp)
+                    UiText("NATIONAL TEAM STAFF",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    UiText("Staff nasional memiliki penugasan terpisah dari kontrak klub. Satu staf hanya dapat aktif pada satu tim nasional.",color=Stage5Muted,fontSize=10.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                         listOf("HEAD_COACH","ASSISTANT_COACH","ANALYST","TEAM_MANAGER","PERFORMANCE_COACH").forEach { role ->
-                            FilterChip(selected=nationalStaffRole==role,onClick={nationalStaffRole=role},label={Text(role.replace('_',' '),fontSize=9.sp)})
+                            FilterChip(selected=nationalStaffRole==role,onClick={nationalStaffRole=role},label={UiText(role.replace('_',' '),fontSize=9.sp)})
                         }
                     }
-                    if(nationalStaff.isEmpty()) Text("Belum ada staf yang ditugaskan.",color=Stage5Muted,fontSize=11.sp)
+                    if(nationalStaff.isEmpty()) UiText("Belum ada staf yang ditugaskan.",color=Stage5Muted,fontSize=11.sp)
                     nationalStaff.forEach { staff ->
-                        Text("${staff.role?.replace('_',' ')} • ${staff.name} • ${staff.specialization}",color=Stage5White,fontSize=10.sp)
+                        UiText("${staff.role?.replace('_',' ')} • ${staff.name} • ${staff.specialization}",color=Stage5White,fontSize=10.sp)
                     }
-                    Text("AVAILABLE CANDIDATES",color=Stage5White,fontSize=11.sp,fontWeight=FontWeight.Bold)
-                    if(nationalStaffCandidates.isEmpty()) Text("Tidak ada kandidat staf yang tersedia.",color=Stage5Muted,fontSize=10.sp)
+                    UiText("AVAILABLE CANDIDATES",color=Stage5White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                    if(nationalStaffCandidates.isEmpty()) UiText("Tidak ada kandidat staf yang tersedia.",color=Stage5Muted,fontSize=10.sp)
                     nationalStaffCandidates.take(20).forEach { staff ->
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                             Column(Modifier.weight(1f)) {
-                                Text(staff.name,color=Stage5White,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
-                                Text(staff.specialization,color=Stage5Muted,fontSize=9.sp)
+                                UiText(staff.name,color=Stage5White,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
+                                UiText(staff.specialization,color=Stage5Muted,fontSize=9.sp)
                             }
                             TextButton(enabled=!busy,onClick={
                                 busy=true
@@ -390,27 +390,27 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                         .onFailure { onError(it.message ?: "Penugasan staf gagal.") }
                                     busy=false
                                 }
-                            }){Text("ASSIGN")}
+                            }){UiText("ASSIGN")}
                         }
                     }
                 }
                 Panel5 {
-                    Text("NATIONAL COMPETITIONS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                    OutlinedTextField(eventName,{eventName=it},label={Text("Event name")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                    UiText("NATIONAL COMPETITIONS",color=Stage5Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    OutlinedTextField(eventName,{eventName=it},label={UiText("Event name")},singleLine=true,modifier=Modifier.fillMaxWidth())
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(eventStart,{eventStart=it},label={Text("Start (YYYY-MM-DD)")},singleLine=true,modifier=Modifier.weight(1f))
-                        OutlinedTextField(eventEnd,{eventEnd=it},label={Text("End (YYYY-MM-DD)")},singleLine=true,modifier=Modifier.weight(1f))
+                        OutlinedTextField(eventStart,{eventStart=it},label={UiText("Start (YYYY-MM-DD)")},singleLine=true,modifier=Modifier.weight(1f))
+                        OutlinedTextField(eventEnd,{eventEnd=it},label={UiText("End (YYYY-MM-DD)")},singleLine=true,modifier=Modifier.weight(1f))
                     }
                     var eventScope by remember { mutableStateOf("REGIONAL") }
                     var eventFormat by remember { mutableStateOf("ROUND_ROBIN") }
                     Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                         listOf("REGIONAL","CONTINENTAL","GLOBAL","INVITATIONAL").forEach { value ->
-                            FilterChip(selected=eventScope==value,onClick={eventScope=value},label={Text(value,fontSize=9.sp)})
+                            FilterChip(selected=eventScope==value,onClick={eventScope=value},label={UiText(value,fontSize=9.sp)})
                         }
                     }
                     Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                         listOf("ROUND_ROBIN","GROUPS_KNOCKOUT","SINGLE_ELIMINATION","DOUBLE_ELIMINATION").forEach { value ->
-                            FilterChip(selected=eventFormat==value,onClick={eventFormat=value},label={Text(value.replace('_',' '),fontSize=9.sp)})
+                            FilterChip(selected=eventFormat==value,onClick={eventFormat=value},label={UiText(value.replace('_',' '),fontSize=9.sp)})
                         }
                     }
                     Button(enabled=!busy && eventName.isNotBlank(),onClick={
@@ -425,14 +425,14 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                 .onFailure { onError(it.message ?: "National event gagal dibuat.") }
                             busy=false
                         }
-                    }){Text("CREATE EVENT")}
-                    if(nationalEvents.isEmpty()) Text("Belum ada kompetisi nasional.",color=Stage5Muted,fontSize=11.sp)
+                    }){UiText("CREATE EVENT")}
+                    if(nationalEvents.isEmpty()) UiText("Belum ada kompetisi nasional.",color=Stage5Muted,fontSize=11.sp)
                     nationalEvents.forEach { event ->
                         Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
                             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(event.name,color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
-                                    Text("${event.scope} • ${event.format} • BO${event.bestOf}",color=Stage5Muted,fontSize=10.sp)
+                                    UiText(event.name,color=Stage5White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                                    UiText("${event.scope} • ${event.format} • BO${event.bestOf}",color=Stage5Muted,fontSize=10.sp)
                                 }
                                 TextButton(onClick={
                                     selectedEvent=event
@@ -442,7 +442,7 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                         } }.onSuccess { eventMatches=it.first;eventBracket=it.second;eventStandings=it.third }
                                             .onFailure { onError(it.message ?: "Gagal memuat event.") }
                                     }
-                                }){Text(if(selectedEvent?.id==event.id)"SELECTED" else "OPEN")}
+                                }){UiText(if(selectedEvent?.id==event.id)"SELECTED" else "OPEN")}
                             }
                             if(selectedEvent?.id==event.id) {
                                 Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -454,7 +454,7 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                                 .onFailure { onError(it.message ?: "Tim nasional gagal didaftarkan.") }
                                             busy=false
                                         }
-                                    }){Text("ADD ${countryId}")}
+                                    }){UiText("ADD ${countryId}")}
                                     Button(enabled=!busy,onClick={
                                         busy=true
                                         scope.launch {
@@ -463,10 +463,10 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                                 .onFailure { onError(it.message ?: "Jadwal nasional gagal dibuat.") }
                                             busy=false
                                         }
-                                    }){Text("GENERATE")}
+                                    }){UiText("GENERATE")}
                                 }
                                 eventStandings.forEach { standing ->
-                                    Text("${standing.groupKey?.let{"Group $it • "} ?: ""}${standing.rank}. ${standing.countryName} • ${standing.played} GP • ${standing.wins}W-${standing.losses}L • ${standing.points} pts",color=Stage5Muted,fontSize=10.sp)
+                                    UiText("${standing.groupKey?.let{"Group $it • "} ?: ""}${standing.rank}. ${standing.countryName} • ${standing.played} GP • ${standing.wins}W-${standing.losses}L • ${standing.points} pts",color=Stage5Muted,fontSize=10.sp)
                                 }
                                 if(event.format=="GROUPS_KNOCKOUT" && eventBracket.isEmpty()) {
                                     Button(enabled=!busy && eventMatches.isNotEmpty() && eventMatches.all{it.status=="COMPLETED"},onClick={
@@ -477,37 +477,37 @@ fun CompetitionHubScreen(careerId:Long,store:CompetitionManagementStore,onMessag
                                                 .onFailure { onError(it.message ?: "Group stage belum memenuhi syarat playoff.") }
                                             busy=false
                                         }
-                                    }) { Text("BUILD NATIONAL PLAYOFFS") }
+                                    }) { UiText("BUILD NATIONAL PLAYOFFS") }
                                 }
                                 eventMatches.forEach { match ->
                                     var hs by remember(match.id){mutableStateOf("")}
                                     var ascore by remember(match.id){mutableStateOf("")}
-                                    Text("${match.home} vs ${match.away} • ${match.status}",color=Stage5White,fontSize=11.sp)
+                                    UiText("${match.home} vs ${match.away} • ${match.status}",color=Stage5White,fontSize=11.sp)
                                     if(match.status=="SCHEDULED") Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                                        OutlinedTextField(hs,{hs=it.filter(Char::isDigit).take(1)},label={Text("Home")},modifier=Modifier.weight(1f),singleLine=true)
-                                        OutlinedTextField(ascore,{ascore=it.filter(Char::isDigit).take(1)},label={Text("Away")},modifier=Modifier.weight(1f),singleLine=true)
+                                        OutlinedTextField(hs,{hs=it.filter(Char::isDigit).take(1)},label={UiText("Home")},modifier=Modifier.weight(1f),singleLine=true)
+                                        OutlinedTextField(ascore,{ascore=it.filter(Char::isDigit).take(1)},label={UiText("Away")},modifier=Modifier.weight(1f),singleLine=true)
                                         Button(enabled=hs.isNotBlank()&&ascore.isNotBlank()&&!busy,onClick={
                                             scope.launch {
                                                 runCatching { withContext(Dispatchers.IO){store.recordNationalEventResult(match.id,hs.toInt(),ascore.toInt())} }
                                                     .onSuccess { onMessage("Hasil event nasional disimpan.");refreshAll() }.onFailure { onError(it.message ?: "Skor tidak valid.") }
                                             }
-                                        }){Text("SAVE")}
-                                    } else Text("Result: ${match.homeGames}-${match.awayGames}",color=Stage5Muted,fontSize=10.sp)
+                                        }){UiText("SAVE")}
+                                    } else UiText("Result: ${match.homeGames}-${match.awayGames}",color=Stage5Muted,fontSize=10.sp)
                                 }
                                 eventBracket.forEach { node ->
-                                    Text("${node.round}: ${node.homeTeam ?: "TBD"} vs ${node.awayTeam ?: "TBD"} • ${node.status}",color=Stage5White,fontSize=11.sp)
+                                    UiText("${node.round}: ${node.homeTeam ?: "TBD"} vs ${node.awayTeam ?: "TBD"} • ${node.status}",color=Stage5White,fontSize=11.sp)
                                     if(node.status=="READY") {
                                         var hs by remember(node.id){mutableStateOf("")}
                                         var ascore by remember(node.id){mutableStateOf("")}
                                         Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                                            OutlinedTextField(hs,{hs=it.filter(Char::isDigit).take(1)},label={Text("Home")},modifier=Modifier.weight(1f),singleLine=true)
-                                            OutlinedTextField(ascore,{ascore=it.filter(Char::isDigit).take(1)},label={Text("Away")},modifier=Modifier.weight(1f),singleLine=true)
+                                            OutlinedTextField(hs,{hs=it.filter(Char::isDigit).take(1)},label={UiText("Home")},modifier=Modifier.weight(1f),singleLine=true)
+                                            OutlinedTextField(ascore,{ascore=it.filter(Char::isDigit).take(1)},label={UiText("Away")},modifier=Modifier.weight(1f),singleLine=true)
                                             Button(enabled=hs.isNotBlank()&&ascore.isNotBlank(),onClick={
                                                 scope.launch {
                                                     runCatching { withContext(Dispatchers.IO){store.recordNationalBracketResult(node.id,hs.toInt(),ascore.toInt())} }
                                                         .onSuccess { onMessage("Hasil bracket nasional disimpan.");refreshAll() }.onFailure { onError(it.message ?: "Skor bracket tidak valid.") }
                                                 }
-                                            }){Text("SAVE")}
+                                            }){UiText("SAVE")}
                                         }
                                     }
                                 }

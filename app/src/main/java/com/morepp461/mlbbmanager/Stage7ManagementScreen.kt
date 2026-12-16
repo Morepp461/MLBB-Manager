@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,11 +45,46 @@ fun Stage7ManagementScreen(
     onError: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var saveBusy by remember { mutableStateOf(false) }
     var organizationId by remember(careerId) { mutableStateOf<String?>(null) }
     var summary by remember(careerId) { mutableStateOf<Stage7FinanceSummary?>(null) }
     var news by remember(careerId) { mutableStateOf(emptyList<Stage7NewsItem>()) }
     var busy by remember { mutableStateOf(false) }
     var tickDate by remember { mutableStateOf(LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)) }
+
+    val exportSavePicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) {
+            saveBusy = true
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        val output = context.contentResolver.openOutputStream(uri) ?: error("Cannot create save archive")
+                        output.use { store.exportSaveArchive(careerId, it) }
+                    }
+                }.onSuccess { onMessage("Career save exported with SHA-256 verification.") }
+                    .onFailure { onError(it.message ?: "Save export failed.") }
+                saveBusy = false
+            }
+        }
+    }
+    val restoreSavePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            saveBusy = true
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        val input = context.contentResolver.openInputStream(uri) ?: error("Cannot open save archive")
+                        input.use { store.restoreSaveArchive(it) }
+                    }
+                }.onSuccess {
+                    onMessage("Save restored and verified: ${it.saveId}.")
+                    refresh()
+                }.onFailure { onError(it.message ?: "Save restore failed.") }
+                saveBusy = false
+            }
+        }
+    }
 
     fun refresh() {
         scope.launch {
@@ -87,6 +123,7 @@ fun Stage7ManagementScreen(
                                 runCatching { withContext(Dispatchers.IO) { store.advanceWorldTick(careerId, validDate.toString(), validDate.toString().hashCode().toLong() xor careerId) } }
                                     .onSuccess {
                                         tickDate = validDate.plusDays(1).toString()
+                                        runCatching { withContext(Dispatchers.IO) { store.createSaveSnapshot(careerId) } }
                                         onMessage("World day advanced: ${it.processedOrganizations} organizations processed.")
                                         refresh()
                                     }
@@ -101,6 +138,7 @@ fun Stage7ManagementScreen(
                         scope.launch {
                             runCatching { withContext(Dispatchers.IO) { store.generateRegeneratedPlayers(careerId, 10, seed) } }
                                 .onSuccess {
+                                    runCatching { withContext(Dispatchers.IO) { store.createSaveSnapshot(careerId) } }
                                     onMessage("Season ${it.seasonNumber} youth intake: ${it.total} players, ${it.local} local, ${it.professionalCountry} professional-country, ${it.noProfessionalLeague} no-professional-league.")
                                     refresh()
                                 }
@@ -111,6 +149,25 @@ fun Stage7ManagementScreen(
                     OutlinedButton(enabled = !busy, onClick = { refresh() }) { Text("REFRESH") }
                 }
                 if (busy) CircularProgressIndicator(color = Color(0xFFE34B4B))
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("CAREER SAVE", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Atomic local snapshots, SHA-256 checksums and single-career ZIP export/restore. Restores must target the original save slot.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = !saveBusy, onClick = {
+                        saveBusy = true
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO) { store.createSaveSnapshot(careerId) } }
+                                .onSuccess { onMessage("Snapshot saved. SHA-256: ${it.checksumSha256}") }
+                                .onFailure { onError(it.message ?: "Snapshot failed.") }
+                            saveBusy = false
+                        }
+                    }) { Text("SAVE NOW") }
+                    Button(enabled = !saveBusy, onClick = { exportSavePicker.launch("mlbb-career-${careerId}.zip") }) { Text("EXPORT ZIP") }
+                    OutlinedButton(enabled = !saveBusy, onClick = { restoreSavePicker.launch(arrayOf("application/zip", "application/x-zip-compressed")) }) { Text("RESTORE ZIP") }
+                }
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {

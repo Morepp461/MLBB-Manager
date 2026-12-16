@@ -112,7 +112,7 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
             Spacer(Modifier.height(12.dp))
             UiText("LOCAL DATABASE • OFFLINE",color=Muted,fontSize=9.sp)
         }
-        Column(Modifier.fillMaxSize().padding(horizontal=22.dp, vertical=16.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal=22.dp, vertical=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     UiText(page,color=White,fontSize=23.sp,fontWeight=FontWeight.Bold)
@@ -123,7 +123,8 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
             error?.let { MessageCard(it,true) }
             notice?.let { MessageCard(it,false) }
             if(home==null) {
-                CreateCareerScreen(
+                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+                    CreateCareerScreen(
                     organizations=organizations, competitions=competitions, countries=countries, languages=languages, slots=slots,
                     onCompetition={id -> scope.launch {
                         slots=withContext(Dispatchers.IO){store.slots(id)}
@@ -140,7 +141,8 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
                             busy=false
                         }
                     }
-                )
+                    )
+                }
             } else {
                 when(page) {
                     "SAVES" -> CareerSavesScreen(

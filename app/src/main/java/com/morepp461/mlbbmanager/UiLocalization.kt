@@ -401,13 +401,6 @@ private val extraIndonesianUi = mapOf(
 )
 
 private val extraEnglishUi = mapOf(
-    "SAVE" to "SAVES",
-    "DIREKSI" to "BOARD",
-    "PEKERJAAN" to "JOBS",
-    "PEMAIN" to "PLAYERS",
-    "KOMPETISI" to "COMPETITIONS",
-    "PERTANDINGAN" to "MATCHES",
-    "DUNIA & KEUANGAN" to "WORLD & FINANCE",
     "Menampilkan 80 dari " to "Showing 80 of ",
     "Pensiunkan " to "Retire ",
     "PEMAIN YANG MEMENUHI SYARAT • " to "ELIGIBLE PLAYERS • ",

@@ -71,8 +71,12 @@ jobs:
           script: |
             set -euo pipefail
             adb wait-for-device
+            # The CI emulator may not expose a telephony service. Airplane mode
+            # plus Wi-Fi disable gives a deterministic offline state without
+            # calling `svc data`, which exits non-zero when `phone` is absent.
+            adb shell settings put global airplane_mode_on 1
+            adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true || true
             adb shell svc wifi disable
-            adb shell svc data disable
             gradle connectedDebugAndroidTest --stacktrace --console=plain
       - name: Verify offline manifest and native ABI packaging
         shell: bash
@@ -112,8 +116,12 @@ jobs:
           script: |
             set -euo pipefail
             adb wait-for-device
+            # The CI emulator may not expose a telephony service. Airplane mode
+            # plus Wi-Fi disable gives a deterministic offline state without
+            # calling `svc data`, which exits non-zero when `phone` is absent.
+            adb shell settings put global airplane_mode_on 1
+            adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true || true
             adb shell svc wifi disable
-            adb shell svc data disable
             adb install -r "$RELEASE_APK"
             adb shell monkey -p com.morepp461.mlbbmanager 1
             sleep 8

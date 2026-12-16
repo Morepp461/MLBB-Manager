@@ -1780,12 +1780,17 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val focus = focusKeys.filter { (attributes[it] ?: 50) < player.potential }
             .minByOrNull { attributes[it] ?: 50 } ?: return 0
         val now = simulatedAt
+        val academyCoach = db.rawQuery(
+            "SELECT ts.staff_id FROM team_staff ts JOIN staff_contract_terms ct ON ct.staff_id=ts.staff_id AND ct.organization_id=? AND ct.terminated_at IS NULL AND ct.ends_at>=? WHERE ts.team_id=? AND ts.role='HEAD_COACH' AND ts.ends_at IS NULL ORDER BY ts.staff_id LIMIT 1",
+            arrayOf(organizationId, now.toString(), academyTeam)
+        ).use { if (it.moveToFirst()) it.getString(0) else null }
         val planId = "ai-academy-plan:$careerId:$organizationId:${player.id}"
         val existingPlan = db.rawQuery("SELECT id FROM player_training_plans WHERE id=?", arrayOf(planId)).use { it.moveToFirst() }
         if (!existingPlan) {
             db.insertOrThrow("player_training_plans", null, ContentValues().apply {
                 put("id", planId); put("player_id", player.id); put("team_id", academyTeam)
-                put("focus_key", focus); put("intensity", "NORMAL"); putNull("coach_staff_id")
+                put("focus_key", focus); put("intensity", "NORMAL")
+                if (academyCoach == null) putNull("coach_staff_id") else put("coach_staff_id", academyCoach)
                 put("is_active", 1); put("starts_at", now); put("updated_at", now)
             })
         } else {
@@ -1800,7 +1805,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         }
         db.insertWithOnConflict("player_development_profiles", null, ContentValues().apply {
             put("player_id", player.id); put("potential", player.potential); put("motivation", 71)
-            put("morale", 70); put("confidence", 50); put("fatigue", (player.fatigue + 2).coerceAtMost(100))
+            put("morale", 70); put("confidence", 50); put("fatigue", player.fatigue.coerceIn(0, 100))
             put("burnout", 0); put("health", 100); put("personality_key", "BALANCED"); put("updated_at", now)
         }, SQLiteDatabase.CONFLICT_IGNORE)
         db.execSQL("UPDATE player_development_profiles SET fatigue=MIN(100,fatigue+2),motivation=MIN(100,motivation+1),updated_at=? WHERE player_id=?", arrayOf(now, player.id))

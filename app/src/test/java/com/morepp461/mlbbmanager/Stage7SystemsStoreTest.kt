@@ -584,6 +584,65 @@ class Stage7SystemsStoreTest {
     }
 
     @Test
+    fun tournamentPrizeUsesLockedSeasonSplitAndUpdatesPlayerMotivation() {
+        val context = context()
+        val store = Stage7SystemsStore(context)
+        val (careerId, organizationId) = createCareer(context)
+        val db = GameDatabase(context).writableDatabase
+        val teamId = db.rawQuery(
+            "SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1 ORDER BY id LIMIT 1",
+            arrayOf(organizationId)
+        ).use { assertTrue(it.moveToFirst()); it.getString(0) }
+        val playerId = db.rawQuery("SELECT id FROM players ORDER BY id LIMIT 1", null).use {
+            assertTrue(it.moveToFirst()); it.getString(0)
+        }
+        db.insertWithOnConflict("player_development_profiles", null, ContentValues().apply {
+            put("player_id", playerId); put("potential", 70); put("motivation", 50)
+            put("morale", 50); put("confidence", 50); put("fatigue", 0); put("burnout", 0)
+            put("health", 100); put("personality_key", "BALANCED"); put("updated_at", 1L)
+        }, SQLiteDatabase.CONFLICT_IGNORE)
+        db.insertOrThrow("team_roster_memberships", null, ContentValues().apply {
+            put("id", "prize-split-membership"); put("team_id", teamId); put("player_id", playerId)
+            put("joined_at", 1L); put("membership_type", "PERMANENT"); put("source", "CAREER")
+        })
+        store.setPrizeSplitProfile(careerId, organizationId, 60, 20)
+        val locked = store.lockSeasonPrizeSplit(careerId, organizationId, 1)
+        assertEquals(60, locked.lockedPlayerPercent)
+        assertEquals(20, locked.lockedStaffPercent)
+        store.setPrizeSplitProfile(careerId, organizationId, 10, 10)
+        val profile = store.prizeSplitProfile(careerId, organizationId)
+        assertEquals(10, profile.playerPercent)
+        assertEquals(10, profile.staffPercent)
+        assertEquals(60, profile.lockedPlayerPercent)
+        assertEquals(20, profile.lockedStaffPercent)
+
+        val result = store.settleTournamentPrize(careerId, organizationId, 1, "MPL-S1-FINAL", 1_000_000L, 100L)
+        assertEquals(600_000L, result.playerPayoutUsd)
+        assertEquals(200_000L, result.staffPayoutUsd)
+        assertEquals(200_000L, result.retainedUsd)
+        assertEquals(60, result.playerPercent)
+        assertEquals(20, result.staffPercent)
+        val motivation = db.rawQuery(
+            "SELECT morale,motivation FROM player_development_profiles WHERE player_id=?", arrayOf(playerId)
+        ).use { assertTrue(it.moveToFirst()); it.getInt(0) to it.getInt(1) }
+        assertEquals(51, motivation.first)
+        assertEquals(52, motivation.second)
+        assertEquals(1, db.rawQuery(
+            "SELECT COUNT(*) FROM prize_distribution_events WHERE career_id=? AND source_id='MPL-S1-FINAL'",
+            arrayOf(careerId.toString())
+        ).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery(
+            "SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='PRIZE_DISTRIBUTION'",
+            arrayOf(careerId.toString())
+        ).use { it.moveToFirst(); it.getInt(0) })
+        assertThrows(IllegalArgumentException::class.java) {
+            store.settleTournamentPrize(careerId, organizationId, 1, "MPL-S1-FINAL", 1_000_000L, 101L)
+        }
+        assertTrue(store.verifyDatabaseIntegrity().isEmpty())
+        store.close()
+    }
+
+    @Test
     fun duplicatedCommunityPackageCanBeImportedAlongsideItsSource() {
         val context = context()
         val store = Stage7SystemsStore(context)

@@ -582,6 +582,8 @@ class Stage7SystemsStoreTest {
         val store = Stage7SystemsStore(context)
         val startDate = java.time.LocalDate.parse("2026-12-16")
         store.registerSaveSlot("full-run-$careerId", careerId, "Full 60 Season QA", "bundled", "stage7-world-v1", "baseline", startDate.toString(), 1)
+        // Keep this test focused on season-boundary snapshots, not daily autosave cadence.
+        store.setAutosaveFrequency(careerId, "OFF")
         val db = GameDatabase(context).readableDatabase
 
         // Run a deterministic world tick in every season, then persist its season boundary.
@@ -625,6 +627,11 @@ class Stage7SystemsStoreTest {
         assertEquals(
             1,
             db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='CAREER_ARCHIVED'", arrayOf(careerId.toString()))
+                .use { it.moveToFirst(); it.getInt(0) }
+        )
+        assertEquals(
+            60,
+            db.rawQuery("SELECT COUNT(*) FROM save_snapshots WHERE save_id=?", arrayOf("full-run-$careerId"))
                 .use { it.moveToFirst(); it.getInt(0) }
         )
         assertTrue("The 60-season run must retain finance ledger history", db.rawQuery(

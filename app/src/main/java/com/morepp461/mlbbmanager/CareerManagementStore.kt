@@ -188,6 +188,9 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             when(options.mode) {
                 "TAKE_JOB" -> {
                     val selected=requireNotNull(options.organizationId) { "Select an active organization." }
+                    require(!exists(db,"SELECT 1 FROM career_context WHERE current_organization_id=? AND employment_status='EMPLOYED' LIMIT 1",arrayOf(selected))) {
+                        "This organization is already assigned to another active career save. Choose another organization to keep career worlds isolated."
+                    }
                     organizationName=queryString(db,"SELECT name FROM organizations WHERE id=? AND EXISTS(SELECT 1 FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1)",arrayOf(selected,selected))
                         ?: error("Selected organization is not available for a new career.")
                     organizationId=selected

@@ -4,6 +4,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val generatedLogoResDir = layout.buildDirectory.dir("generated/mlbbLogoRes")
+val prepareMlbbLogo by tasks.registering(Copy::class) {
+    from(rootProject.file("MLBB_Manager_Logo.png"))
+    into(generatedLogoResDir.map { it.dir("drawable-nodpi") })
+    rename { "mlbb_manager_logo.png" }
+}
+
 android {
     namespace = "com.morepp461.mlbbmanager"
     compileSdk = 35
@@ -18,6 +25,7 @@ android {
     }
 
     buildFeatures { compose = true }
+    sourceSets.getByName("main").res.srcDir(generatedLogoResDir)
 
     buildTypes {
         getByName("release") {
@@ -78,4 +86,9 @@ tasks.withType<Test>().configureEach {
         showCauses = true
         showStackTraces = true
     }
+}
+
+
+tasks.named("preBuild").configure {
+    dependsOn(prepareMlbbLogo)
 }

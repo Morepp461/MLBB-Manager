@@ -33,34 +33,46 @@ class Stage8OfflineSmokeTest {
         val editableFields = composeRule.onAllNodes(hasSetTextAction())
         editableFields.get(0).performTextInput("Stage 8 QA")
         editableFields.get(1).performTextInput("2000-01-01")
+        val createCareerLabels = listOf("CREATE CAREER", "BUAT KARIER")
         composeRule.waitUntil(timeoutMillis = 20_000) {
-            runCatching {
-                composeRule.onAllNodesWithText("CREATE CAREER").get(0).assertIsEnabled()
-            }.isSuccess
+            createCareerLabels.any { label ->
+                runCatching {
+                    composeRule.onAllNodesWithText(label).get(0).assertIsEnabled()
+                }.isSuccess
+            }
         }
-        composeRule.onAllNodesWithText("CREATE CAREER").get(0)
+        val createCareerLabel = createCareerLabels.first {
+            composeRule.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onAllNodesWithText(createCareerLabel).get(0)
             .performScrollTo()
             .performClick()
 
+        val careerStatusLabels = listOf("CAREER STATUS", "STATUS KARIER")
         composeRule.waitUntil(timeoutMillis = 20_000) {
-            composeRule.onAllNodesWithText("CAREER STATUS").fetchSemanticsNodes().isNotEmpty()
+            careerStatusLabels.any {
+                composeRule.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty()
+            }
         }
 
         val modules = listOf(
-            "SAVES",
-            "ORGANIZATION",
-            "BOARD",
-            "JOBS",
-            "PLAYERS",
-            "COMPETITIONS",
-            "MATCHES",
-            "WORLD & FINANCE",
-            "DATABASE EDITOR"
+            "SAVES" to "SAVE",
+            "ORGANIZATION" to "ORGANISASI",
+            "BOARD" to "DIREKSI",
+            "JOBS" to "PEKERJAAN",
+            "PLAYERS" to "PEMAIN",
+            "COMPETITIONS" to "KOMPETISI",
+            "MATCHES" to "PERTANDINGAN",
+            "WORLD & FINANCE" to "DUNIA & KEUANGAN",
+            "DATABASE EDITOR" to "EDITOR DATABASE"
         )
-        modules.forEach { module ->
-            // Selected navigation labels are prefixed with a marker and unselected
-            // labels are indented. Substring matching keeps the test independent
-            // of those presentation-only prefixes.
+        modules.forEach { (english, indonesian) ->
+            // The navigation item may include a selection marker or indentation.
+            // Match the localized label so this smoke test works in either UI language.
+            val module = listOf(english, indonesian).firstOrNull {
+                composeRule.onAllNodesWithText(it, substring = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            } ?: error("Navigation item is missing in both languages: $english")
             composeRule.onAllNodesWithText(module, substring = true)
                 .get(0)
                 .performScrollTo()
@@ -69,17 +81,24 @@ class Stage8OfflineSmokeTest {
                 composeRule.onAllNodesWithText(module, substring = true)
                     .fetchSemanticsNodes().size >= 2
             }
-            if (module == "SAVES") {
-                composeRule.onAllNodesWithText("CAREER SAVE SLOTS", substring = true)
+            if (english == "SAVES") {
+                val saveHeading = listOf("CAREER SAVE SLOTS", "SLOT SAVE KARIER").first {
+                    composeRule.onAllNodesWithText(it, substring = true)
+                        .fetchSemanticsNodes().isNotEmpty()
+                }
+                composeRule.onAllNodesWithText(saveHeading, substring = true)
                     .get(0)
                     .assertIsDisplayed()
             }
         }
 
+        val editorLabels = listOf("DATABASE EDITOR", "EDITOR DATABASE")
         assertTrue(
             "The Database Editor screen must remain visible after navigation",
-            composeRule.onAllNodesWithText("DATABASE EDITOR", substring = true)
-                .fetchSemanticsNodes().size >= 2
+            editorLabels.any {
+                composeRule.onAllNodesWithText(it, substring = true)
+                    .fetchSemanticsNodes().size >= 2
+            }
         )
     }
 }

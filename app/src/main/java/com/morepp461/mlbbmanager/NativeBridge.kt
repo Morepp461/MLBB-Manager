@@ -12,6 +12,13 @@ object NativeBridge {
 
     external fun simulateMatch(homeStrength: Int, awayStrength: Int, seed: Long): Int
     external fun generateRegenOrigins(count: Int, seed: Long): IntArray
+    external fun rankTransferCandidates(
+        transferAggressiveness: Int, youthPreference: Int, superstarPreference: Int,
+        financialConservatism: Int, domesticPreference: Int, riskTolerance: Int,
+        availableBudget: Long, ages: IntArray, abilities: IntArray, salaries: IntArray,
+        fees: IntArray, localFlags: IntArray, availableFlags: IntArray, roleFit: IntArray,
+        seed: Long
+    ): IntArray
     external fun simulateSeries(
         homeName: String, awayName: String,
         homePlayers: IntArray, awayPlayers: IntArray,

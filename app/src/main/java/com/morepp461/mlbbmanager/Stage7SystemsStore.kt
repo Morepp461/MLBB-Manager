@@ -357,6 +357,9 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
     fun advanceWorldTick(careerId: Long, tickDate: String, seed: Long): Stage7TickResult {
         val parsedDate = runCatching { java.time.LocalDate.parse(tickDate) }.getOrNull()
             ?: throw IllegalArgumentException("Date must be a valid ISO calendar date")
+        // Simulation decisions are evaluated at the in-game date, not the device wall clock.
+        val simulatedAt = parsedDate.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+        val simulationDate = parsedDate.toString()
         val db = helper.writableDatabase
         val careerSave = db.rawQuery("SELECT season_number,archive_status,current_date FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
             if (it.moveToFirst()) Triple(it.getInt(0), it.getString(1), if (it.isNull(2)) "" else it.getString(2)) else null
@@ -381,7 +384,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             requireCareer(db, careerId)
             db.insertOrThrow("world_ticks", null, ContentValues().apply {
                 put("id", tickId); put("career_id", careerId); put("tick_date", tickDate); put("seed", seed)
-                put("engine_version", engineVersion); put("status", "STARTED"); put("created_at", System.currentTimeMillis())
+                put("engine_version", engineVersion); put("status", "STARTED"); put("created_at", simulatedAt)
             })
             val orgIds = mutableListOf<String>()
             db.rawQuery("SELECT DISTINCT o.id FROM organizations o JOIN teams t ON t.organization_id=o.id WHERE t.is_active=1 ORDER BY o.id", null).use { c -> while (c.moveToNext()) orgIds += c.getString(0) }
@@ -390,21 +393,21 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 organizations++
                 state = nextRandom(state)
                 val cash = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getLong(0) else db.rawQuery("SELECT COALESCE(SUM(balance_usd),0) FROM finance_accounts WHERE organization_id=?", arrayOf(orgId)).use { accounts -> accounts.moveToFirst(); accounts.getLong(0) } }
-                db.insertWithOnConflict("organization_ai_profiles", null, ContentValues().apply { put("career_id", careerId); put("organization_id", orgId); put("updated_at", System.currentTimeMillis()) }, SQLiteDatabase.CONFLICT_IGNORE)
+                db.insertWithOnConflict("organization_ai_profiles", null, ContentValues().apply { put("career_id", careerId); put("organization_id", orgId); put("updated_at", simulatedAt) }, SQLiteDatabase.CONFLICT_IGNORE)
                 val profile = db.rawQuery("SELECT transfer_aggressiveness,academy_investment,youth_preference,board_patience,coach_stability FROM organization_ai_profiles WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use {
                     if (it.moveToFirst()) intArrayOf(it.getInt(0), it.getInt(1), it.getInt(2), it.getInt(3), it.getInt(4)) else intArrayOf(50, 50, 50, 50, 50)
                 }
                 val userOrganization = db.rawQuery("SELECT 1 FROM career_context WHERE current_organization_id=? AND employment_status='EMPLOYED' LIMIT 1", arrayOf(orgId)).use { it.moveToFirst() }
-                val aiSignings = if (userOrganization) 0 else runAiOrganizationOperations(db, careerId, orgId, state, profile[0], profile[2], profile[3], cash)
+                val aiSignings = if (userOrganization) 0 else runAiOrganizationOperations(db, careerId, orgId, state, profile[0], profile[2], profile[3], cash, simulatedAt)
                 val cashAfterPlayers = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getLong(0) else cash }
-                val aiStaffHires = if (userOrganization) 0 else runAiStaffOperations(db, careerId, orgId, state xor 0x5A5A5A5AL, profile[1], profile[4], cashAfterPlayers)
-                val aiAcademySessions = if (userOrganization) 0 else runAiAcademyOperations(db, careerId, orgId, state xor 0x13579BDFL, profile[1], cashAfterPlayers)
+                val aiStaffHires = if (userOrganization) 0 else runAiStaffOperations(db, careerId, orgId, state xor 0x5A5A5A5AL, profile[1], profile[4], cashAfterPlayers, simulatedAt)
+                val aiAcademySessions = if (userOrganization) 0 else runAiAcademyOperations(db, careerId, orgId, state xor 0x13579BDFL, profile[1], cashAfterPlayers, simulatedAt)
                 if (aiSignings + aiStaffHires + aiAcademySessions > 0) events += aiSignings + aiStaffHires + aiAcademySessions
                 val cashBeforeOperations = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getLong(0) else cash }
-                val payrollDaily = db.rawQuery("SELECT COALESCE(SUM(c.salary_usd),0)/365 FROM contracts c WHERE c.organization_id=? AND c.ends_at>=?", arrayOf(orgId, System.currentTimeMillis().toString())).use { it.moveToFirst(); it.getLong(0) }
-                val staffPayrollDaily = db.rawQuery("SELECT COALESCE(SUM(salary_usd),0)/365 FROM staff_contract_terms WHERE organization_id=? AND terminated_at IS NULL AND ends_at>=?", arrayOf(orgId, System.currentTimeMillis().toString())).use { it.moveToFirst(); it.getLong(0) }
+                val payrollDaily = db.rawQuery("SELECT COALESCE(SUM(c.salary_usd),0)/365 FROM contracts c WHERE c.organization_id=? AND c.ends_at>=?", arrayOf(orgId, simulatedAt.toString())).use { it.moveToFirst(); it.getLong(0) }
+                val staffPayrollDaily = db.rawQuery("SELECT COALESCE(SUM(salary_usd),0)/365 FROM staff_contract_terms WHERE organization_id=? AND terminated_at IS NULL AND ends_at>=?", arrayOf(orgId, simulatedAt.toString())).use { it.moveToFirst(); it.getLong(0) }
                 val dailyCost = 100L + ((state ushr 8) % 5000L) + (profile[1] * 10L) + payrollDaily + staffPayrollDaily
-                insertLedger(db, careerId, orgId, tickId, "WORLD_OPERATIONS", "OPERATING", dailyCost, "EXPENSE", "Daily AI organization operating costs and payroll", System.currentTimeMillis(), seed)
+                insertLedger(db, careerId, orgId, tickId, "WORLD_OPERATIONS", "OPERATING", dailyCost, "EXPENSE", "Daily AI organization operating costs and payroll", simulatedAt, seed)
                 val nextCash = cashBeforeOperations - dailyCost
                 val insolvencyDays = if (nextCash < 0) {
                     db.rawQuery("SELECT insolvency_days FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getInt(0) + 1 else 1 }
@@ -420,10 +423,10 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 }
                 db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
                     put("career_id", careerId); put("organization_id", orgId); put("cash_balance_usd", nextCash); put("insolvency_days", insolvencyDays)
-                    put("status", status); put("last_review_at", System.currentTimeMillis()); put("updated_at", System.currentTimeMillis())
+                    put("status", status); put("last_review_at", simulatedAt); put("updated_at", simulatedAt)
                 }, SQLiteDatabase.CONFLICT_REPLACE)
                 if (status == "BANKRUPT" && priorStatus != "BANKRUPT") {
-                    resolveBankruptcy(db, careerId, orgId, System.currentTimeMillis(), tickId)
+                    resolveBankruptcy(db, careerId, orgId, simulatedAt, tickId)
                     events++
                 }
                 if (status == "WARNING" || status == "RESTRUCTURING") {
@@ -437,16 +440,16 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             }
             db.update("save_slots", ContentValues().apply {
                 put("current_date", parsedDate.plusDays(1).toString())
-                put("last_saved_at", System.currentTimeMillis())
+                put("last_saved_at", simulatedAt)
             }, "career_id=?", arrayOf(careerId.toString()))
             db.update("world_ticks", ContentValues().apply {
-                put("status", "COMPLETED"); put("event_count", events); put("completed_at", System.currentTimeMillis())
+                put("status", "COMPLETED"); put("event_count", events); put("completed_at", simulatedAt)
             }, "id=?", arrayOf(tickId))
             db.insertOrThrow("world_history_events", null, ContentValues().apply {
                 put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("event_type", "WORLD_TICK")
-                put("entity_type", "CAREER"); put("entity_id", careerId.toString()); put("occurred_at", System.currentTimeMillis())
+                put("entity_type", "CAREER"); put("entity_id", careerId.toString()); put("occurred_at", simulatedAt)
                 put("title", "World tick $tickDate"); put("payload_json", "{\"seed\":$seed,\"organizations\":$organizations,\"events\":$events}")
-                put("seed", seed); put("engine_version", engineVersion); put("created_at", System.currentTimeMillis())
+                put("seed", seed); put("engine_version", engineVersion); put("created_at", simulatedAt)
             })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
@@ -1243,9 +1246,9 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
 
     private fun runAiOrganizationOperations(
         db: SQLiteDatabase, careerId: Long, organizationId: String, seed: Long,
-        aggressiveness: Int, youthPreference: Int, patience: Int, cashBalance: Long
+        aggressiveness: Int, youthPreference: Int, patience: Int, cashBalance: Long, simulatedAt: Long
     ): Int {
-        val now = System.currentTimeMillis()
+        val now = simulatedAt
         var actions = 0
         val expired = mutableListOf<Pair<String, String>>()
         db.rawQuery(
@@ -1322,12 +1325,12 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val candidates = mutableListOf<Candidate>()
         db.rawQuery("""SELECT p.id,p.primary_role_id,p.nationality_country_id,
                 COALESCE((SELECT AVG(value) FROM player_attributes a WHERE a.player_id=p.id),0),
-                CAST((julianday('now')-julianday(p.birth_date))/365.25 AS INTEGER)
+                CAST((julianday(?) - julianday(p.birth_date))/365.25 AS INTEGER)
             FROM players p WHERE p.is_active=1 AND p.birth_date IS NOT NULL
               AND NOT EXISTS(SELECT 1 FROM team_roster_memberships rm WHERE rm.player_id=p.id AND rm.left_at IS NULL)
               AND NOT EXISTS(SELECT 1 FROM contracts c WHERE c.player_id=p.id AND c.ends_at>?)
               AND EXISTS(SELECT 1 FROM player_attributes a WHERE a.player_id=p.id)
-            ORDER BY p.id LIMIT 500""", arrayOf(now.toString())).use { cur ->
+            ORDER BY p.id LIMIT 500""", arrayOf(simulationDate, now.toString())).use { cur ->
             while (cur.moveToNext()) {
                 val role = cur.getString(1); val ability = cur.getInt(3); val age = cur.getInt(4)
                 if (role != neededRole || ability < 40 || age !in 16..28) continue
@@ -1350,7 +1353,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                  AND c.ends_at>? AND c.buyout_usd IS NOT NULL
                  AND NOT EXISTS(SELECT 1 FROM career_context cc WHERE cc.current_organization_id=sourceTeam.organization_id AND cc.employment_status='EMPLOYED')
                ORDER BY p.id LIMIT 500""",
-            arrayOf(organizationId, now.toString())
+            arrayOf(organizationId, simulationDate, now.toString())
         ).use { cur ->
             while (cur.moveToNext()) {
                 val role = cur.getString(1); val ability = cur.getInt(3); val age = cur.getInt(4)
@@ -1400,7 +1403,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
 
     private fun runAiAcademyOperations(
         db: SQLiteDatabase, careerId: Long, organizationId: String, seed: Long,
-        academyInvestment: Int, cashBalance: Long
+        academyInvestment: Int, cashBalance: Long, simulatedAt: Long
     ): Int {
         if (academyInvestment < 20 || cashBalance < 50_000L) return 0
         val academyTeam = db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='ACADEMY' AND is_active=1 ORDER BY id LIMIT 1", arrayOf(organizationId)).use {
@@ -1415,7 +1418,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                LEFT JOIN player_development_profiles d ON d.player_id=p.id
                WHERE rm.team_id=? AND rm.left_at IS NULL AND p.is_active=1 AND p.birth_date IS NOT NULL
                ORDER BY COALESCE(d.potential,70) DESC,p.id LIMIT 100""",
-            arrayOf(academyTeam)
+            arrayOf(simulationDate, academyTeam)
         ).use { cur ->
             while (cur.moveToNext()) {
                 val age = cur.getInt(3)
@@ -1431,7 +1434,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         }
         val focus = focusKeys.filter { (attributes[it] ?: 50) < player.potential }
             .minByOrNull { attributes[it] ?: 50 } ?: return 0
-        val now = System.currentTimeMillis()
+        val now = simulatedAt
         val planId = "ai-academy-plan:$careerId:$organizationId:${player.id}"
         val existingPlan = db.rawQuery("SELECT id FROM player_training_plans WHERE id=?", arrayOf(planId)).use { it.moveToFirst() }
         if (!existingPlan) {
@@ -1474,14 +1477,14 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
 
     private fun runAiStaffOperations(
         db: SQLiteDatabase, careerId: Long, organizationId: String, seed: Long,
-        academyInvestment: Int, coachStability: Int, cashBalance: Long
+        academyInvestment: Int, coachStability: Int, cashBalance: Long, simulatedAt: Long
     ): Int {
         val team = db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1 ORDER BY id LIMIT 1", arrayOf(organizationId)).use {
             if (it.moveToFirst()) it.getString(0) else return 0
         }
         val priorities = if (academyInvestment >= 65) listOf("SCOUT", "ANALYST", "HEAD_COACH", "PERFORMANCE_COACH")
             else listOf("HEAD_COACH", "ANALYST", "SCOUT", "PERFORMANCE_COACH")
-        val now = System.currentTimeMillis()
+        val now = simulatedAt
         val expiredStaff = mutableListOf<String>()
         db.rawQuery(
             """SELECT ts.staff_id FROM team_staff ts JOIN staff_contract_terms ct ON ct.staff_id=ts.staff_id

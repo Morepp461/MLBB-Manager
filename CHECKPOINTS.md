@@ -4,9 +4,9 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 
 ## Status keseluruhan
 
-- Tahap selesai: **6/8**
-- Tahap aktif berikutnya: **Tahap 7 — Simulasi dunia, keuangan, sejarah, save dan Database Editor (SIAP DIMULAI)**
-- Status proyek: **TAHAP 1–6 SELESAI; TAHAP 7 SIAP DIMULAI**
+- Tahap selesai: **7/8**
+- Tahap aktif: **Tahap 8 — Integrasi akhir, hardening, QA dan rilis (DALAM PENGERJAAN)**
+- Status proyek: **TAHAP 1–7 SELESAI; TAHAP 8 DALAM PENGERJAAN**
 - Aturan batch: satu tahap tepat satu batch; tidak ada sub-batch atau pemecahan tahap.
 
 ## Register checkpoint
@@ -19,8 +19,8 @@ Dokumen ini adalah register resmi penyelesaian delapan tahap sesuai aturan di `p
 | 4 | Pemain, roster, staf, kontrak dan pengembangan | **SELESAI** | Checkpoint final 2026-12-15; PR #12, CI PASS, schema v10 |
 | 5 | Kompetisi, kalender dan tim nasional | **SELESAI** | Checkpoint final 2026-12-15; PR #13, CI PASS, schema v11 |
 | 6 | Match engine, taktik dan pengalaman pertandingan | **SELESAI** | Checkpoint final 2026-12-16; PR #14, CI PASS, schema v12 |
-| 7 | Simulasi dunia, keuangan, sejarah, save dan Database Editor | MENUNGGU | Belum dimulai |
-| 8 | Integrasi akhir, hardening, QA dan rilis | MENUNGGU | Belum dimulai |
+| 7 | Simulasi dunia, keuangan, sejarah, save dan Database Editor | **SELESAI** | Checkpoint final 2026-12-16; PR #19 merged, schema v17, CI PASS |
+| 8 | Integrasi akhir, hardening, QA dan rilis | **DALAM PENGERJAAN** | Branch `feat/stage8-release-hardening-qa`; bukti dan gap di `STAGE8_RELEASE_QA.md` |
 
 ## Checkpoint final
 
@@ -474,3 +474,40 @@ Semua pertandingan terjadwal yang didukung dapat disimulasikan termasuk AI vs AI
 Seluruh ruang lingkup pada point.md terpenuhi: AI organization/transfer/staff lifecycle; ekonomi, sponsor, utang, restructuring dan bankruptcy; berita, rivalitas, retirement, regen, awards, Hall of Fame dan records; multi-save/autosave/ZIP/checksum/recovery; serta Android dan desktop Database Editor dengan proteksi rules/slots. Regression suite, Android/Rust/desktop CI dan APK packaging lulus.
 
 **Keputusan:** Tahap 7 SELESAI dan terintegrasi ke `main` melalui PR #19, merge commit `bc767ae1d0df718b2234a774d7dc40b8b62e670e`. Tahap 8 SIAP DIMULAI.
+
+
+---
+
+## Checkpoint Tahap 8 — Integrasi akhir, hardening, QA dan rilis
+
+- **Status:** DALAM PENGERJAAN — belum memenuhi definisi selesai proyek.
+- **Tanggal mulai:** 2026-12-16.
+- **Branch:** `feat/stage8-release-hardening-qa`.
+- **Baseline:** main setelah Stage 7 merge commit `bc767ae1d0df718b2234a774d7dc40b8b62e670e`.
+- **Stage 8 work commits:** `dcd84cf53bef97bb497a43dca0114abd3d2ddbbf`, `4e5fe51c30de8e66b202d164a1bf072f7ca6b63e`, `763e9caeccd64521330c505c1c6465c496704bae`, `fba1462f6d4a6a1dfa8adf6271e775abe993059a`, `58b7719e806af2bcc1cc9973ec6046f2d55125ca`.
+
+### Perubahan yang sudah dibuat pada branch
+
+- Menambahkan pipeline Stage 8 untuk Rust fmt/test/Clippy, Android debug/release build, JVM tests, instrumentation smoke, emulator, manifest offline audit, ABI verification, APK signing/verification, dan offline install/launch.
+- Menambahkan instrumentation smoke test yang memverifikasi native Rust library tersedia dan Activity meminta orientasi landscape.
+- Menetapkan versionName aplikasi ke 1.0.0 dan release build tidak melakukan minification sebelum verifikasi JNI/shrinker lengkap.
+- Menambahkan `STAGE8_RELEASE_QA.md` sebagai matriks bukti, termasuk batasan signing key, device QA, lokalisasi, performa, long-run simulation, dan legal review.
+
+### Bukti pengujian
+
+- Belum ada hasil CI Stage 8 untuk branch ini pada saat checkpoint ditulis.
+- Tidak ada klaim bahwa APK release telah dibangun/ditandatangani/diinstal.
+- Tidak ada klaim bahwa emulator, perangkat fisik, offline playthrough, atau performance profiling telah lulus.
+
+### Gap yang masih wajib ditutup sebelum status SELESAI
+
+1. Jalankan dan perbaiki seluruh workflow Stage 8 sampai PASS.
+2. Verifikasi install/launch APK release pada emulator dan perangkat Android fisik, termasuk upgrade dan offline gameplay.
+3. Implementasikan dan verifikasi lokalisasi UI Indonesia/English secara menyeluruh; audit awal menemukan banyak label layar masih hard-coded English.
+4. Jalankan performance/memory profiling pada perangkat low/mid/high representatif.
+5. Jalankan simulasi end-to-end multi-season sampai batas 60 season dan periksa konsistensi hasil/save.
+6. Selesaikan legal/provenance review dataset dan aset pihak ketiga.
+7. Verifikasi persistent release signing key untuk APK distribusi. APK yang ditandatangani ephemeral QA key hanya untuk pengujian dan bukan jalur update distribusi.
+8. Perbarui checkpoint ini hanya dengan SHA commit, CI, APK checksum, dan QA evidence yang benar-benar tersedia.
+
+Tahap 8 tetap terbuka. Tidak boleh menandai proyek selesai atau membuka tahap kesembilan.

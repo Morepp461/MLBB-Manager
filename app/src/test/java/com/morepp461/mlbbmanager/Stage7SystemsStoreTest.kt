@@ -584,6 +584,47 @@ class Stage7SystemsStoreTest {
     }
 
     @Test
+    fun duplicatedCommunityPackageCanBeImportedAlongsideItsSource() {
+        val context = context()
+        val store = Stage7SystemsStore(context)
+        val source = JSONObject()
+            .put("manifest", JSONObject().put("package_id", "duplicate-source")
+                .put("version", "1.0.0").put("content_schema_version", 1)
+                .put("min_game_version", "0.1.0").put("license_id", "CC0-1.0").put("source_name", "Duplicate QA"))
+            .put("organizations", org.json.JSONArray().put(JSONObject().put("id", "dup-org").put("name", "Duplicate Org")))
+            .put("teams", org.json.JSONArray().put(JSONObject().put("id", "dup-team").put("name", "Duplicate Team")
+                .put("team_type", "FIRST").put("organization_id", "dup-org")))
+            .put("players", org.json.JSONArray().put(JSONObject().put("id", "dup-player").put("display_name", "Duplicate Player")))
+            .put("player_attributes", org.json.JSONArray().put(JSONObject().put("player_id", "dup-player")
+                .put("attribute_key", "mechanics").put("value", 80)))
+            .put("facilities", org.json.JSONArray().put(JSONObject().put("id", "dup-facility")
+                .put("organization_id", "dup-org").put("facility_type", "TRAINING").put("level", 1).put("condition_percent", 90)))
+        fun archive(json: String): ByteArray {
+            val output = ByteArrayOutputStream()
+            java.util.zip.ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(java.util.zip.ZipEntry("package.json")); zip.write(json.toByteArray(Charsets.UTF_8)); zip.closeEntry()
+            }
+            return output.toByteArray()
+        }
+        store.importCommunityPackage(ByteArrayInputStream(archive(source.toString())))
+        val duplicateJson = store.duplicateCommunityPackageJson(source.toString(), "duplicate-copy")
+        val duplicateRoot = JSONObject(duplicateJson)
+        val duplicateOrgId = duplicateRoot.getJSONArray("organizations").getJSONObject(0).getString("id")
+        val duplicateTeam = duplicateRoot.getJSONArray("teams").getJSONObject(0)
+        val duplicatePlayerId = duplicateRoot.getJSONArray("players").getJSONObject(0).getString("id")
+        assertNotEquals("dup-org", duplicateOrgId)
+        assertEquals(duplicateOrgId, duplicateTeam.getString("organization_id"))
+        assertNotEquals("dup-player", duplicatePlayerId)
+        store.importCommunityPackage(ByteArrayInputStream(archive(duplicateJson)))
+        val db = GameDatabase(context).readableDatabase
+        assertEquals(2, db.rawQuery("SELECT COUNT(*) FROM organizations WHERE id IN ('dup-org',?)", arrayOf(duplicateOrgId)).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(2, db.rawQuery("SELECT COUNT(*) FROM teams WHERE organization_id IN ('dup-org',?)", arrayOf(duplicateOrgId)).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(2, db.rawQuery("SELECT COUNT(*) FROM player_attributes WHERE player_id IN ('dup-player',?)", arrayOf(duplicatePlayerId)).use { it.moveToFirst(); it.getInt(0) })
+        assertTrue(store.verifyDatabaseIntegrity().isEmpty())
+        store.close()
+    }
+
+    @Test
     fun failedCommunityPackageImportRollsBackDatabaseAndStagedAssets() {
         val context = context()
         val store = Stage7SystemsStore(context)

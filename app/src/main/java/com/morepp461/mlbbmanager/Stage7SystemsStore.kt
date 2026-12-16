@@ -1325,6 +1325,25 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val priorities = if (academyInvestment >= 65) listOf("SCOUT", "ANALYST", "HEAD_COACH", "PERFORMANCE_COACH")
             else listOf("HEAD_COACH", "ANALYST", "SCOUT", "PERFORMANCE_COACH")
         val now = System.currentTimeMillis()
+        val expiredStaff = mutableListOf<String>()
+        db.rawQuery(
+            """SELECT ts.staff_id FROM team_staff ts JOIN staff_contract_terms ct ON ct.staff_id=ts.staff_id
+               WHERE ts.team_id=? AND ts.ends_at IS NULL AND ct.terminated_at IS NULL AND ct.ends_at<=?""",
+            arrayOf(team, now.toString())
+        ).use { cur -> while (cur.moveToNext()) expiredStaff += cur.getString(0) }
+        expiredStaff.forEach { staffId ->
+            db.execSQL("UPDATE team_staff SET ends_at=? WHERE team_id=? AND staff_id=? AND ends_at IS NULL", arrayOf(now, team, staffId))
+            db.execSQL("UPDATE staff_contract_terms SET terminated_at=? WHERE staff_id=? AND terminated_at IS NULL AND ends_at<=?", arrayOf(now, staffId, now))
+            val eventId = UUID.randomUUID().toString()
+            db.insertOrThrow("world_history_events", null, ContentValues().apply {
+                put("id", eventId); put("career_id", careerId); put("event_type", "AI_STAFF_CONTRACT_EXPIRED")
+                put("entity_type", "STAFF"); put("entity_id", staffId); put("occurred_at", now)
+                put("title", "AI staff contract expired")
+                put("payload_json", org.json.JSONObject().put("organizationId", organizationId).put("teamId", team).toString())
+                put("seed", seed); put("engine_version", engineVersion); put("created_at", now)
+            })
+            insertNews(db, careerId, organizationId, "STAFF", "AI staff contract expired", "The staff member returned to the available staff pool.", 100, false, eventId)
+        }
         val salaryBudget = (cashBalance / 4L).coerceAtLeast(0L)
         for (specialization in priorities) {
             val alreadyStaffed = db.rawQuery(

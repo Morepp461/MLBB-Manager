@@ -27,7 +27,7 @@ class Stage4SchemaTest {
 
   val upgraded=GameDatabase(context)
   val migrated=upgraded.writableDatabase
-  assertEquals(13,migrated.version)
+  assertEquals(15,migrated.version)
   assertEquals(1,migrated.rawQuery("SELECT 1 FROM careers WHERE manager_name='Migration GM'",null).count)
   assertTrue(originalPlayers>0)
   assertEquals(1,migrated.rawQuery("SELECT 1 FROM migration_history WHERE version=5",null).count)

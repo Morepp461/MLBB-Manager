@@ -19,6 +19,8 @@ import java.util.zip.ZipOutputStream
 import kotlin.math.max
 
 data class Stage7FinanceSummary(val balanceUsd: Long, val incomeUsd: Long, val expenseUsd: Long, val debtUsd: Long, val status: String)
+data class Stage7PrizeSplitProfile(val playerPercent: Int, val staffPercent: Int, val seasonNumber: Int, val seasonLocked: Boolean)
+data class Stage7PrizeDistribution(val eventId: String, val prizeUsd: Long, val playerPayoutUsd: Long, val staffPayoutUsd: Long, val retainedUsd: Long, val playerPercent: Int, val staffPercent: Int)
 data class Stage7DebtSummary(val id: String, val lender: String, val outstandingUsd: Long, val interestUsd: Long, val paymentUsd: Long, val status: String, val maturityAt: Long)
 data class Stage7SponsorSummary(val id: String, val sponsorName: String, val annualValueUsd: Long, val targetType: String, val targetValue: Int, val startsAt: Long, val endsAt: Long, val status: String)
 data class Stage7LedgerItem(val type: String, val category: String, val amountUsd: Long, val direction: String, val description: String, val occurredAt: Long)
@@ -448,6 +450,153 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             arrayOf(careerId.toString(), organizationId, limit.coerceIn(1, 50).toString())
         ).use { cur -> while (cur.moveToNext()) result += Stage7LedgerItem(cur.getString(0),cur.getString(1),cur.getLong(2),cur.getString(3),cur.getString(4),cur.getLong(5)) }
         return result
+    }
+
+    fun currentSeasonNumber(careerId: Long): Int =
+        helper.readableDatabase.rawQuery(
+            "SELECT season_number FROM save_slots WHERE career_id=? ORDER BY updated_at DESC LIMIT 1",
+            arrayOf(careerId.toString())
+        ).use { if (it.moveToFirst()) it.getInt(0).coerceIn(1, 60) else 1 }
+
+    fun prizeSplitProfile(careerId: Long, organizationId: String): Stage7PrizeSplitProfile {
+        val db = helper.readableDatabase
+        val season = currentSeasonNumber(careerId)
+        val profile = db.rawQuery(
+            "SELECT player_percent,staff_percent FROM organization_prize_splits WHERE career_id=? AND organization_id=?",
+            arrayOf(careerId.toString(), organizationId)
+        ).use { if (it.moveToFirst()) it.getInt(0) to it.getInt(1) else 50 to 10 }
+        val locked = db.rawQuery(
+            "SELECT 1 FROM season_prize_splits WHERE career_id=? AND organization_id=? AND season_number=?",
+            arrayOf(careerId.toString(), organizationId, season.toString())
+        ).use { it.moveToFirst() }
+        return Stage7PrizeSplitProfile(profile.first, profile.second, season, locked)
+    }
+
+    fun setPrizeSplitProfile(careerId: Long, organizationId: String, playerPercent: Int, staffPercent: Int): Stage7PrizeSplitProfile {
+        require(playerPercent in 0..100 && staffPercent in 0..100 && playerPercent + staffPercent <= 100) {
+            "Player and staff prize shares must total no more than 100%"
+        }
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            requireCareerOrganization(db, careerId, organizationId)
+            db.insertWithOnConflict("organization_prize_splits", null, ContentValues().apply {
+                put("career_id", careerId); put("organization_id", organizationId)
+                put("player_percent", playerPercent); put("staff_percent", staffPercent)
+                put("updated_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        autoSaveIfRegistered(careerId, true)
+        return prizeSplitProfile(careerId, organizationId)
+    }
+
+    fun lockSeasonPrizeSplit(careerId: Long, organizationId: String, seasonNumber: Int = currentSeasonNumber(careerId)): Stage7PrizeSplitProfile {
+        require(seasonNumber in 1..60) { "Season number must be between 1 and 60" }
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            requireCareerOrganization(db, careerId, organizationId)
+            val profile = db.rawQuery(
+                "SELECT player_percent,staff_percent FROM organization_prize_splits WHERE career_id=? AND organization_id=?",
+                arrayOf(careerId.toString(), organizationId)
+            ).use { if (it.moveToFirst()) it.getInt(0) to it.getInt(1) else 50 to 10 }
+            db.insertWithOnConflict("season_prize_splits", null, ContentValues().apply {
+                put("career_id", careerId); put("organization_id", organizationId); put("season_number", seasonNumber)
+                put("player_percent", profile.first); put("staff_percent", profile.second); put("locked_at", System.currentTimeMillis())
+            }, SQLiteDatabase.CONFLICT_IGNORE)
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        autoSaveIfRegistered(careerId, true)
+        val locked = db.rawQuery(
+            "SELECT player_percent,staff_percent FROM season_prize_splits WHERE career_id=? AND organization_id=? AND season_number=?",
+            arrayOf(careerId.toString(), organizationId, seasonNumber.toString())
+        ).use { require(it.moveToFirst()); it.getInt(0) to it.getInt(1) }
+        return Stage7PrizeSplitProfile(locked.first, locked.second, seasonNumber, true)
+    }
+
+    fun settleTournamentPrize(
+        careerId: Long, organizationId: String, seasonNumber: Int, sourceId: String, prizeUsd: Long,
+        occurredAt: Long = System.currentTimeMillis()
+    ): Stage7PrizeDistribution {
+        require(seasonNumber in 1..60 && sourceId.isNotBlank() && prizeUsd > 0) { "Invalid tournament prize details" }
+        val db = helper.writableDatabase
+        val eventId = UUID.randomUUID().toString()
+        lateinit var distribution: Stage7PrizeDistribution
+        db.beginTransaction()
+        try {
+            requireCareerOrganization(db, careerId, organizationId)
+            val alreadyRecorded = db.rawQuery(
+                "SELECT 1 FROM prize_distribution_events WHERE career_id=? AND source_id=?",
+                arrayOf(careerId.toString(), sourceId)
+            ).use { it.moveToFirst() }
+            require(!alreadyRecorded) { "This tournament prize has already been distributed" }
+            val currentProfile = db.rawQuery(
+                "SELECT player_percent,staff_percent FROM organization_prize_splits WHERE career_id=? AND organization_id=?",
+                arrayOf(careerId.toString(), organizationId)
+            ).use { if (it.moveToFirst()) it.getInt(0) to it.getInt(1) else 50 to 10 }
+            db.insertWithOnConflict("season_prize_splits", null, ContentValues().apply {
+                put("career_id", careerId); put("organization_id", organizationId); put("season_number", seasonNumber)
+                put("player_percent", currentProfile.first); put("staff_percent", currentProfile.second); put("locked_at", occurredAt)
+            }, SQLiteDatabase.CONFLICT_IGNORE)
+            val split = db.rawQuery(
+                "SELECT player_percent,staff_percent FROM season_prize_splits WHERE career_id=? AND organization_id=? AND season_number=?",
+                arrayOf(careerId.toString(), organizationId, seasonNumber.toString())
+            ).use { require(it.moveToFirst()); it.getInt(0) to it.getInt(1) }
+            val playerPayout = (prizeUsd / 100L) * split.first + (prizeUsd % 100L) * split.first / 100L
+            val staffPayout = (prizeUsd / 100L) * split.second + (prizeUsd % 100L) * split.second / 100L
+            val retained = prizeUsd - playerPayout - staffPayout
+            insertLedger(db, careerId, organizationId, "TOURNAMENT_PRIZE", "PRIZE", prizeUsd, "INCOME",
+                "Tournament prize received: $sourceId", occurredAt)
+            if (playerPayout > 0) insertLedger(db, careerId, organizationId, "PLAYER_PRIZE_DISTRIBUTION", "PRIZE_DISTRIBUTION",
+                playerPayout, "EXPENSE", "Player prize distribution: $sourceId", occurredAt)
+            if (staffPayout > 0) insertLedger(db, careerId, organizationId, "STAFF_PRIZE_DISTRIBUTION", "PRIZE_DISTRIBUTION",
+                staffPayout, "EXPENSE", "Staff prize distribution: $sourceId", occurredAt)
+            db.insertOrThrow("prize_distribution_events", null, ContentValues().apply {
+                put("id", eventId); put("career_id", careerId); put("organization_id", organizationId)
+                put("season_number", seasonNumber); put("source_id", sourceId); put("prize_usd", prizeUsd)
+                put("player_payout_usd", playerPayout); put("staff_payout_usd", staffPayout)
+                put("organization_retained_usd", retained); put("occurred_at", occurredAt)
+            })
+            val moraleDelta = when {
+                split.first < 15 -> -5
+                split.first > 70 -> 3
+                else -> 1
+            }
+            val motivationDelta = when {
+                split.first < 15 -> -4
+                split.first > 70 -> 5
+                else -> 2
+            }
+            val fatigueDelta = if (split.first > 70) 2 else 0
+            val burnoutDelta = if (split.first > 70) 1 else 0
+            db.execSQL(
+                """UPDATE player_development_profiles
+                   SET morale=MAX(0,MIN(100,morale+?)), motivation=MAX(0,MIN(100,motivation+?)),
+                       fatigue=MAX(0,MIN(100,fatigue+?)), burnout=MAX(0,MIN(100,burnout+?)), updated_at=?
+                   WHERE player_id IN (
+                       SELECT DISTINCT m.player_id FROM team_roster_memberships m
+                       JOIN teams t ON t.id=m.team_id
+                       WHERE t.organization_id=? AND m.left_at IS NULL
+                   )""",
+                arrayOf(moraleDelta, motivationDelta, fatigueDelta, burnoutDelta, occurredAt, organizationId)
+            )
+            db.insertOrThrow("world_history_events", null, ContentValues().apply {
+                put("id", UUID.randomUUID().toString()); put("career_id", careerId)
+                put("event_type", "PRIZE_DISTRIBUTION"); put("entity_type", "ORGANIZATION"); put("entity_id", organizationId)
+                put("occurred_at", occurredAt); put("season_number", seasonNumber)
+                put("title", "Tournament prize distributed")
+                put("payload_json", org.json.JSONObject().put("source_id", sourceId).put("prize_usd", prizeUsd)
+                    .put("player_percent", split.first).put("staff_percent", split.second)
+                    .put("player_payout_usd", playerPayout).put("staff_payout_usd", staffPayout)
+                    .put("organization_retained_usd", retained).toString())
+                put("engine_version", "stage7-prize-split-v1"); put("created_at", System.currentTimeMillis())
+            })
+            distribution = Stage7PrizeDistribution(eventId, prizeUsd, playerPayout, staffPayout, retained, split.first, split.second)
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        autoSaveIfRegistered(careerId, true)
+        return distribution
     }
 
     fun postFinanceTransaction(

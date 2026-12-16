@@ -111,7 +111,7 @@ class Stage7SchemaTest {
         val upgraded = GameDatabase(context)
         val db = upgraded.writableDatabase
         assertEquals(17, db.version)
-        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM facilities WHERE id='legacy-facility-v15'", null).use {
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM facilities WHERE id='legacy-facility-v16'", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         val columns = mutableSetOf<String>()

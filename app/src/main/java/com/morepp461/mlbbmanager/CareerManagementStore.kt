@@ -41,6 +41,7 @@ data class CareerStartOptions(
 data class CareerOrganizationOption(val id: String, val name: String, val countryName: String, val ownerName: String?)
 data class CareerCompetitionOption(val id: String, val name: String)
 data class CareerSlotOption(val id: String, val label: String, val currentOrganization: String?)
+data class CareerSaveSummary(val careerId: Long, val saveId: String, val displayName: String, val managerName: String, val organizationName: String, val currentDate: String, val seasonNumber: Int, val lastSavedAt: Long, val archiveStatus: String)
 private data class OfficialSlotData(val competitionId: String, val organizationId: String?, val label: String, val eligibilityJson: String, val sourceHash: String)
 data class CareerJobOffer(val id: String, val organizationName: String, val salaryUsd: Long, val expiresAt: Long, val contractSeasons: Int, val signingBonusUsd: Long, val performanceBonusUsd: Long, val dismissalCompensationUsd: Long)
 data class CareerBoardDirective(val targetType: String,val targetValue: String,val rationale: String,val seasonNumber: Int,val status: String,val updatedAt: Long)
@@ -342,6 +343,32 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             db.setTransactionSuccessful()
             return home(db,careerId)
         } finally { db.endTransaction() }
+    }
+
+    fun careerSaves(): List<CareerSaveSummary> {
+        val result = mutableListOf<CareerSaveSummary>()
+        readableDatabase.rawQuery(
+            """SELECT ss.career_id,ss.save_id,ss.display_name,mp.display_name,COALESCE(o.name,'Unemployed'),
+                      COALESCE(ss.current_date,''),ss.season_number,ss.last_saved_at,ss.archive_status
+               FROM save_slots ss JOIN career_context cc ON cc.career_id=ss.career_id
+               JOIN manager_profiles mp ON mp.id=cc.manager_id
+               LEFT JOIN organizations o ON o.id=cc.current_organization_id
+               ORDER BY ss.last_saved_at DESC,ss.career_id DESC""",
+            null
+        ).use { cur ->
+            while (cur.moveToNext()) result += CareerSaveSummary(
+                cur.getLong(0),cur.getString(1),cur.getString(2),cur.getString(3),cur.getString(4),
+                cur.getString(5),cur.getInt(6),cur.getLong(7),cur.getString(8)
+            )
+        }
+        return result
+    }
+
+    fun loadCareer(careerId: Long): CareerHome {
+        require(exists(readableDatabase, "SELECT 1 FROM career_context WHERE career_id=?", arrayOf(careerId.toString()))) {
+            "Career save was not found."
+        }
+        return home(readableDatabase, careerId)
     }
 
     fun home(): CareerHome? {

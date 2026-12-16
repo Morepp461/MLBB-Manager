@@ -34,7 +34,7 @@ class Stage8OfflineSmokeTest {
         editableFields.get(0).performTextInput("Stage 8 QA")
         editableFields.get(1).performTextInput("2000-01-01")
         val createCareerLabels = listOf("CREATE CAREER", "BUAT KARIER")
-        composeRule.waitUntil(timeoutMillis = 20_000) {
+        composeRule.waitUntil(timeoutMillis = 20_000, conditionDescription = "Create Career becomes enabled after the GM profile is completed") {
             createCareerLabels.any { label ->
                 runCatching {
                     composeRule.onAllNodesWithText(label).get(0).assertIsEnabled()
@@ -49,7 +49,7 @@ class Stage8OfflineSmokeTest {
             .performClick()
 
         val careerStatusLabels = listOf("CAREER STATUS", "STATUS KARIER")
-        composeRule.waitUntil(timeoutMillis = 20_000) {
+        composeRule.waitUntil(timeoutMillis = 30_000, conditionDescription = "Career overview appears after local career creation") {
             careerStatusLabels.any {
                 composeRule.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty()
             }

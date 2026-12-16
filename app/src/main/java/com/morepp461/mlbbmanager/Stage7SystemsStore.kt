@@ -454,7 +454,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
 
     fun currentSeasonNumber(careerId: Long): Int =
         helper.readableDatabase.rawQuery(
-            "SELECT season_number FROM save_slots WHERE career_id=? ORDER BY updated_at DESC LIMIT 1",
+            "SELECT season_number FROM save_slots WHERE career_id=? ORDER BY last_saved_at DESC LIMIT 1",
             arrayOf(careerId.toString())
         ).use { if (it.moveToFirst()) it.getInt(0).coerceIn(1, 60) else 1 }
 

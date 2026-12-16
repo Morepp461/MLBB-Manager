@@ -136,15 +136,16 @@ class Stage7SystemsStoreTest {
         val context = context()
         val (careerId, _) = createCareer(context)
         val db = GameDatabase(context).writableDatabase
-        val target = db.rawQuery(
-            """SELECT t.organization_id,
-                      MAX(CASE WHEN t.team_type='FIRST' THEN t.id END),
-                      MAX(CASE WHEN t.team_type='ACADEMY' THEN t.id END)
-               FROM teams t WHERE t.is_active=1 GROUP BY t.organization_id
-               HAVING SUM(CASE WHEN t.team_type='FIRST' THEN 1 ELSE 0 END)>0
-                  AND SUM(CASE WHEN t.team_type='ACADEMY' THEN 1 ELSE 0 END)>0
-               ORDER BY t.organization_id LIMIT 1""", null
-        ).use { assertTrue(it.moveToFirst()); Triple(it.getString(0), it.getString(1), it.getString(2)) }
+        val target = Triple("qa-ai-org", "qa-ai-first", "qa-ai-academy")
+        db.insertOrThrow("organizations", null, ContentValues().apply {
+            put("id", target.first); put("name", "QA AI Organization"); put("is_fictional", 1)
+        })
+        db.insertOrThrow("teams", null, ContentValues().apply {
+            put("id", target.second); put("organization_id", target.first); put("name", "QA AI First"); put("team_type", "FIRST"); put("is_active", 1)
+        })
+        db.insertOrThrow("teams", null, ContentValues().apply {
+            put("id", target.third); put("organization_id", target.first); put("name", "QA AI Academy"); put("team_type", "ACADEMY"); put("is_active", 1)
+        })
         val now = java.time.LocalDate.parse("2026-12-16").atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
         db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
             put("career_id", careerId); put("organization_id", target.first); put("cash_balance_usd", 10_000_000)
@@ -162,10 +163,15 @@ class Stage7SystemsStoreTest {
         }
         val store = Stage7SystemsStore(context)
         store.advanceWorldTick(careerId, "2026-12-16", 556677L)
-        assertTrue(db.rawQuery(
-            "SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='AI_STAFF_HIRED' AND json_extract(payload_json,'$.teamType')='ACADEMY'",
+        val academyHire = db.rawQuery(
+            "SELECT payload_json FROM world_history_events WHERE career_id=? AND event_type='AI_STAFF_HIRED'",
             arrayOf(careerId.toString())
-        ).use { it.moveToFirst(); it.getInt(0) } > 0)
+        ).use { cur ->
+            var found = false
+            while (cur.moveToNext()) if (JSONObject(cur.getString(0)).optString("teamType") == "ACADEMY") found = true
+            found
+        }
+        assertTrue(academyHire)
         assertTrue(db.rawQuery(
             "SELECT COUNT(*) FROM team_staff WHERE team_id=? AND role='HEAD_COACH' AND ends_at IS NULL",
             arrayOf(target.third)

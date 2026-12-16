@@ -348,10 +348,108 @@ private val englishUi = mapOf(
     "Belum ada kompetisi nasional." to "There are no national competitions."
 )
 
+private val extraIndonesianUi = mapOf(
+    "ELIGIBLE PLAYERS • " to "PEMAIN YANG MEMENUHI SYARAT • ",
+    "ADD " to "TAMBAHKAN ",
+    "VS" to "VS",
+    "BO" to "BO",
+    "GAME " to "GAME ",
+    "LIVE TIMELINE • " to "LINIMASA LANGSUNG • ",
+    "TURTLE " to "TURTLE ",
+    "LORD " to "LORD ",
+    "Turrets " to "Turret ",
+    "Base HP " to "HP Base ",
+    "K/D/A  " to "K/D/A  ",
+    "Gold  " to "Gold  ",
+    "Menampilkan 80 dari " to "Showing 80 of ",
+    "First team roster target: " to "Target roster tim utama: ",
+    "Academy roster target: " to "Target roster akademi: ",
+    "Retire " to "Pensiunkan ",
+    "AUTOSAVE: " to "SIMPAN OTOMATIS: ",
+    "TOURNAMENT PRIZE DISTRIBUTION • SEASON " to "PEMBAGIAN HADIAH TURNAMEN • SEASON ",
+    "Current season: " to "Season saat ini: ",
+    "Outstanding " to "Sisa ",
+    "Income: " to "Pemasukan: ",
+    "Net ledger: " to "Saldo bersih: ",
+    "Organization ID: " to "ID organisasi: ",
+    "SHA-256: " to "SHA-256: ",
+    "PACKAGE JSON • " to "JSON PAKET • ",
+    "records • " to "data • ",
+    "Season " to "Season ",
+    "Save ID: " to "ID Save: ",
+    "Mode: " to "Mode: ",
+    "Age: " to "Usia: ",
+    "Specialties • Roster " to "Keahlian • Roster ",
+    "Salary: " to "Gaji: ",
+    "Signing bonus: " to "Bonus tanda tangan: ",
+    "Dismissal compensation: " to "Kompensasi pemecatan: ",
+    "Owner: " to "Pemilik: ",
+    "Owner personality: " to "Kepribadian pemilik: ",
+    "Starting capital: " to "Modal awal: ",
+    "Roster plan: " to "Rencana roster: ",
+    "First-team staff plan: " to "Rencana staf tim utama: ",
+    "Academy staff plan: " to "Rencana staf akademi: ",
+    "Employment status: " to "Status pekerjaan: ",
+    "GM must resign or be dismissed before applying for another organization." to "GM harus mengundurkan diri atau diberhentikan sebelum melamar ke organisasi lain."
+)
+
+private val extraEnglishUi = mapOf(
+    "Menampilkan 80 dari " to "Showing 80 of ",
+    "Pensiunkan " to "Retire ",
+    "PEMAIN YANG MEMENUHI SYARAT • " to "ELIGIBLE PLAYERS • ",
+    "TAMBAHKAN " to "ADD ",
+    "LINIMASA LANGSUNG • " to "LIVE TIMELINE • ",
+    "Turret " to "Turrets ",
+    "HP Base " to "Base HP ",
+    "SIMPAN OTOMATIS: " to "AUTOSAVE: ",
+    "PEMBAGIAN HADIAH TURNAMEN • SEASON " to "TOURNAMENT PRIZE DISTRIBUTION • SEASON ",
+    "Season saat ini: " to "Current season: ",
+    "Sisa " to "Outstanding ",
+    "Pemasukan: " to "Income: ",
+    "Saldo bersih: " to "Net ledger: ",
+    "ID organisasi: " to "Organization ID: ",
+    "JSON PAKET • " to "PACKAGE JSON • ",
+    "data • " to "records • ",
+    "ID Save: " to "Save ID: ",
+    "Usia: " to "Age: ",
+    "Keahlian • Roster " to "Specialties • Roster ",
+    "Gaji: " to "Salary: ",
+    "Bonus tanda tangan: " to "Signing bonus: ",
+    "Kompensasi pemecatan: " to "Dismissal compensation: ",
+    "Pemilik: " to "Owner: ",
+    "Kepribadian pemilik: " to "Owner personality: ",
+    "Modal awal: " to "Starting capital: ",
+    "Rencana roster: " to "Roster plan: ",
+    "Rencana staf tim utama: " to "First-team staff plan: ",
+    "Rencana staf akademi: " to "Academy staff plan: ",
+    "Status pekerjaan: " to "Employment status: ",
+    "GM harus mengundurkan diri atau diberhentikan sebelum melamar ke organisasi lain." to "The GM must resign or be dismissed before applying to another organization."
+)
+
 fun localizeUiText(text: String, language: String): String {
     val isIndonesian = language.equals("id", ignoreCase = true) || language.equals("Indonesian", ignoreCase = true) || language.equals("Bahasa Indonesia", ignoreCase = true)
-    if (!isIndonesian) return englishUi[text] ?: text
+    if (!isIndonesian) {
+        englishUi[text]?.let { return it }
+        extraEnglishUi[text]?.let { return it }
+        indonesianUi.entries.firstOrNull { it.value == text }?.let { return it.key }
+        extraIndonesianUi.entries.firstOrNull { it.value == text }?.let { return it.key }
+        val englishPrefixes = listOf(
+            "Pilih organisasi aktif" to "Choose an active organization",
+            "Negara: " to "Country: ",
+            "Hasil: " to "Result: ",
+            "Peringatan cakupan role: " to "Role coverage warning: ",
+            "ID organisasi: " to "Organization ID: ",
+            "Saldo bersih: " to "Net ledger: ",
+            "Pemasukan: " to "Income: ",
+            "Utang berjalan: " to "Outstanding debt: ",
+            "LINIMASA LANGSUNG • " to "LIVE TIMELINE • ",
+            "SKUAD NASIONAL • " to "NATIONAL SQUAD • "
+        )
+        englishPrefixes.firstOrNull { text.startsWith(it.first) }?.let { return it.second + text.removePrefix(it.first) }
+        return text
+    }
     indonesianUi[text]?.let { return it }
+    extraIndonesianUi[text]?.let { return it }
     val prefixes = listOf(
         "Role coverage warning: " to "Peringatan cakupan role: ",
         "Country: " to "Negara: ",
@@ -361,6 +459,17 @@ fun localizeUiText(text: String, language: String): String {
         "Net ledger: " to "Saldo bersih: ",
         "Income: " to "Pemasukan: ",
         "Outstanding debt: " to "Utang berjalan: ",
+        "ELIGIBLE PLAYERS • " to "PEMAIN YANG MEMENUHI SYARAT • ",
+        "NATIONAL SQUAD • " to "SKUAD NASIONAL • ",
+        "Menampilkan 80 dari " to "Menampilkan 80 dari ",
+        "PACKAGE JSON • " to "JSON PAKET • ",
+        "LIVE TIMELINE • " to "LINIMASA LANGSUNG • ",
+        "AUTOSAVE: " to "SIMPAN OTOMATIS: ",
+        "TOURNAMENT PRIZE DISTRIBUTION • SEASON " to "PEMBAGIAN HADIAH TURNAMEN • SEASON ",
+        "First team roster target: " to "Target roster tim utama: ",
+        "Academy roster target: " to "Target roster akademi: ",
+        "Retire " to "Pensiunkan ",
+        "SHA-256: " to "SHA-256: ",
         "No active organization is assigned to this GM career." to "Tidak ada organisasi aktif yang ditetapkan untuk karier GM ini.",
         "No community packages installed." to "Belum ada paket komunitas yang terpasang.",
         "No sponsor deals registered." to "Belum ada kontrak sponsor yang tercatat.",

@@ -910,6 +910,57 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         }
     }
 
+    fun recoverLatestKnownGoodSnapshot(careerId: Long): SaveSnapshotResult {
+        val db = helper.readableDatabase
+        requireCareer(db, careerId)
+        val saveId = db.rawQuery("SELECT save_id FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+            require(it.moveToFirst()) { "Save slot is not registered for this career" }; it.getString(0)
+        }
+        data class Candidate(val path: String, val checksum: String, val schemaVersion: Int, val createdAt: Long)
+        val candidates = mutableListOf<Candidate>()
+        db.rawQuery(
+            """SELECT snapshot_path,checksum_sha256,schema_version,created_at
+               FROM save_snapshots WHERE save_id=? AND is_known_good=1 ORDER BY created_at DESC""",
+            arrayOf(saveId)
+        ).use { cur ->
+            while (cur.moveToNext()) candidates += Candidate(cur.getString(0), cur.getString(1), cur.getInt(2), cur.getLong(3))
+        }
+        for (candidate in candidates) {
+            val archiveBytes = runCatching {
+                val file = File(candidate.path)
+                require(file.isFile) { "Snapshot file is missing" }
+                val bytes = file.readBytes()
+                require(sha256(bytes) == candidate.checksum) { "Snapshot checksum mismatch" }
+                val payload = org.json.JSONObject(bytes.toString(Charsets.UTF_8))
+                require(payload.optLong("career_id", -1L) == careerId) { "Snapshot career identity mismatch" }
+                require(payload.optInt("schema_version") == candidate.schemaVersion && candidate.schemaVersion in 13..14) {
+                    "Snapshot schema version is unsupported"
+                }
+                val manifest = org.json.JSONObject()
+                    .put("format", "MLBBM-SAVE-1")
+                    .put("save_id", saveId)
+                    .put("career_id", careerId)
+                    .put("schema_version", candidate.schemaVersion)
+                    .put("checksum_sha256", candidate.checksum)
+                    .put("created_at", candidate.createdAt)
+                ByteArrayOutputStream().use { buffer ->
+                    ZipOutputStream(buffer).use { zip ->
+                        zip.putNextEntry(ZipEntry("manifest.json"))
+                        zip.write(manifest.toString().toByteArray(Charsets.UTF_8))
+                        zip.closeEntry()
+                        zip.putNextEntry(ZipEntry("save.json"))
+                        zip.write(bytes)
+                        zip.closeEntry()
+                    }
+                    buffer.toByteArray()
+                }
+            }.getOrNull() ?: continue
+            val restored = runCatching { restoreSaveArchive(ByteArrayInputStream(archiveBytes)) }.getOrNull()
+            if (restored != null) return restored
+        }
+        throw IllegalStateException("No valid known-good snapshot is available for this career.")
+    }
+
     fun restoreSaveArchive(input: InputStream): SaveSnapshotResult {
         var manifestBytes: ByteArray? = null
         var saveBytes: ByteArray? = null
@@ -938,13 +989,14 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         }
         val manifest = org.json.JSONObject(requireNotNull(manifestBytes) { "Save manifest is missing" }.toString(Charsets.UTF_8))
         require(manifest.optString("format") == "MLBBM-SAVE-1") { "Unsupported save archive format" }
-        require(manifest.optInt("schema_version") == 14) { "Save schema version is not compatible" }
+        val archiveSchemaVersion = manifest.optInt("schema_version")
+        require(archiveSchemaVersion in 13..14) { "Save schema version is not compatible" }
         val bytes = requireNotNull(saveBytes) { "Save data is missing" }
         val checksum = sha256(bytes)
         require(checksum == manifest.getString("checksum_sha256")) { "Save archive checksum verification failed" }
         val payload = org.json.JSONObject(bytes.toString(Charsets.UTF_8))
         val careerId = manifest.getLong("career_id")
-        require(payload.getLong("career_id") == careerId && payload.getInt("schema_version") == 14) { "Save payload identity mismatch" }
+        require(payload.getLong("career_id") == careerId && payload.getInt("schema_version") == archiveSchemaVersion) { "Save payload identity mismatch" }
         val tableData = payload.getJSONObject("tables")
         val db = helper.writableDatabase
         requireCareer(db, careerId)

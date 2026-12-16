@@ -52,22 +52,48 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
 
     fun importCommunityPackage(input: java.io.InputStream): PackageImportResult {
         val archive = CommunityPackageArchiveReader.read(input)
-        val result = DatabasePackageImporter(helper.writableDatabase).importJson(archive.json)
-        if (archive.assets.isNotEmpty()) {
-            val root = java.io.File(appContext.filesDir, "community-packages/${result.packageId}/assets")
-            require(root.mkdirs() || root.isDirectory) { "Cannot create package asset directory" }
-            archive.assets.forEach { (path, bytes) ->
-                val relative = path.removePrefix("assets/")
-                val destination = java.io.File(root, relative)
-                require(destination.canonicalPath.startsWith(root.canonicalPath + java.io.File.separator)) { "Unsafe asset destination" }
-                require(destination.parentFile?.mkdirs() != false) { "Cannot create asset directory" }
-                val temp = java.io.File(destination.parentFile, destination.name + ".tmp")
-                temp.writeBytes(bytes)
-                if (destination.exists()) destination.delete()
-                require(temp.renameTo(destination)) { "Cannot commit package asset: $relative" }
+        val db = helper.writableDatabase
+        val packageRoot = java.io.File(appContext.filesDir, "community-packages")
+        require(packageRoot.mkdirs() || packageRoot.isDirectory) { "Cannot create package storage" }
+        val packageId = runCatching { org.json.JSONObject(archive.json).getJSONObject("manifest").getString("package_id").trim() }
+            .getOrElse { throw IllegalArgumentException("Package manifest identity is invalid", it) }
+        val destination = java.io.File(packageRoot, packageId)
+        require(!destination.exists()) { "Package asset directory already exists; use a new package id for a new package version" }
+        val staging = java.io.File(packageRoot, ".$packageId-staging-${UUID.randomUUID()}")
+        if (archive.assets.isNotEmpty()) require(staging.mkdirs()) { "Cannot create package staging directory" }
+        var movedAssets = false
+        var result: PackageImportResult? = null
+        db.beginTransaction()
+        try {
+            if (archive.assets.isNotEmpty()) {
+                archive.assets.forEach { (path, bytes) ->
+                    val relative = path.removePrefix("assets/")
+                    val target = java.io.File(staging, relative)
+                    require(target.canonicalPath.startsWith(staging.canonicalPath + java.io.File.separator)) { "Unsafe asset destination" }
+                    require(target.parentFile?.mkdirs() != false) { "Cannot create asset directory" }
+                    target.writeBytes(bytes)
+                }
+            }
+            result = DatabasePackageImporter(db).importJson(archive.json)
+            if (archive.assets.isNotEmpty()) {
+                require(staging.renameTo(destination)) { "Cannot atomically commit package assets" }
+                movedAssets = true
+            }
+            db.setTransactionSuccessful()
+        } catch (failure: Throwable) {
+            if (movedAssets) destination.deleteRecursively()
+            throw failure
+        } finally {
+            try {
+                db.endTransaction()
+            } catch (failure: Throwable) {
+                if (movedAssets) destination.deleteRecursively()
+                throw failure
+            } finally {
+                if (staging.exists()) staging.deleteRecursively()
             }
         }
-        return result
+        return requireNotNull(result)
     }
 
     fun availableCommunityPackages(): List<Stage7PackageSummary> {

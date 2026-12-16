@@ -40,6 +40,21 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+private data class Stage7ScreenData(
+    val organizationId: String?,
+    val summary: Stage7FinanceSummary?,
+    val news: List<Stage7NewsItem>,
+    val debts: List<Stage7DebtSummary>,
+    val sponsors: List<Stage7SponsorSummary>,
+    val ledger: List<Stage7LedgerItem>,
+    val autosaveFrequency: String,
+    val history: List<Stage7HistoryItem>,
+    val awards: List<Stage7AwardItem>,
+    val records: List<Stage7RecordItem>,
+    val hallOfFame: List<Stage7HallOfFameItem>,
+    val rivalries: List<Stage7RivalryItem>
+)
+
 @Composable
 fun Stage7ManagementScreen(
     careerId: Long,
@@ -57,6 +72,11 @@ fun Stage7ManagementScreen(
     var debts by remember(careerId) { mutableStateOf(emptyList<Stage7DebtSummary>()) }
     var sponsors by remember(careerId) { mutableStateOf(emptyList<Stage7SponsorSummary>()) }
     var ledger by remember(careerId) { mutableStateOf(emptyList<Stage7LedgerItem>()) }
+    var history by remember(careerId) { mutableStateOf(emptyList<Stage7HistoryItem>()) }
+    var awards by remember(careerId) { mutableStateOf(emptyList<Stage7AwardItem>()) }
+    var records by remember(careerId) { mutableStateOf(emptyList<Stage7RecordItem>()) }
+    var hallOfFame by remember(careerId) { mutableStateOf(emptyList<Stage7HallOfFameItem>()) }
+    var rivalries by remember(careerId) { mutableStateOf(emptyList<Stage7RivalryItem>()) }
     var showLoanDialog by remember { mutableStateOf(false) }
     var showSponsorDialog by remember { mutableStateOf(false) }
     var loanLender by remember { mutableStateOf("") }
@@ -111,20 +131,34 @@ fun Stage7ManagementScreen(
             runCatching {
                 withContext(Dispatchers.IO) {
                     val org = store.careerOrganizationId(careerId)
-                    val dashboard = Triple(org, org?.let { store.financeSummary(careerId, it) }, store.latestNews(careerId))
-                    val finance: Triple<List<Stage7DebtSummary>, List<Stage7SponsorSummary>, List<Stage7LedgerItem>> = if (org == null) Triple(emptyList(), emptyList(), emptyList())
-                        else Triple(store.debtSummaries(careerId, org), store.sponsorSummaries(careerId, org), store.recentLedger(careerId, org))
-                    Pair(dashboard, finance) to store.autosaveFrequency(careerId)
+                    Stage7ScreenData(
+                        organizationId = org,
+                        summary = org?.let { store.financeSummary(careerId, it) },
+                        news = store.latestNews(careerId),
+                        debts = org?.let { store.debtSummaries(careerId, it) }.orEmpty(),
+                        sponsors = org?.let { store.sponsorSummaries(careerId, it) }.orEmpty(),
+                        ledger = org?.let { store.recentLedger(careerId, it) }.orEmpty(),
+                        autosaveFrequency = store.autosaveFrequency(careerId),
+                        history = store.recentHistory(careerId),
+                        awards = store.seasonAwards(careerId),
+                        records = store.careerRecords(careerId),
+                        hallOfFame = store.hallOfFame(careerId),
+                        rivalries = store.careerRivalries(careerId)
+                    )
                 }
-            }.onSuccess {
-                val dashboard = it.first.first
-                organizationId = dashboard.first
-                summary = dashboard.second
-                news = dashboard.third
-                debts = it.first.second.first
-                sponsors = it.first.second.second
-                ledger = it.first.second.third
-                autosaveFrequency = it.second
+            }.onSuccess { data ->
+                organizationId = data.organizationId
+                summary = data.summary
+                news = data.news
+                debts = data.debts
+                sponsors = data.sponsors
+                ledger = data.ledger
+                autosaveFrequency = data.autosaveFrequency
+                history = data.history
+                awards = data.awards
+                records = data.records
+                hallOfFame = data.hallOfFame
+                rivalries = data.rivalries
             }.onFailure { onError(it.message ?: "World data could not be loaded.") }
         }
     }
@@ -405,6 +439,36 @@ fun Stage7ManagementScreen(
                         Text(item.category, color = Color(0xFFE34B4B), fontSize = 9.sp)
                     }
                     Spacer(Modifier.height(4.dp))
+                }
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("CAREER HISTORY & RECORDS", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("TIMELINE", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                if (history.isEmpty()) Text("No world history events recorded yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                history.forEach { item ->
+                    Text("${item.title} • ${item.eventType} • ${item.entityType} ${item.entityId}", color = Color.White, fontSize = 11.sp)
+                }
+                Text("SEASON AWARDS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                if (awards.isEmpty()) Text("No season awards recorded yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                awards.forEach { item ->
+                    Text("${item.awardKey} • S${item.season} • ${item.recipientType} ${item.recipientId} • ${item.score}", color = Color.White, fontSize = 11.sp)
+                }
+                Text("WORLD RECORDS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                if (records.isEmpty()) Text("No world records recorded yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                records.forEach { item ->
+                    Text("${item.recordKey} • ${item.entityType} ${item.entityId} • ${item.value}", color = Color.White, fontSize = 11.sp)
+                }
+                Text("HALL OF FAME", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                if (hallOfFame.isEmpty()) Text("No Hall of Fame inductees yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                hallOfFame.forEach { item ->
+                    Text("${item.entityType} ${item.entityId} • Score ${item.score} • ${item.rationale}", color = Color.White, fontSize = 11.sp)
+                }
+                Text("RIVALRIES", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                if (rivalries.isEmpty()) Text("No rivalries recorded yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                rivalries.forEach { item ->
+                    Text("${item.teamAId} vs ${item.teamBId} • Intensity ${item.intensity} • ${item.meetings} meetings / ${item.finals} finals • ${item.teamAWins}-${item.teamBWins}", color = Color.White, fontSize = 11.sp)
                 }
             }
         }

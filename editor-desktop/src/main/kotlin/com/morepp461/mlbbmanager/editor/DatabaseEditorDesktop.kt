@@ -32,7 +32,7 @@ private class DatabaseEditorWindow : JFrame("MLBB Manager • Database Editor") 
             add(button("Duplicate") { duplicatePackage() })
             add(button("Add Asset") { addAsset() })
         }
-        listOf("Dashboard","People","Organizations","Teams & Academy","Staff","Competitions","Heroes","History","Assets","Validation","Export").forEach {
+        listOf("Dashboard","People","Organizations","Teams & Academy","Facilities","Staff","Competitions","Heroes","History","Assets","Validation","Export").forEach {
             tabs.addTab(it, JScrollPane(JTextArea("Open a package to inspect $it.").apply { isEditable = false }))
         }
         val split = JSplitPane(JSplitPane.VERTICAL_SPLIT, JScrollPane(editor), tabs).apply { resizeWeight = 0.78; dividerLocation = 560 }
@@ -127,10 +127,11 @@ private class DatabaseEditorWindow : JFrame("MLBB Manager • Database Editor") 
             "Players: ${counts["players"] ?: 0}\nOwners: ${counts["owners"] ?: 0}\nStaff: ${counts["staff"] ?: 0}",
             "Organizations: ${counts["organizations"] ?: 0}",
             "Teams: ${counts["teams"] ?: 0}\nRegistrations: ${counts["roster_registrations"] ?: 0}",
+            "Facilities: ${counts["facilities"] ?: 0}",
             "Staff: ${counts["staff"] ?: 0}\nAttributes: ${counts["staff_attributes"] ?: 0}",
             "Competition metadata: ${counts["competitions"] ?: 0}\nOfficial rules and slot counts are immutable.",
             "Heroes: ${counts["heroes"] ?: 0}\nProficiency records: ${counts["player_hero_proficiency"] ?: 0}",
-            "History content remains in the package JSON and its provenance manifest.",
+            "News: ${counts["news_items"] ?: 0}\nRivalries: ${counts["rivalries"] ?: 0}\nAwards: ${counts["awards"] ?: 0}\nHall of Fame: ${counts["hall_of_fame_entries"] ?: 0}\nRecords: ${counts["records"] ?: 0}\nHistory entries retain package provenance.",
             assets.keys.sorted().joinToString("\n").ifBlank { "No assets attached." },
             PackageArchiveCodec.validate(editor.text, assets).joinToString("\n").ifBlank { "No validation issues." },
             "Export produces one ZIP with package.json and optional validated assets."

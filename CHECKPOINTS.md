@@ -435,7 +435,7 @@ Semua pertandingan terjadwal yang didukung dapat disimulasikan termasuk AI vs AI
 - News, rivalries, retirement, awards, records, Hall of Fame dan career history.
 - Youth regeneration dengan kewarganegaraan primer yang sesuai, logging idempotent per season dan distribusi origin 90/7/3.
 - Multi-save career isolation, baseline reset, autosave cadence, snapshot deduplication, ZIP export/restore, checksum validation, recovery fallback dan season-60 archive/read-only.
-- Android dan desktop Database Editor dengan draft/edit, validation preview, transactional import/rollback, provenance, asset handling, duplicate/remap, compare, ZIP export/checksum dan proteksi competition rules/official slots.
+- Android dan desktop Database Editor dengan draft/edit, validation preview, transactional import/rollback, provenance, asset handling, duplicate/remap, compare, ZIP export/checksum dan proteksi competition rules/official slots. Android juga mendukung penggantian paket terpasang secara atomik, mempertahankan status aktif, serta menolak penggantian jika data paket sudah direferensikan oleh career.
 - UI roster untuk pensiun pemain dengan validasi career/team membership, umur berdasarkan tanggal game dan pilihan jalur RETIRED/STAFF/MEDIA.
 
 ### Pengujian dan hasil
@@ -453,6 +453,7 @@ Semua pertandingan terjadwal yang didukung dapat disimulasikan termasuk AI vs AI
 | Retirement roster/career/date validation test | PASS |
 | Debt restructuring, sponsor, bankruptcy dan finance ledger tests | PASS |
 | Save isolation, checksum, ZIP restore dan recovery tests | PASS |
+| Safe installed-package replacement, activation preservation and career-reference guard | PASS |
 | Android instrumentation source compilation | PASS |
 | Desktop Database Editor tests dan build | PASS |
 | APK ABI packaging dan JNI symbol verification | PASS |

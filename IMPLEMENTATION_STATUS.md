@@ -206,23 +206,26 @@ Hosted CI compiles instrumentation tests but does not claim runtime execution on
 
 ## Stage 7 — Simulasi dunia, keuangan, sejarah, save dan Database Editor
 
-**Status: DALAM PENGERJAAN.** Branch `feat/stage7-world-finance-history-save-editor`, PR #19. Baseline main schema v12; branch ini menambahkan migrasi aditif schema v13.
+**Status: IMPLEMENTASI LENGKAP; VERIFIKASI CI HEAD TERAKHIR BERJALAN.** Branch `feat/stage7-world-finance-history-save-editor`, PR #19. Baseline `main` schema v12; Stage 7 additive schema v13–v17.
 
-### Sudah diimplementasikan pada branch
-- Schema v13 untuk profil AI organisasi, world tick, finance ledger, debt dan pembayaran, sponsor deal/settlement, status finansial, berita, rivalitas, sejarah append-only, awards, Hall of Fame, records, retirement, regen audit, save-slot/snapshot metadata, dan revisi Database Editor.
-- Finance ledger posting dan ringkasan, pembuatan utang, accrual bunga, pembayaran yang mengalokasikan bunga sebelum pokok, sponsor signing dan period settlement dengan penalti target.
-- Seeded world tick yang mencatat biaya operasional AI, status peringatan keuangan, berita, dan history event.
-- Rivalitas dinamis, pencatatan award/record/Hall of Fame, serta retirement pemain.
-- Validasi dasar record editor untuk ID duplikat dan penolakan field aturan kompetisi/slot resmi.
-- Android Living World & Finance dashboard terhubung ke navigasi.
-- Regression tests schema, integritas, ledger, world tick, debt, sponsor dan editor validation.
+### Implementasi terintegrasi
+- World tick deterministik berbasis seed dan tanggal karier, idempotent per tanggal, menolak kalender mundur, menyimpan tanggal permainan, news dan append-only history.
+- Operasi AI organisasi: evaluasi roster/role gap, kontrak berakhir dan renewal, perekrutan free agent, transfer buyout dari organisasi AI, pembatasan salary/fee dengan cash reserve, dan keputusan staf first-team/academy yang terpisah.
+- Finance ledger transactional dan career-scoped; debt principal, bunga, jadwal pembayaran dan restrukturisasi; sponsor signing, settlement, target penalty, termination dan renewal; prize split player/staff yang dikunci per musim.
+- Insolvency warning/restructuring dan bankruptcy setelah 90 hari; pembubaran roster/kontrak organisasi serta penggantian career slot hanya melalui kandidat yang lolos verifikasi format kompetisi, negara/region dan roster. Definisi slot resmi tidak ditulis ulang.
+- Regeneration membuat pemain fiktif aktual, umur sesuai aturan akademi, atribut/profil perkembangan, primary citizenship yang sesuai nationality, nama lokal, seed deterministik, idempotensi per season dan rasio origin 90/7/3 untuk intake 100 pemain.
+- Retirement membersihkan roster, lineup, training dan contract links serta mendukung jalur RETIRED, STAFF dan MEDIA; umur dihitung dari tanggal karier dan kepemilikan tim divalidasi.
+- Season evaluation membaca hasil match nyata untuk awards, rivalries, records, Hall of Fame dan career history.
+- Multi-save career catalog terisolasi; world baseline untuk career baru; snapshot atomik dan deduplikasi checksum; autosave daily/weekly/fortnightly/off berdasarkan kalender in-game, pemicu match/finance/transfer/retirement/world tick/season dan lifecycle aplikasi; ZIP export/restore dengan validasi identitas/schema/checksum; recovery ke snapshot known-good; season 60 read-only/archive.
+- Android dan desktop Database Editor: open/edit JSON draft, validate preview tanpa mutasi, transactional import dan rollback, package CRUD/activate/delete, duplicate dengan ID/reference remapping, compare, ZIP import/export, asset management, provenance dan checksum. Official competition rules serta official team-slot definitions dilindungi.
 
-### Masih wajib diselesaikan dalam Stage 7 yang sama
-- AI roster/transfer/staff lifecycle dan keputusan organisasi yang menerapkan seluruh aturan Stage 4/5.
-- Sponsor lifecycle lengkap, interest/payment schedule lengkap, insolvency, restrukturisasi, kebangkrutan dan slot replacement yang eligibility-safe.
-- Regeneration 90/7/3 yang menghasilkan pemain aktual, jalur staf/media setelah pensiun, kriteria Hall of Fame/record yang dievaluasi dari histori nyata.
-- Multi-save terisolasi per career, autosave triggers, atomic snapshots, ZIP export/restore per save, checksum verification dan recovery.
-- Database Editor Android dan desktop yang berfungsi penuh: CRUD, draft, validate, compare, package ZIP import/export, provenance/assets dan perlindungan data rules/slots.
-- UI dan integrasi menyeluruh dengan kalender, transfer, keuangan, berita dan history.
+### Bukti regression test Stage 7
+- Schema/migration idempotency dan upgrade v16→v17 mempertahankan data fasilitas.
+- World tick determinism/idempotency/calendar rewind, AI free-agent dan buyout transfer, first-team/academy staff separation.
+- Finance/debt/sponsor lifecycle, restructuring, 90-day bankruptcy dan eligibility-safe slot replacement.
+- Actual youth player creation, nationality citizenship dan 90/7/3 distribution; retirement age/team validation.
+- Season awards/records/Hall of Fame dari match rows nyata.
+- Save isolation, unchanged snapshot deduplication, weekly in-game cadence, ZIP restore, checksum recovery fallback dan baseline reset tanpa menghapus arsip karier.
+- Android package validation preview, archive export/import, provenance, duplicate/remap dan rollback; desktop archive/editor tests.
 
-Tidak ada klaim bahwa Stage 7 selesai sampai seluruh cakupan di atas, tes regresi, CI dan checkpoint final terpenuhi.
+**Verification boundary:** hosted CI membuktikan compile, automated tests, Android instrumentation source compilation, desktop build/tests, native ABI/JNI packaging dan APK artifact. Runtime touch/layout/performance QA pada perangkat fisik, release signing/distribution dan final end-to-end playthrough tetap berada pada Stage 8. Stage 7 baru berstatus **SELESAI** setelah workflow final pada head branch ini PASS dan checkpoint final diperbarui.

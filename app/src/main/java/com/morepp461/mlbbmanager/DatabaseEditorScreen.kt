@@ -164,7 +164,15 @@ fun DatabaseEditorScreen(
     fun buildEditedArchiveFor(json: String, assets: Map<String, ByteArray>): ByteArray {
         val packageBytes = json.toByteArray(Charsets.UTF_8)
         val packageManifest = org.json.JSONObject(json).getJSONObject("manifest")
-        val checksum = MessageDigest.getInstance("SHA-256").digest(packageBytes).joinToString("") { "%02x".format(it) }
+        val digest = MessageDigest.getInstance("SHA-256")
+        digest.update(packageBytes)
+        assets.toSortedMap().forEach { (path, bytes) ->
+            digest.update(0.toByte())
+            digest.update(path.toByteArray(Charsets.UTF_8))
+            digest.update(0.toByte())
+            digest.update(bytes)
+        }
+        val checksum = digest.digest().joinToString("") { "%02x".format(it) }
         val archiveManifest = org.json.JSONObject()
             .put("format", "MLBBM-PACKAGE-1")
             .put("package_id", packageManifest.getString("package_id"))

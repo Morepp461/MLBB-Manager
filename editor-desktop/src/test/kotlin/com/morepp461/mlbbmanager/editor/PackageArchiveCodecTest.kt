@@ -35,6 +35,24 @@ class PackageArchiveCodecTest {
         file.delete()
     }
 
+    @Test fun duplicateChangesOnlyPackageIdentityAndPreservesProvenance() {
+        val duplicated = PackageArchiveCodec.duplicate(valid, "community.copy")
+        val parsed = com.google.gson.JsonParser.parseString(duplicated).asJsonObject
+        val manifest = parsed.getAsJsonObject("manifest")
+        assertEquals("community.copy", manifest.get("package_id").asString)
+        assertEquals("QA", manifest.get("author").asString)
+        assertEquals("QA fixture", manifest.get("source_name").asString)
+        assertTrue(PackageArchiveCodec.validate(duplicated).isEmpty())
+    }
+
+    @Test fun compareReportsRecordLevelChanges() {
+        val left = """{"manifest":{"package_id":"community.qa","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"CC0-1.0","source_name":"QA fixture","author":"QA"},"players":[{"id":"p1","display_name":"Player One"}]}"""
+        val right = """{"manifest":{"package_id":"community.qa","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"CC0-1.0","source_name":"QA fixture","author":"QA"},"players":[{"id":"p1","display_name":"Player Two"},{"id":"p2","display_name":"Player Three"}]}"""
+        val differences = PackageArchiveCodec.compare(left, right)
+        assertTrue(differences.any { it.contains("players[p1].display_name") && it.contains("Player One") && it.contains("Player Two") })
+        assertTrue(differences.any { it.contains("players[p2]: added") })
+    }
+
     @Test fun rejectsPathTraversal() {
         val file = File.createTempFile("mlbb-malformed", ".zip")
         ZipOutputStream(file.outputStream()).use { zip ->

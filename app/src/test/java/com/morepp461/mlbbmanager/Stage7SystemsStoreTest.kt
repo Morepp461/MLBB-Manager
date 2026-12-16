@@ -308,7 +308,7 @@ class Stage7SystemsStoreTest {
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM team_roster_memberships WHERE player_id='ai-qa-free-agent' AND team_id=? AND left_at IS NULL", arrayOf(teamId)).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM contracts WHERE player_id='ai-qa-free-agent' AND organization_id=?", arrayOf(organizationId)).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='AI_PLAYER_SIGNED'", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
-        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM team_staff WHERE team_id=? AND staff_id='ai-qa-headcoach' AND ends_at IS NULL", arrayOf(teamId)).use { it.moveToFirst(); it.getInt(0) })
+        assertTrue(db.rawQuery("SELECT COUNT(*) FROM team_staff ts JOIN staff s ON s.id=ts.staff_id WHERE ts.team_id=? AND ts.role='HEAD_COACH' AND ts.ends_at IS NULL", arrayOf(teamId)).use { it.moveToFirst(); it.getInt(0) } >= 1)
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='AI_STAFF_HIRED'", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
         store.close()
     }

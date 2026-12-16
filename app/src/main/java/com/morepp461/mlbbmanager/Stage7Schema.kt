@@ -251,6 +251,21 @@ internal object Stage7Schema {
             FOREIGN KEY(save_id) REFERENCES save_catalog(save_id) ON DELETE CASCADE
         )""")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_save_snapshots_recent ON save_snapshots(save_id,created_at DESC)")
+        // Community packages may own editable historical metadata and facilities. These
+        // nullable ownership columns preserve all pre-existing bundled rows during upgrade.
+        listOf("facilities", "news_items", "rivalries", "awards", "hall_of_fame_entries", "records").forEach { table ->
+            ensureColumn(db, table, "source_id", "TEXT REFERENCES data_sources(source_id)")
+            ensureColumn(db, table, "package_id", "TEXT REFERENCES database_packages(package_id)")
+        }
+    }
+
+    private fun ensureColumn(db: SQLiteDatabase, table: String, column: String, definition: String) {
+        val exists = db.rawQuery("PRAGMA table_info(\\"$table\\")", null).use { cursor ->
+            var found = false
+            while (cursor.moveToNext()) if (cursor.getString(1) == column) found = true
+            found
+        }
+        if (!exists) db.execSQL("ALTER TABLE \\"$table\\" ADD COLUMN \\"$column\\" $definition")
     }
 
     private fun rebuildSaveHistoryTable(db: SQLiteDatabase, table: String, createSql: String) {

@@ -320,4 +320,17 @@ class Stage7SystemsStoreTest {
         store.close()
     }
 
+
+    @Test
+    fun worldTickPersistsNextGameDateAndRejectsCalendarRewind() {
+        val context = context()
+        val (careerId, _) = createCareer(context)
+        val store = Stage7SystemsStore(context)
+        store.registerSaveSlot("calendar-$careerId", careerId, "Calendar QA", "bundled", "stage7-world-v1", "baseline", "2026-12-16", 1)
+        store.advanceWorldTick(careerId, "2026-12-16", 20261216L)
+        assertEquals("2026-12-17", store.currentGameDate(careerId))
+        assertThrows(IllegalArgumentException::class.java) { store.advanceWorldTick(careerId, "2026-12-15", 20261215L) }
+        store.close()
+    }
+
 }

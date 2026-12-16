@@ -29,6 +29,7 @@ private class DatabaseEditorWindow : JFrame("MLBB Manager • Database Editor") 
             add(button("Validate") { validatePackage() })
             add(button("Export ZIP") { exportPackage() })
             add(button("Compare") { comparePackage() })
+            add(button("Duplicate") { duplicatePackage() })
             add(button("Add Asset") { addAsset() })
         }
         listOf("Dashboard","People","Organizations","Teams & Academy","Staff","Competitions","Heroes","History","Assets","Validation","Export").forEach {
@@ -84,6 +85,22 @@ private class DatabaseEditorWindow : JFrame("MLBB Manager • Database Editor") 
         PackageArchiveCodec.write(file, editor.text, assets)
         status.text = "Exported ${file.name} • ${assets.size} assets"
         JOptionPane.showMessageDialog(this, "Package exported successfully.", "Export", JOptionPane.INFORMATION_MESSAGE)
+    }
+    private fun duplicatePackage() {
+        if (editor.text.isBlank()) {
+            showError("Open a package before duplicating it.")
+            return
+        }
+        val suggested = runCatching {
+            val root = JsonParser.parseString(editor.text).asJsonObject
+            root.getAsJsonObject("manifest").get("package_id").asString + ".copy"
+        }.getOrDefault("community.copy")
+        val newId = JOptionPane.showInputDialog(this, "New package ID", suggested)?.trim().orEmpty()
+        if (newId.isBlank()) return
+        val duplicated = PackageArchiveCodec.duplicate(editor.text, newId)
+        editor.text = duplicated
+        refreshSections()
+        status.text = "Created editable duplicate $newId. Save Draft or Export ZIP to keep it."
     }
     private fun comparePackage() {
         val file = chooseZip(false) ?: return

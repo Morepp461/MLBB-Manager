@@ -187,17 +187,25 @@ internal object Stage7Schema {
                     CHECK(archive_status IN ('ACTIVE','ARCHIVED','RECOVERY_REQUIRED')),
                 FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE
             )""",
+            """CREATE TABLE IF NOT EXISTS save_catalog(
+                save_id TEXT PRIMARY KEY, career_id INTEGER NOT NULL UNIQUE,
+                display_name TEXT NOT NULL, manager_name TEXT NOT NULL DEFAULT '',
+                organization_name TEXT NOT NULL DEFAULT 'Unemployed', current_date TEXT NOT NULL DEFAULT '',
+                season_number INTEGER NOT NULL DEFAULT 1, last_saved_at INTEGER NOT NULL,
+                archive_status TEXT NOT NULL DEFAULT 'ACTIVE'
+                    CHECK(archive_status IN ('ACTIVE','ARCHIVED','RECOVERY_REQUIRED'))
+            )""",
             """CREATE TABLE IF NOT EXISTS save_snapshots(
                 id TEXT PRIMARY KEY, save_id TEXT NOT NULL, snapshot_path TEXT NOT NULL,
                 checksum_sha256 TEXT NOT NULL CHECK(length(checksum_sha256)=64),
                 schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL,
                 is_known_good INTEGER NOT NULL DEFAULT 0 CHECK(is_known_good IN (0,1)),
-                FOREIGN KEY(save_id) REFERENCES save_slots(save_id) ON DELETE CASCADE
+                FOREIGN KEY(save_id) REFERENCES save_catalog(save_id) ON DELETE CASCADE
             )""",
             """CREATE TABLE IF NOT EXISTS save_event_log(
                 id TEXT PRIMARY KEY, save_id TEXT NOT NULL, event_type TEXT NOT NULL,
                 occurred_at INTEGER NOT NULL, payload_json TEXT NOT NULL,
-                FOREIGN KEY(save_id) REFERENCES save_slots(save_id) ON DELETE CASCADE
+                FOREIGN KEY(save_id) REFERENCES save_catalog(save_id) ON DELETE CASCADE
             )""",
             """CREATE TABLE IF NOT EXISTS editor_package_revisions(
                 id TEXT PRIMARY KEY, package_id TEXT NOT NULL, revision_number INTEGER NOT NULL,
@@ -215,5 +223,42 @@ internal object Stage7Schema {
             "CREATE INDEX IF NOT EXISTS idx_save_snapshots_recent ON save_snapshots(save_id,created_at DESC)"
         )
         statements.forEach(db::execSQL)
+        // Move save history off the active-world career rows so inactive save slots
+        // and their recovery chains survive switching the active world database state.
+        db.execSQL("""INSERT OR IGNORE INTO save_catalog(
+            save_id,career_id,display_name,manager_name,organization_name,current_date,season_number,last_saved_at,archive_status
+        ) SELECT ss.save_id,ss.career_id,ss.display_name,COALESCE(mp.display_name,''),
+            COALESCE(o.name,'Unemployed'),COALESCE(ss.current_date,''),ss.season_number,ss.last_saved_at,ss.archive_status
+          FROM save_slots ss LEFT JOIN career_context cc ON cc.career_id=ss.career_id
+          LEFT JOIN manager_profiles mp ON mp.id=cc.manager_id
+          LEFT JOIN organizations o ON o.id=cc.current_organization_id""")
+        rebuildSaveHistoryTable(db, "save_snapshots", """CREATE TABLE save_snapshots(
+            id TEXT PRIMARY KEY, save_id TEXT NOT NULL, snapshot_path TEXT NOT NULL,
+            checksum_sha256 TEXT NOT NULL CHECK(length(checksum_sha256)=64),
+            schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL,
+            is_known_good INTEGER NOT NULL DEFAULT 0 CHECK(is_known_good IN (0,1)),
+            FOREIGN KEY(save_id) REFERENCES save_catalog(save_id) ON DELETE CASCADE
+        )""")
+        rebuildSaveHistoryTable(db, "save_event_log", """CREATE TABLE save_event_log(
+            id TEXT PRIMARY KEY, save_id TEXT NOT NULL, event_type TEXT NOT NULL,
+            occurred_at INTEGER NOT NULL, payload_json TEXT NOT NULL,
+            FOREIGN KEY(save_id) REFERENCES save_catalog(save_id) ON DELETE CASCADE
+        )""")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_save_snapshots_recent ON save_snapshots(save_id,created_at DESC)")
+    }
+
+    private fun rebuildSaveHistoryTable(db: SQLiteDatabase, table: String, createSql: String) {
+        val referencesActiveSlot = db.rawQuery("PRAGMA foreign_key_list(\"$table\")", null).use { cursor ->
+            var found = false
+            while (cursor.moveToNext()) if (cursor.getString(2) == "save_slots") found = true
+            found
+        }
+        if (!referencesActiveSlot) return
+        val legacy = "${table}_legacy_v14"
+        db.execSQL("DROP TABLE IF EXISTS \"$legacy\"")
+        db.execSQL("ALTER TABLE \"$table\" RENAME TO \"$legacy\"")
+        db.execSQL(createSql)
+        db.execSQL("INSERT OR IGNORE INTO \"$table\" SELECT * FROM \"$legacy\"")
+        db.execSQL("DROP TABLE \"$legacy\"")
     }
 }

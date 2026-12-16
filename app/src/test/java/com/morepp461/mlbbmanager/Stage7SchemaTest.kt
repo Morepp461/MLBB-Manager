@@ -53,7 +53,7 @@ class Stage7SchemaTest {
         })
         listOf("facilities", "news_items", "rivalries", "awards", "hall_of_fame_entries", "records").forEach { table ->
             val columns = mutableSetOf<String>()
-            db.rawQuery("PRAGMA table_info(\\"$table\\")", null).use { cursor ->
+            db.rawQuery("PRAGMA table_info(\"$table\")", null).use { cursor ->
                 while (cursor.moveToNext()) columns += cursor.getString(1)
             }
             assertTrue("$table must retain package provenance", columns.containsAll(listOf("source_id", "package_id")))

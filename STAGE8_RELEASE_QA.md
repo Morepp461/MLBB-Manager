@@ -25,12 +25,17 @@ This file tracks evidence for the final project stage. A checklist item is not c
 | Native libraries for all three declared ABIs | Explicit release artifact check added; CI result pending |
 | Offline install and launch with Wi-Fi/mobile data disabled | Emulator gate added; CI result pending |
 | Physical-device install, touch/layout and upgrade QA | NOT VERIFIED; requires a real Android device and operator evidence |
-| Full Indonesian and English UI localization | NOT VERIFIED; current application screens contain hard-coded English labels despite storing a career primary-language preference |
+| Indonesian/English UI localization | Code-level mapping now covers the Stage 8 screens, navigation, common dynamic labels and operation feedback; automated bilingual unit tests cover representative prefixes and values. Full visual/terminology review on-device remains NOT VERIFIED. |
 | Low/mid/high device performance and memory profile | NOT VERIFIED; requires representative physical devices and measurements |
 | Long-horizon simulation/balance run through season 60 | Existing domain regression coverage is not equivalent to a full end-to-end 60-season QA run; NOT VERIFIED |
 | Save migration, restore and recovery regression | Stage 7 migration/save suites passed; Stage 8 rerun pending |
 | Third-party data and asset redistribution review | NOT VERIFIED; factual dataset provenance does not itself establish redistribution permission |
 | Final persistent release signing key | NOT CONFIGURED unless the four keystore secrets are supplied by the repository owner |
+
+## Current automation notes
+
+- Release QA is triggered by the pull request (or manual dispatch) only; the redundant branch-push trigger was removed to avoid running the same 90-minute release pipeline twice for one PR update.
+- A successful CI run is necessary but not sufficient for publication. Emulator-only evidence does not replace physical-device, signing-key ownership, performance, and legal review gates.
 
 ## Physical-device test record
 

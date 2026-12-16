@@ -104,6 +104,104 @@ object PackageArchiveCodec {
                 }
             }
         }
+        val rosterMode = string(manifest, "roster_validation_mode").ifBlank { "CAREER" }
+        if (rosterMode !in setOf("CAREER", "REFERENCE_SNAPSHOT")) issues += "Invalid manifest.roster_validation_mode"
+        val packageCollections = collections.associateWith { key ->
+            root.get(key)?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { it.takeIf(JsonElement::isJsonObject)?.asJsonObject } ?: emptyList()
+        }
+        fun ids(key: String) = packageCollections[key].orEmpty().mapNotNull { string(it, "id").takeIf(String::isNotBlank) }.toSet()
+        fun required(row: JsonObject, field: String, table: String, index: Int, max: Int) {
+            val value = string(row, field)
+            if (value.isBlank() || value.length > max) issues += "$table[$index].$field is required (max $max)"
+        }
+        fun reference(table: String, field: String, targetIds: Set<String>) {
+            packageCollections[table].orEmpty().forEachIndexed { index, row ->
+                val value = string(row, field)
+                if (value.isNotBlank() && value !in targetIds) issues += "$table[$index].$field references missing ID $value"
+            }
+        }
+        val organizationIds = ids("organizations")
+        val ownerIds = ids("owners")
+        val teamIds = ids("teams")
+        val playerIds = ids("players")
+        val staffIds = ids("staff")
+        val heroIds = ids("heroes")
+        packageCollections["organizations"].orEmpty().forEachIndexed { i, row -> required(row, "name", "organizations", i, 100) }
+        packageCollections["owners"].orEmpty().forEachIndexed { i, row -> required(row, "display_name", "owners", i, 100) }
+        packageCollections["ownership_history"].orEmpty().forEachIndexed { i, row ->
+            required(row, "organization_id", "ownership_history", i, 80); required(row, "owner_id", "ownership_history", i, 80)
+            val share = row.get("share_percent")?.let { runCatching { it.asDouble }.getOrNull() }
+            if (share == null || share <= 0.0 || share > 100.0) issues += "ownership_history[$i].share_percent must be in (0,100]"
+        }
+        reference("ownership_history", "organization_id", organizationIds)
+        reference("ownership_history", "owner_id", ownerIds)
+        packageCollections["teams"].orEmpty().forEachIndexed { i, row ->
+            required(row, "name", "teams", i, 100); required(row, "organization_id", "teams", i, 80)
+            if (string(row, "team_type") !in setOf("FIRST", "ACADEMY")) issues += "teams[$i].team_type must be FIRST or ACADEMY"
+        }
+        reference("teams", "organization_id", organizationIds)
+        packageCollections["players"].orEmpty().forEachIndexed { i, row ->
+            required(row, "display_name", "players", i, 80)
+            val birthDate = string(row, "birth_date")
+            if (birthDate.isNotBlank()) {
+                val parsed = runCatching { java.time.LocalDate.parse(birthDate) }.getOrNull()
+                if (parsed == null || parsed.isAfter(java.time.LocalDate.now())) issues += "players[$i].birth_date must be a valid non-future ISO date"
+            }
+        }
+        packageCollections["player_citizenships"].orEmpty().forEachIndexed { i, row ->
+            required(row, "player_id", "player_citizenships", i, 80); required(row, "country_id", "player_citizenships", i, 2)
+        }
+        reference("player_citizenships", "player_id", playerIds)
+        packageCollections["player_attributes"].orEmpty().forEachIndexed { i, row ->
+            required(row, "player_id", "player_attributes", i, 80); required(row, "attribute_key", "player_attributes", i, 60)
+            val value = row.get("value")?.let { runCatching { it.asInt }.getOrNull() }
+            if (value == null || value !in 1..100) issues += "player_attributes[$i].value must be 1..100"
+        }
+        reference("player_attributes", "player_id", playerIds)
+        packageCollections["heroes"].orEmpty().forEachIndexed { i, row -> required(row, "display_name", "heroes", i, 80) }
+        packageCollections["player_hero_proficiency"].orEmpty().forEachIndexed { i, row ->
+            required(row, "player_id", "player_hero_proficiency", i, 80); required(row, "hero_id", "player_hero_proficiency", i, 80)
+            val value = row.get("proficiency")?.let { runCatching { it.asInt }.getOrNull() }
+            if (value == null || value !in 1..100) issues += "player_hero_proficiency[$i].proficiency must be 1..100"
+        }
+        reference("player_hero_proficiency", "player_id", playerIds)
+        reference("player_hero_proficiency", "hero_id", heroIds)
+        packageCollections["staff"].orEmpty().forEachIndexed { i, row ->
+            required(row, "display_name", "staff", i, 80); required(row, "specialization", "staff", i, 60)
+        }
+        packageCollections["staff_attributes"].orEmpty().forEachIndexed { i, row ->
+            required(row, "staff_id", "staff_attributes", i, 80); required(row, "attribute_key", "staff_attributes", i, 60)
+            val value = row.get("value")?.let { runCatching { it.asInt }.getOrNull() }
+            if (value == null || value !in 1..100) issues += "staff_attributes[$i].value must be 1..100"
+        }
+        reference("staff_attributes", "staff_id", staffIds)
+        packageCollections["team_staff"].orEmpty().forEachIndexed { i, row ->
+            required(row, "team_id", "team_staff", i, 80); required(row, "staff_id", "team_staff", i, 80); required(row, "role", "team_staff", i, 60)
+        }
+        reference("team_staff", "team_id", teamIds)
+        reference("team_staff", "staff_id", staffIds)
+        packageCollections["roster_registrations"].orEmpty().forEachIndexed { i, row ->
+            required(row, "team_id", "roster_registrations", i, 80); required(row, "player_id", "roster_registrations", i, 80)
+            required(row, "competition_season_id", "roster_registrations", i, 80)
+        }
+        reference("roster_registrations", "team_id", teamIds)
+        reference("roster_registrations", "player_id", playerIds)
+        packageCollections["sponsors"].orEmpty().forEachIndexed { i, row -> required(row, "name", "sponsors", i, 100) }
+        packageCollections["competitions"].orEmpty().forEachIndexed { i, row -> required(row, "name", "competitions", i, 120) }
+        val rosterCounts = mutableMapOf<Pair<String, String>, Int>()
+        packageCollections["roster_registrations"].orEmpty().forEach { row ->
+            if (row.get("released_at") == null || row.get("released_at").isJsonNull) {
+                val key = string(row, "team_id") to string(row, "competition_season_id")
+                rosterCounts[key] = (rosterCounts[key] ?: 0) + 1
+            }
+        }
+        val minimumRoster = if (rosterMode == "REFERENCE_SNAPSHOT") 5 else 6
+        rosterCounts.forEach { (key, count) ->
+            if (count !in minimumRoster..10) issues += "Active roster ${key.first}/${key.second} must contain $minimumRoster–10 players; found $count"
+        }
+        val maxGameVersion = string(manifest, "max_game_version")
+        if (maxGameVersion.isNotBlank() && !semver.matches(maxGameVersion)) issues += "Invalid manifest.max_game_version"
+
         var assetBytes = 0L
         if (assets.size > MAX_ENTRIES) issues += "Too many assets"
         assets.forEach { (path, bytes) ->

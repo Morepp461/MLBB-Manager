@@ -65,6 +65,7 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
     var slots by remember { mutableStateOf(emptyList<CareerSlotOption>()) }
     var offers by remember { mutableStateOf(emptyList<CareerJobOffer>()) }
     var boardDirectives by remember { mutableStateOf(emptyList<CareerBoardDirective>()) }
+    var careerSaves by remember { mutableStateOf(emptyList<CareerSaveSummary>()) }
     var page by remember { mutableStateOf("CAREER") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -73,9 +74,9 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
     fun refresh() {
         scope.launch {
             runCatching { withContext(Dispatchers.IO) {
-                Triple(store.home(),store.organizations(),store.competitions()) to store.countries() to store.languages()
+                Pair(Triple(store.home(),store.organizations(),store.competitions()),store.careerSaves()) to store.countries() to store.languages()
             } }.onSuccess { data ->
-                home=data.first.first.first; organizations=data.first.first.second; competitions=data.first.first.third; countries=data.first.second; languages=data.second
+                home=data.first.first.first; organizations=data.first.first.second; competitions=data.first.first.third; careerSaves=data.first.second; countries=data.second.first; languages=data.second.second
                 offers=home?.let { selected -> withContext(Dispatchers.IO){store.pendingJobOffers(selected.careerId)} } ?: emptyList()
                 boardDirectives=home?.let { selected -> withContext(Dispatchers.IO){store.boardDirectives(selected.careerId)} } ?: emptyList()
             }.onFailure { error=it.message ?: "Local career data could not be loaded." }
@@ -89,7 +90,7 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
             Text("MANAGER",color=White,fontSize=22.sp,fontWeight=FontWeight.Black)
             Text("GENERAL MANAGER CAREER",color=Muted,fontSize=9.sp)
             HorizontalDivider(color=Raised)
-            listOf("CAREER","ORGANIZATION","BOARD","JOBS","PLAYERS","COMPETITIONS","MATCHES","WORLD & FINANCE","DATABASE EDITOR").forEach { item ->
+            listOf("CAREER","SAVES","ORGANIZATION","BOARD","JOBS","PLAYERS","COMPETITIONS","MATCHES","WORLD & FINANCE","DATABASE EDITOR").forEach { item ->
                 TextButton(onClick={page=item},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.textButtonColors(contentColor=if(page==item) White else Muted)) {
                     Text((if(page==item) "▌ " else "   ")+item,modifier=Modifier.fillMaxWidth(),fontSize=11.sp)
                 }
@@ -125,6 +126,20 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
                 )
             } else {
                 when(page) {
+                    "SAVES" -> CareerSavesScreen(
+                        saves=careerSaves,
+                        activeCareerId=home!!.careerId,
+                        onLoad={ id ->
+                            busy=true
+                            scope.launch {
+                                runCatching { withContext(Dispatchers.IO) { store.loadCareer(id) } }
+                                    .onSuccess { home=it; page="CAREER"; notice="Loaded career save: ${it.organizationName}." }
+                                    .onFailure { error=it.message ?: "Career save could not be loaded." }
+                                busy=false
+                            }
+                        },
+                        onNewCareer={ home=null; page="CAREER" }
+                    )
                     "CAREER" -> CareerOverview(home!!,onResign={
                         busy=true
                         scope.launch {

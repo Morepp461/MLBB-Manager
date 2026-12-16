@@ -68,15 +68,21 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                     if (it.moveToFirst()) it.getInt(0) == 1 else false
                 }
                 deleteExistingPackageRows(packageId)
+                // Competition and hero catalogs are protected global data and are not part of world reset.
+                root.remove("competitions")
+                root.remove("heroes")
             }
-            db.insertOrThrow("data_sources", null, ContentValues().apply {
+            val sourceValues = ContentValues().apply {
                 put("source_id", sourceId)
                 put("source_name", sourceName)
                 put("source_url", optionalString(manifest, "source_url"))
                 put("license_id", license)
                 put("retrieved_at", System.currentTimeMillis())
                 put("notes", optionalString(manifest, "attribution").orEmpty())
-            })
+            }
+            val sourceExists = db.rawQuery("SELECT 1 FROM data_sources WHERE source_id=?", arrayOf(sourceId)).use { it.moveToFirst() }
+            if (sourceExists) db.update("data_sources", sourceValues, "source_id=?", arrayOf(sourceId))
+            else db.insertOrThrow("data_sources", null, sourceValues)
             db.insertOrThrow("database_packages", null, ContentValues().apply {
                 put("package_id", packageId)
                 put("version", version)
@@ -396,15 +402,11 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
             "team_id IN (SELECT id FROM teams WHERE package_id=?) OR player_id IN (SELECT id FROM players WHERE package_id=?)",
             arrayOf(packageId, packageId))
         listOf("news_items", "rivalries", "awards", "hall_of_fame_entries", "records", "facilities",
-            "competitions", "sponsors", "staff", "heroes", "players", "teams", "owners", "organizations").forEach { table ->
+            "sponsors", "staff", "players", "teams", "owners", "organizations").forEach { table ->
             db.delete(table, "package_id=?", packageArgs)
         }
         db.delete("import_history", "package_id=?", packageArgs)
-        val sourceId = db.rawQuery("SELECT source_id FROM database_packages WHERE package_id=?", packageArgs).use {
-            if (it.moveToFirst()) it.getString(0) else null
-        }
         db.delete("database_packages", "package_id=?", packageArgs)
-        if (sourceId != null) db.delete("data_sources", "source_id=?", arrayOf(sourceId))
     }
 
     private fun rows(

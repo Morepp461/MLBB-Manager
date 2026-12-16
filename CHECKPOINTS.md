@@ -426,7 +426,7 @@ Semua pertandingan terjadwal yang didukung dapat disimulasikan termasuk AI vs AI
 - **Implementasi Stage 7:** b289b8cb6dd96793b793e75aec5545f9b0240c52.
 - **PR:** #19 — Stage 7.
 - **Baseline database:** main v12; Stage 7 final schema v17.
-- **CI final implementation head:** workflow run 49711420182 — PASS.
+- **CI final implementation head:** workflow run 49712361210 — PASS.
 
 ### Hasil yang diselesaikan
 
@@ -458,9 +458,9 @@ Semua pertandingan terjadwal yang didukung dapat disimulasikan termasuk AI vs AI
 | APK ABI packaging dan JNI symbol verification | PASS |
 | Debug APK artifact upload | PASS |
 
-- **Debug APK artifact:** [mlbb-manager-debug-apk, artifact 16959871593](https://github.com/Morepp461/MLBB-Manager/actions/runs/49711420182/artifacts/16959871593).
-- **Artifact ZIP SHA-256:** ed11e856eda04c985fcd7d682b272fe406a77e6692f2edb55bf89cbcf551f55a.
-- **Diagnostics artifact:** [stage7-android-diagnostics, artifact 16958978356](https://github.com/Morepp461/MLBB-Manager/actions/runs/49711420182/artifacts/16958978356).
+- **Debug APK artifact:** [mlbb-manager-debug-apk, artifact 16960077084](https://github.com/Morepp461/MLBB-Manager/actions/runs/49712361210/artifacts/16960077084).
+- **Artifact ZIP SHA-256:** 469b9961b6254f55bef0b62785ee3ef3091af49af2b60c20f242a34562cbbea3.
+- **Diagnostics artifact:** [stage7-android-diagnostics, artifact 16960541298](https://github.com/Morepp461/MLBB-Manager/actions/runs/49712361210/artifacts/16960541298).
 
 ### Batasan yang menjadi ruang lingkup Tahap 8
 

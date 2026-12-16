@@ -349,6 +349,44 @@ private fun CreateCareerScreen(
 }
 
 @Composable
+@Composable
+private fun CareerSavesScreen(
+    saves: List<CareerSaveSummary>,
+    activeCareerId: Long,
+    onLoad: (Long) -> Unit,
+    onNewCareer: () -> Unit
+) {
+    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("CAREER SAVE SLOTS", color=White, fontSize=18.sp, fontWeight=FontWeight.Bold)
+                Text("Every career keeps its own local history and financial ledger.", color=Muted, fontSize=11.sp)
+            }
+            Button(onClick=onNewCareer, colors=ButtonDefaults.buttonColors(containerColor=Accent)) { Text("NEW CAREER") }
+        }
+        if (saves.isEmpty()) {
+            MessageCard("No career saves found. Create a new career to begin.", false)
+        } else {
+            saves.forEach { save ->
+                Card(colors=CardDefaults.cardColors(containerColor=Panel), modifier=Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text("${save.displayName}", color=White, fontWeight=FontWeight.Bold, modifier=Modifier.weight(1f))
+                            if (save.careerId==activeCareerId) Text("CURRENT", color=Accent, fontSize=9.sp, fontWeight=FontWeight.Bold)
+                        }
+                        Text("${save.managerName} • ${save.organizationName}", color=Muted, fontSize=11.sp)
+                        Text("Season ${save.seasonNumber}/60 • ${save.currentDate.ifBlank { "Date unavailable" }} • ${save.archiveStatus}", color=Muted, fontSize=10.sp)
+                        Text("Save ID: ${save.saveId}", color=Muted, fontSize=9.sp)
+                        Button(onClick={onLoad(save.careerId)}, colors=ButtonDefaults.buttonColors(containerColor=Raised)) {
+                            Text(if(save.careerId==activeCareerId) "OPEN CURRENT SAVE" else "LOAD THIS SAVE")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 private fun CareerOverview(home: CareerHome,onResign:()->Unit) {
     val managerAge=home.birthDate?.let { runCatching { java.time.Period.between(java.time.LocalDate.parse(it),java.time.LocalDate.now()).years }.getOrNull() }
     Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {

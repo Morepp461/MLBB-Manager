@@ -396,6 +396,22 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   }finally{db.endTransaction()}
   autosaveCareerIfRegistered(career)
  }
+ fun retirePlayer(career:Long,team:String,player:String,reason:String,postRetirementPath:String="RETIRED") {
+  val organizationId=org(career)
+  val db=readableDatabase
+  require(teamOrg(db,team,organizationId)){"Tim bukan bagian dari organisasi career aktif."}
+  val birthDate=db.rawQuery("""SELECT p.birth_date FROM players p
+      JOIN team_roster_memberships m ON m.player_id=p.id AND m.team_id=? AND m.left_at IS NULL
+      WHERE p.id=? AND p.is_active=1""",arrayOf(team,player)).use { c ->
+   require(c.moveToFirst()){"Pemain bukan anggota roster aktif career ini."}
+   require(!c.isNull(0)){"Tanggal lahir pemain belum terverifikasi; pensiun tidak dapat diproses."}
+   c.getString(0)
+  }
+  val gameDate=Stage7SystemsStore(appContext).use { LocalDate.parse(it.currentGameDate(career)) }
+  val age=Period.between(LocalDate.parse(birthDate),gameDate).years
+  require(age>=0){"Tanggal lahir pemain berada setelah tanggal game."}
+  Stage7SystemsStore(appContext).use { it.retirePlayer(career,player,age,reason,postRetirementPath) }
+ }
  fun warnings(team:String):SquadWarning {
   val count=roster(team).size
   val missing=mutableListOf<String>()

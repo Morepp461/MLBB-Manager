@@ -239,6 +239,94 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 }
             }
 
+            counts["facilities"] = rows(root, "facilities") { row ->
+                val level = row.getInt("level")
+                val condition = row.getInt("condition_percent")
+                require(level in 0..10 && condition in 0..100) { "Invalid facility level or condition" }
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("organization_id", required(row, "organization_id", 80))
+                    put("facility_type", required(row, "facility_type", 60))
+                    put("level", level)
+                    put("condition_percent", condition)
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["news_items"] = rows(root, "news_items") { row ->
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("headline", required(row, "headline", 200))
+                    put("body", optionalString(row, "body"))
+                    put("category", required(row, "category", 40))
+                    put("published_at", row.getLong("published_at"))
+                    put("organization_id", optionalString(row, "organization_id"))
+                    put("team_id", optionalString(row, "team_id"))
+                    put("player_id", optionalString(row, "player_id"))
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["rivalries"] = rows(root, "rivalries") { row ->
+                val left = required(row, "organization_a_id", 80)
+                val right = required(row, "organization_b_id", 80)
+                val intensity = row.getInt("intensity")
+                require(left != right && intensity in 1..100) { "Invalid rivalry participants or intensity" }
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("organization_a_id", left)
+                    put("organization_b_id", right)
+                    put("intensity", intensity)
+                    put("is_permanent", if (row.optBoolean("is_permanent", false)) 1 else 0)
+                    put("created_at", row.getLong("created_at"))
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["awards"] = rows(root, "awards") { row ->
+                val recipientType = required(row, "recipient_type", 20)
+                require(recipientType in setOf("PLAYER", "TEAM", "ORGANIZATION", "STAFF", "MANAGER")) { "Invalid award recipient type" }
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("name", required(row, "name", 120))
+                    put("season_id", optionalString(row, "season_id"))
+                    put("recipient_type", recipientType)
+                    put("recipient_id", required(row, "recipient_id", 80))
+                    put("awarded_at", row.getLong("awarded_at"))
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["hall_of_fame_entries"] = rows(root, "hall_of_fame_entries") { row ->
+                val score = row.getDouble("score")
+                require(score >= 0.0 && score.isFinite()) { "Invalid Hall of Fame score" }
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("subject_type", required(row, "subject_type", 20))
+                    put("subject_id", required(row, "subject_id", 80))
+                    put("category", required(row, "category", 60))
+                    put("score", score)
+                    put("recorded_at", row.getLong("recorded_at"))
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["records"] = rows(root, "records") { row ->
+                val value = row.getDouble("value")
+                require(value.isFinite()) { "Invalid record value" }
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("record_key", required(row, "record_key", 80))
+                    put("subject_type", required(row, "subject_type", 20))
+                    put("subject_id", required(row, "subject_id", 80))
+                    put("value", value)
+                    put("achieved_at", row.getLong("achieved_at"))
+                    put("season_id", optionalString(row, "season_id"))
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+
             db.execSQL(
                 "INSERT INTO import_history(package_id,package_version,checksum_sha256,imported_at,result) VALUES(?,?,?,?,?)",
                 arrayOf(packageId, version, checksum, System.currentTimeMillis(), "SUCCESS")

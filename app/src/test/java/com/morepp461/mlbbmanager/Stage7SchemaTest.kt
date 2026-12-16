@@ -32,7 +32,7 @@ class Stage7SchemaTest {
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", arrayOf(table)
             ).use { it.moveToFirst() })
         }
-        assertEquals(14, db.version)
+        assertEquals(15, db.version)
         assertTrue(database.verifyIntegrity().isEmpty())
         val officialSlotColumns = mutableSetOf<String>()
         db.rawQuery("PRAGMA table_info(official_competition_slots)", null).use { c ->
@@ -45,6 +45,9 @@ class Stage7SchemaTest {
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=14", null).use {
             it.moveToFirst(); it.getInt(0)
         })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=15", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
         database.close()
     }
 
@@ -54,7 +57,7 @@ class Stage7SchemaTest {
         val db = database.writableDatabase
         Stage7Schema.ensure(db)
         Stage7Schema.ensure(db)
-        assertEquals(14, db.version)
+        assertEquals(15, db.version)
         assertTrue(database.verifyIntegrity().isEmpty())
         database.close()
     }

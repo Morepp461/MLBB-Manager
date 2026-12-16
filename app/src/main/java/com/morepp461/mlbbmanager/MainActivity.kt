@@ -34,6 +34,13 @@ private val Muted = Color(0xFF9A9EAA)
 private val White = Color(0xFFF4F5F7)
 
 class MainActivity : ComponentActivity() {
+    override fun onStop() {
+        super.onStop()
+        Thread {
+            runCatching { Stage7SystemsStore(applicationContext).use { it.autosaveAllActiveSaves() } }
+        }.start()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE

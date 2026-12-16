@@ -18,6 +18,9 @@ import java.util.zip.ZipOutputStream
 import kotlin.math.max
 
 data class Stage7FinanceSummary(val balanceUsd: Long, val incomeUsd: Long, val expenseUsd: Long, val debtUsd: Long, val status: String)
+data class Stage7DebtSummary(val id: String, val lender: String, val outstandingUsd: Long, val interestUsd: Long, val paymentUsd: Long, val status: String, val maturityAt: Long)
+data class Stage7SponsorSummary(val id: String, val sponsorName: String, val annualValueUsd: Long, val targetType: String, val targetValue: Int, val endsAt: Long, val status: String)
+data class Stage7LedgerItem(val type: String, val category: String, val amountUsd: Long, val direction: String, val description: String, val occurredAt: Long)
 data class Stage7TickResult(val tickId: String, val processedOrganizations: Int, val eventsCreated: Int, val seed: Long)
 data class Stage7NewsItem(val headline: String, val body: String, val category: String, val occurredAt: Long)
 data class Stage7ValidationIssue(val path: String, val message: String)
@@ -208,6 +211,33 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val debt = db.rawQuery("SELECT COALESCE(SUM(outstanding_usd+accrued_interest_usd),0) FROM organization_debts WHERE career_id=? AND organization_id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')", arrayOf(careerId.toString(), organizationId)).use { it.moveToFirst(); it.getLong(0) }
         val status = db.rawQuery("SELECT status FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), organizationId)).use { if (it.moveToFirst()) it.getString(0) else "ACTIVE" }
         return Stage7FinanceSummary(balance, income, expense, debt, status)
+    }
+
+    fun debtSummaries(careerId: Long, organizationId: String): List<Stage7DebtSummary> {
+        val result = mutableListOf<Stage7DebtSummary>()
+        helper.readableDatabase.rawQuery(
+            "SELECT id,lender_name,outstanding_usd,accrued_interest_usd,payment_usd,status,maturity_at FROM organization_debts WHERE career_id=? AND organization_id=? AND status<>'PAID' ORDER BY maturity_at,id",
+            arrayOf(careerId.toString(), organizationId)
+        ).use { cur -> while (cur.moveToNext()) result += Stage7DebtSummary(cur.getString(0),cur.getString(1),cur.getLong(2),cur.getLong(3),cur.getLong(4),cur.getString(5),cur.getLong(6)) }
+        return result
+    }
+
+    fun sponsorSummaries(careerId: Long, organizationId: String): List<Stage7SponsorSummary> {
+        val result = mutableListOf<Stage7SponsorSummary>()
+        helper.readableDatabase.rawQuery(
+            "SELECT id,sponsor_name,annual_value_usd,target_type,target_value,ends_at,status FROM sponsor_deals WHERE career_id=? AND organization_id=? ORDER BY starts_at DESC,id",
+            arrayOf(careerId.toString(), organizationId)
+        ).use { cur -> while (cur.moveToNext()) result += Stage7SponsorSummary(cur.getString(0),cur.getString(1),cur.getLong(2),cur.getString(3),cur.getInt(4),cur.getLong(5),cur.getString(6)) }
+        return result
+    }
+
+    fun recentLedger(careerId: Long, organizationId: String, limit: Int = 12): List<Stage7LedgerItem> {
+        val result = mutableListOf<Stage7LedgerItem>()
+        helper.readableDatabase.rawQuery(
+            "SELECT transaction_type,category,amount_usd,direction,description,occurred_at FROM finance_ledger WHERE career_id=? AND organization_id=? ORDER BY occurred_at DESC,id DESC LIMIT ?",
+            arrayOf(careerId.toString(), organizationId, limit.coerceIn(1, 50).toString())
+        ).use { cur -> while (cur.moveToNext()) result += Stage7LedgerItem(cur.getString(0),cur.getString(1),cur.getLong(2),cur.getString(3),cur.getString(4),cur.getLong(5)) }
+        return result
     }
 
     fun postFinanceTransaction(

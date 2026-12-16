@@ -589,8 +589,9 @@ fun Stage7ManagementScreen(
                             scope.launch {
                                 runCatching {
                                     withContext(Dispatchers.IO) {
+                                        val gameDate = LocalDate.parse(tickDate).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
                                         store.settleTournamentPrize(careerId, organizationId!!, prizeSplit?.seasonNumber ?: 1,
-                                            "tournament:${prizeSource.trim()}:${System.currentTimeMillis()}", amount)
+                                            "tournament:${prizeSource.trim()}:${System.currentTimeMillis()}", amount, gameDate)
                                     }
                                 }.onSuccess {
                                     showPrizeDialog = false

@@ -10,6 +10,7 @@ data class Stage7FinanceSummary(val balanceUsd: Long, val incomeUsd: Long, val e
 data class Stage7TickResult(val tickId: String, val processedOrganizations: Int, val eventsCreated: Int, val seed: Long)
 data class Stage7NewsItem(val headline: String, val body: String, val category: String, val occurredAt: Long)
 data class Stage7ValidationIssue(val path: String, val message: String)
+data class Stage7RegenResult(val total: Int, val local: Int, val professionalCountry: Int, val noProfessionalLeague: Int, val seasonNumber: Int, val seed: Long)
 
 /**
  * Career-scoped Stage 7 domain operations. All state transitions are transactional and
@@ -283,6 +284,141 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             db.setTransactionSuccessful()
             return intensity
         } finally { db.endTransaction() }
+    }
+
+    fun generateRegeneratedPlayers(careerId: Long, count: Int = 10, seed: Long = System.currentTimeMillis()): Stage7RegenResult {
+        require(count in 1..500) { "Youth intake size must be between 1 and 500" }
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            requireCareer(db, careerId)
+            val save = db.rawQuery("SELECT season_number,current_date FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+                if (it.moveToFirst()) it.getInt(0) to it.getString(1) else 1 to java.time.LocalDate.now().toString()
+            }
+            val seasonNumber = save.first.coerceIn(1, 100)
+            val alreadyGenerated = db.rawQuery("SELECT 1 FROM regen_generation_log WHERE career_id=? AND season_number=?", arrayOf(careerId.toString(), seasonNumber.toString())).use { it.moveToFirst() }
+            require(!alreadyGenerated) { "Youth intake has already been generated for season $seasonNumber" }
+            val originCodes = if (NativeBridge.isAvailable) runCatching { NativeBridge.generateRegenOrigins(count, seed) }.getOrElse { fallbackRegenOrigins(count, seed) } else fallbackRegenOrigins(count, seed)
+            require(originCodes.size == count && originCodes.all { it in 0..2 }) { "Native regeneration returned invalid origin data" }
+            val localCount = originCodes.count { it == 0 }
+            val proCount = originCodes.count { it == 1 }
+            val noProCount = originCodes.count { it == 2 }
+            val localCountry = db.rawQuery("SELECT o.country_id FROM career_context cc JOIN organizations o ON o.id=cc.current_organization_id WHERE cc.career_id=? AND o.country_id IS NOT NULL", arrayOf(careerId.toString())).use {
+                if (it.moveToFirst()) it.getString(0) else null
+            }
+            val professionalCountries = mutableListOf<String>()
+            db.rawQuery("SELECT DISTINCT country_id FROM competitions WHERE country_id IS NOT NULL AND is_active=1 AND tier='PRO' ORDER BY country_id", null).use { c -> while (c.moveToNext()) professionalCountries += c.getString(0) }
+            val allCountries = mutableListOf<String>()
+            db.rawQuery("SELECT id FROM countries ORDER BY id", null).use { c -> while (c.moveToNext()) allCountries += c.getString(0) }
+            require(allCountries.isNotEmpty()) { "Country database is empty" }
+            val homeCountry = localCountry ?: professionalCountries.firstOrNull() ?: allCountries.first()
+            val noProfessionalCountries = allCountries.filterNot { it in professionalCountries }
+            val random = java.util.Random(seed)
+            fun pick(values: List<String>, fallback: String): String = values.getOrNull(random.nextInt(values.size.coerceAtLeast(1))) ?: fallback
+            fun nameParts(countryId: String): Pair<List<String>, List<String>> {
+                val samples = mutableListOf<String>()
+                db.rawQuery("SELECT display_name FROM players WHERE nationality_country_id=? UNION SELECT display_name FROM staff WHERE country_id=? LIMIT 100", arrayOf(countryId, countryId)).use { c -> while (c.moveToNext()) samples += c.getString(0) }
+                val fallback = when (countryId.uppercase()) {
+                    "ID" -> listOf("Adi Pratama","Bima Saputra","Dimas Wijaya","Fajar Nugraha","Raka Putra")
+                    "PH" -> listOf("Juan Santos","Miguel Reyes","Paolo Garcia","Luis Cruz","Marco Mendoza")
+                    "MY" -> listOf("Aiman Abdullah","Amir Ismail","Hakim Rahman","Farid Hassan","Irfan Yusof")
+                    "SG" -> listOf("Wei Tan","Jun Lim","Kai Lee","Zhi Ng","Hao Wong")
+                    "MM" -> listOf("Aung Win","Htet Oo","Kyaw Tun","Min Hlaing","Thant Aung")
+                    "KH" -> listOf("Dara Sok","Vannak Chan","Rith Chea","Sopheak Kim","Sok Heng")
+                    "TH" -> listOf("Nattapong Srisai","Thanakorn Sukjai","Kittisak Chaiyaporn","Phurin Saeng","Preecha Rattanakorn")
+                    "VN" -> listOf("Minh Nguyen","Quang Tran","Duc Le","Huy Pham","Bao Hoang")
+                    "LA" -> listOf("Bounmy Phommasone","Kham Sisoulath","Thavone Keobounphanh","Vong Chanthavong")
+                    "BN" -> listOf("Haziq Hassan","Afiq Ali","Faris Bakar","Danial Abdulrahman")
+                    "TL" -> listOf("Joao Soares","Mateus Guterres","Domingos Ximenes","Afonso Belo")
+                    else -> emptyList()
+                }
+                val usable = if (samples.isNotEmpty()) samples else fallback
+                require(usable.isNotEmpty()) { "No nationality-appropriate name source exists for country $countryId" }
+                val first = usable.map { it.trim().split(Regex("\\s+")).first() }.distinct()
+                val last = usable.map { it.trim().split(Regex("\\s+")).last() }.distinct()
+                return first to last
+            }
+            val roleIds = mutableListOf<String>()
+            db.rawQuery("SELECT id FROM game_roles ORDER BY sort_order", null).use { c -> while (c.moveToNext()) roleIds += c.getString(0) }
+            require(roleIds.isNotEmpty()) { "Game role database is empty" }
+            val attributeKeys = mutableListOf<String>()
+            db.rawQuery("SELECT DISTINCT attribute_key FROM player_attributes ORDER BY attribute_key", null).use { c -> while (c.moveToNext()) attributeKeys += c.getString(0) }
+            if (attributeKeys.isEmpty()) attributeKeys += listOf("mechanics","game_sense","map_awareness","communication","teamwork","decision_making","aggression","positioning","objective_control","adaptability","consistency","composure","leadership","reflexes","micro")
+            val gameDate = runCatching { java.time.LocalDate.parse(save.second) }.getOrElse { java.time.LocalDate.now() }
+            originCodes.forEachIndexed { index, origin ->
+                val countryId = when (origin) {
+                    0 -> homeCountry
+                    1 -> pick(professionalCountries, homeCountry)
+                    else -> pick(noProfessionalCountries, homeCountry)
+                }
+                val (firstNames, lastNames) = nameParts(countryId)
+                val baseName = firstNames[random.nextInt(firstNames.size)] + " " + lastNames[random.nextInt(lastNames.size)]
+                var displayName = baseName
+                var suffix = 2
+                while (db.rawQuery("SELECT 1 FROM players WHERE display_name=? AND nationality_country_id=? LIMIT 1", arrayOf(displayName, countryId)).use { it.moveToFirst() }) {
+                    displayName = "$baseName $suffix"
+                    suffix++
+                }
+                val age = 13 + random.nextInt(7)
+                val birthDate = gameDate.minusYears(age.toLong()).minusDays(random.nextInt(365).toLong()).toString()
+                val playerId = "regen:" + careerId + ":" + seasonNumber + ":" + (index + 1)
+                val currentAbility = 25 + random.nextInt(31)
+                val potential = max(currentAbility, 55 + random.nextInt(41))
+                db.insertOrThrow("players", null, ContentValues().apply {
+                    put("id", playerId); put("display_name", displayName); put("birth_date", birthDate)
+                    put("nationality_country_id", countryId); put("primary_role_id", roleIds[random.nextInt(roleIds.size)])
+                    put("is_active", 1); put("is_fictional", 1)
+                })
+                db.insertOrThrow("player_citizenships", null, ContentValues().apply { put("player_id", playerId); put("country_id", countryId); put("is_primary", 1) })
+                attributeKeys.forEach { key ->
+                    val value = (currentAbility + random.nextInt(11) - 5).coerceIn(1, potential)
+                    db.insertOrThrow("player_attributes", null, ContentValues().apply { put("player_id", playerId); put("attribute_key", key); put("value", value) })
+                }
+                db.insertOrThrow("player_development_profiles", null, ContentValues().apply {
+                    put("player_id", playerId); put("potential", potential); put("motivation", 55 + random.nextInt(31))
+                    put("morale", 65); put("confidence", 50); put("fatigue", 0); put("burnout", 0)
+                    put("health", 100); put("personality_key", listOf("BALANCED","AGGRESSIVE","DISCIPLINED","CREATIVE","CALM")[random.nextInt(5)])
+                    put("updated_at", System.currentTimeMillis())
+                })
+            }
+            db.insertOrThrow("regen_generation_log", null, ContentValues().apply {
+                put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("season_number", seasonNumber)
+                put("generated_at", System.currentTimeMillis()); put("seed", seed); put("local_count", localCount)
+                put("pro_country_count", proCount); put("no_pro_country_count", noProCount); put("engine_version", engineVersion)
+            })
+            db.insertOrThrow("world_history_events", null, ContentValues().apply {
+                put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("event_type", "REGEN_CLASS_GENERATED")
+                put("entity_type", "CAREER"); put("entity_id", careerId.toString()); put("occurred_at", System.currentTimeMillis())
+                put("title", "Youth intake generated")
+                put("payload_json", org.json.JSONObject().put("season", seasonNumber).put("total", count).put("local", localCount).put("professionalCountry", proCount).put("noProfessionalLeague", noProCount).put("seed", seed).toString())
+                put("seed", seed); put("engine_version", engineVersion); put("created_at", System.currentTimeMillis())
+            })
+            db.setTransactionSuccessful()
+            return Stage7RegenResult(count, localCount, proCount, noProCount, seasonNumber, seed)
+        } finally { db.endTransaction() }
+    }
+
+    private fun fallbackRegenOrigins(count: Int, seed: Long): IntArray {
+        val weights = intArrayOf(90, 7, 3)
+        val counts = IntArray(3)
+        val remainders = IntArray(3)
+        weights.forEachIndexed { index, weight ->
+            val numerator = count.toLong() * weight
+            counts[index] = (numerator / 100).toInt()
+            remainders[index] = (numerator % 100).toInt()
+        }
+        val remaining = count - counts.sum()
+        val order = (0..2).sortedWith(compareByDescending<Int> { remainders[it] }.thenBy { it })
+        order.take(remaining).forEach { counts[it]++ }
+        val result = mutableListOf<Int>()
+        counts.forEachIndexed { origin, amount -> repeat(amount) { result += origin } }
+        var state = if (seed == 0L) 1L else seed
+        for (index in result.lastIndex downTo 1) {
+            state = state * 6_364_136_223_846_793_005L + 1_442_695_040_888_963_407L
+            val swap = (state ushr 1).rem(index + 1).toInt()
+            val value = result[index]; result[index] = result[swap]; result[swap] = value
+        }
+        return result.toIntArray()
     }
 
     fun retirePlayer(careerId: Long, playerId: String, age: Int, reason: String, postRetirementPath: String = "RETIRED") {

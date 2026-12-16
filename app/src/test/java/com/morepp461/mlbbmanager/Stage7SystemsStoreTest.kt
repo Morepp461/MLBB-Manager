@@ -80,6 +80,24 @@ class Stage7SystemsStoreTest {
     }
 
     @Test
+    fun youthIntakeCreatesRealNationalityMatchedPlayersAndIsSeasonIdempotent() {
+        val context = context()
+        val (careerId, _) = createCareer(context)
+        val store = Stage7SystemsStore(context)
+        val result = store.generateRegeneratedPlayers(careerId, 10, 123456L)
+        assertEquals(10, result.total)
+        assertEquals(9, result.local)
+        assertEquals(1, result.professionalCountry)
+        assertEquals(0, result.noProfessionalLeague)
+        val db = GameDatabase(context).readableDatabase
+        assertEquals(10, db.rawQuery("SELECT COUNT(*) FROM players WHERE id LIKE 'regen:$careerId:%' AND is_fictional=1 AND is_active=1", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(10, db.rawQuery("SELECT COUNT(*) FROM player_citizenships c JOIN players p ON p.id=c.player_id WHERE p.id LIKE 'regen:$careerId:%' AND c.is_primary=1 AND c.country_id=p.nationality_country_id", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM regen_generation_log WHERE career_id=? AND season_number=?", arrayOf(careerId.toString(), result.seasonNumber.toString())).use { it.moveToFirst(); it.getInt(0) })
+        assertThrows(IllegalArgumentException::class.java) { store.generateRegeneratedPlayers(careerId, 10, 123456L) }
+        store.close()
+    }
+
+    @Test
     fun seededWorldTickPersistsLedgerNewsAndHistory() {
         val context = context()
         val (careerId, _) = createCareer(context)

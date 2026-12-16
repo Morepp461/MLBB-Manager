@@ -168,11 +168,11 @@ internal object Stage7Schema {
                 FOREIGN KEY(player_id) REFERENCES players(id)
             )""",
             """CREATE TABLE IF NOT EXISTS regen_generation_log(
-                id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, generated_at INTEGER NOT NULL,
+                id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, season_number INTEGER NOT NULL CHECK(season_number BETWEEN 1 AND 100), generated_at INTEGER NOT NULL,
                 seed INTEGER NOT NULL, local_count INTEGER NOT NULL DEFAULT 0 CHECK(local_count>=0),
                 pro_country_count INTEGER NOT NULL DEFAULT 0 CHECK(pro_country_count>=0),
                 no_pro_country_count INTEGER NOT NULL DEFAULT 0 CHECK(no_pro_country_count>=0),
-                engine_version TEXT NOT NULL,
+                engine_version TEXT NOT NULL, UNIQUE(career_id,season_number),
                 FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE
             )""",
             """CREATE TABLE IF NOT EXISTS save_slots(

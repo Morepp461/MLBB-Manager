@@ -95,6 +95,19 @@ fun Stage7ManagementScreen(
                             }
                         }
                     }) { Text("ADVANCE WORLD DAY") }
+                    Button(enabled = !busy, onClick = {
+                        val seed = System.currentTimeMillis() xor careerId
+                        busy = true
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO) { store.generateRegeneratedPlayers(careerId, 10, seed) } }
+                                .onSuccess {
+                                    onMessage("Season ${it.seasonNumber} youth intake: ${it.total} players, ${it.local} local, ${it.professionalCountry} professional-country, ${it.noProfessionalLeague} no-professional-league.")
+                                    refresh()
+                                }
+                                .onFailure { onError(it.message ?: "Youth intake generation failed.") }
+                            busy = false
+                        }
+                    }) { Text("GENERATE YOUTH INTAKE") }
                     OutlinedButton(enabled = !busy, onClick = { refresh() }) { Text("REFRESH") }
                 }
                 if (busy) CircularProgressIndicator(color = Color(0xFFE34B4B))

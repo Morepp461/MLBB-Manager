@@ -35,6 +35,37 @@ internal object Stage7Schema {
                 UNIQUE(career_id,tick_date),
                 FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE
             )""",
+            """CREATE TABLE IF NOT EXISTS organization_prize_splits(
+                career_id INTEGER NOT NULL, organization_id TEXT NOT NULL,
+                player_percent INTEGER NOT NULL DEFAULT 50 CHECK(player_percent BETWEEN 0 AND 100),
+                staff_percent INTEGER NOT NULL DEFAULT 10 CHECK(staff_percent BETWEEN 0 AND 100),
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(career_id,organization_id),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(organization_id) REFERENCES organizations(id) ON DELETE CASCADE,
+                CHECK(player_percent + staff_percent <= 100)
+            )""",
+            """CREATE TABLE IF NOT EXISTS season_prize_splits(
+                career_id INTEGER NOT NULL, organization_id TEXT NOT NULL, season_number INTEGER NOT NULL CHECK(season_number BETWEEN 1 AND 60),
+                player_percent INTEGER NOT NULL CHECK(player_percent BETWEEN 0 AND 100),
+                staff_percent INTEGER NOT NULL CHECK(staff_percent BETWEEN 0 AND 100),
+                locked_at INTEGER NOT NULL,
+                PRIMARY KEY(career_id,organization_id,season_number),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(organization_id) REFERENCES organizations(id) ON DELETE CASCADE,
+                CHECK(player_percent + staff_percent <= 100)
+            )""",
+            """CREATE TABLE IF NOT EXISTS prize_distribution_events(
+                id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, organization_id TEXT NOT NULL,
+                season_number INTEGER NOT NULL CHECK(season_number BETWEEN 1 AND 60),
+                source_id TEXT NOT NULL, prize_usd INTEGER NOT NULL CHECK(prize_usd>0),
+                player_payout_usd INTEGER NOT NULL CHECK(player_payout_usd>=0),
+                staff_payout_usd INTEGER NOT NULL CHECK(staff_payout_usd>=0),
+                organization_retained_usd INTEGER NOT NULL CHECK(organization_retained_usd>=0),
+                occurred_at INTEGER NOT NULL, UNIQUE(career_id,source_id),
+                FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE,
+                FOREIGN KEY(organization_id) REFERENCES organizations(id) ON DELETE CASCADE
+            )""",
             """CREATE TABLE IF NOT EXISTS finance_ledger(
                 id TEXT PRIMARY KEY, career_id INTEGER NOT NULL, organization_id TEXT NOT NULL,
                 transaction_type TEXT NOT NULL, category TEXT NOT NULL,
@@ -224,6 +255,7 @@ internal object Stage7Schema {
             )""",
             "CREATE INDEX IF NOT EXISTS idx_world_ticks_career_date ON world_ticks(career_id,tick_date)",
             "CREATE INDEX IF NOT EXISTS idx_finance_ledger_org_time ON finance_ledger(career_id,organization_id,occurred_at)",
+            "CREATE INDEX IF NOT EXISTS idx_prize_distribution_season ON prize_distribution_events(career_id,organization_id,season_number)",
             "CREATE INDEX IF NOT EXISTS idx_world_news_career_time ON world_news(career_id,occurred_at)",
             "CREATE INDEX IF NOT EXISTS idx_world_history_entity ON world_history_events(career_id,entity_type,entity_id,occurred_at)",
             "CREATE INDEX IF NOT EXISTS idx_save_snapshots_recent ON save_snapshots(save_id,created_at DESC)"

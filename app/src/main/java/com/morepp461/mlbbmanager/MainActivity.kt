@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -115,7 +116,7 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
         Column(Modifier.fillMaxSize().padding(horizontal=22.dp, vertical=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    UiText(page,color=White,fontSize=23.sp,fontWeight=FontWeight.Bold)
+                    UiText(page,color=White,fontSize=23.sp,fontWeight=FontWeight.Bold,modifier=Modifier.testTag("page-heading"))
                     UiText("Your organization. Your decisions. Your legacy.",color=Muted,fontSize=11.sp)
                 }
                 if(busy) CircularProgressIndicator(color=Accent,modifier=Modifier.size(22.dp),strokeWidth=2.dp)

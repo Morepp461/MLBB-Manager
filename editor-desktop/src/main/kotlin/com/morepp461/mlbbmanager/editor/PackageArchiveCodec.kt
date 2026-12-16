@@ -107,7 +107,7 @@ object PackageArchiveCodec {
         val rosterMode = string(manifest, "roster_validation_mode").ifBlank { "CAREER" }
         if (rosterMode !in setOf("CAREER", "REFERENCE_SNAPSHOT")) issues += "Invalid manifest.roster_validation_mode"
         val packageCollections = collections.associateWith { key ->
-            root.get(key)?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { it.takeIf(JsonElement::isJsonObject)?.asJsonObject } ?: emptyList()
+            root.get(key)?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { it.takeIf { element -> element.isJsonObject }?.asJsonObject } ?: emptyList()
         }
         fun ids(key: String) = packageCollections[key].orEmpty().mapNotNull { string(it, "id").takeIf(String::isNotBlank) }.toSet()
         fun required(row: JsonObject, field: String, table: String, index: Int, max: Int) {
@@ -190,7 +190,7 @@ object PackageArchiveCodec {
         packageCollections["competitions"].orEmpty().forEachIndexed { i, row -> required(row, "name", "competitions", i, 120) }
         val rosterCounts = mutableMapOf<Pair<String, String>, Int>()
         packageCollections["roster_registrations"].orEmpty().forEach { row ->
-            if (row.get("released_at") == null || row.get("released_at").isJsonNull) {
+            if (row.get("released_at")?.isJsonNull != false) {
                 val key = string(row, "team_id") to string(row, "competition_season_id")
                 rosterCounts[key] = (rosterCounts[key] ?: 0) + 1
             }

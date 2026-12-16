@@ -548,9 +548,10 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val save = db.rawQuery("SELECT season_number,current_date FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
-                if (it.moveToFirst()) it.getInt(0) to it.getString(1) else 1 to java.time.LocalDate.now().toString()
+            val save = db.rawQuery("SELECT season_number,current_date,archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+                if (it.moveToFirst()) Triple(it.getInt(0), it.getString(1), it.getString(2)) else Triple(1, java.time.LocalDate.now().toString(), "ACTIVE")
             }
+            require(save.third != "ARCHIVED") { "Youth intake is unavailable after the final season is archived" }
             val seasonNumber = save.first.coerceIn(1, 60)
             val alreadyGenerated = db.rawQuery("SELECT 1 FROM regen_generation_log WHERE career_id=? AND season_number=?", arrayOf(careerId.toString(), seasonNumber.toString())).use { it.moveToFirst() }
             require(!alreadyGenerated) { "Youth intake has already been generated for season $seasonNumber" }

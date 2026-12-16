@@ -594,7 +594,11 @@ class Stage7SystemsStoreTest {
             "SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1 ORDER BY id LIMIT 1",
             arrayOf(organizationId)
         ).use { assertTrue(it.moveToFirst()); it.getString(0) }
-        val playerId = db.rawQuery("SELECT id FROM players ORDER BY id LIMIT 1", null).use {
+        val existingRosterPlayer = db.rawQuery(
+            "SELECT player_id FROM team_roster_memberships WHERE team_id=? AND left_at IS NULL ORDER BY joined_at LIMIT 1",
+            arrayOf(teamId)
+        ).use { if (it.moveToFirst()) it.getString(0) else null }
+        val playerId = existingRosterPlayer ?: db.rawQuery("SELECT id FROM players ORDER BY id LIMIT 1", null).use {
             assertTrue(it.moveToFirst()); it.getString(0)
         }
         db.insertWithOnConflict("player_development_profiles", null, ContentValues().apply {
@@ -602,10 +606,12 @@ class Stage7SystemsStoreTest {
             put("morale", 50); put("confidence", 50); put("fatigue", 0); put("burnout", 0)
             put("health", 100); put("personality_key", "BALANCED"); put("updated_at", 1L)
         }, SQLiteDatabase.CONFLICT_IGNORE)
-        db.insertOrThrow("team_roster_memberships", null, ContentValues().apply {
-            put("id", "prize-split-membership"); put("team_id", teamId); put("player_id", playerId)
-            put("joined_at", 1L); put("membership_type", "PERMANENT"); put("source", "CAREER")
-        })
+        if (existingRosterPlayer == null) {
+            db.insertOrThrow("team_roster_memberships", null, ContentValues().apply {
+                put("id", "prize-split-membership"); put("team_id", teamId); put("player_id", playerId)
+                put("joined_at", 1L); put("membership_type", "PERMANENT"); put("source", "CAREER")
+            })
+        }
         store.setPrizeSplitProfile(careerId, organizationId, 60, 20)
         val locked = store.lockSeasonPrizeSplit(careerId, organizationId, 1)
         assertEquals(60, locked.lockedPlayerPercent)

@@ -400,6 +400,38 @@ class Stage7SystemsStoreTest {
 
 
     @Test
+    fun androidDatabaseEditorValidationPreviewDoesNotInstallPackage() {
+        val context = context()
+        val store = Stage7SystemsStore(context)
+        val json = JSONObject()
+            .put("manifest", JSONObject()
+                .put("package_id", "preview-only-qa")
+                .put("version", "1.0.0")
+                .put("content_schema_version", 1)
+                .put("min_game_version", "0.1.0")
+                .put("license_id", "CC0-1.0")
+                .put("source_name", "Preview QA"))
+            .put("organizations", org.json.JSONArray())
+            .toString()
+        val archive = ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(archive).use { zip ->
+            zip.putNextEntry(java.util.zip.ZipEntry("package.json"))
+            zip.write(json.toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+        }
+        val before = GameDatabase(context).readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM database_packages WHERE package_id='preview-only-qa'", null
+        ).use { it.moveToFirst(); it.getInt(0) }
+        val preview = store.validateCommunityPackage(ByteArrayInputStream(archive.toByteArray()))
+        assertEquals("preview-only-qa", preview.packageId)
+        val after = GameDatabase(context).readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM database_packages WHERE package_id='preview-only-qa'", null
+        ).use { it.moveToFirst(); it.getInt(0) }
+        assertEquals(before, after)
+        store.close()
+    }
+
+    @Test
     fun weeklyAutosaveUsesInGameCalendarAndRespectsConfiguredCadence() {
         val context = context()
         val (careerId, _) = createCareer(context)

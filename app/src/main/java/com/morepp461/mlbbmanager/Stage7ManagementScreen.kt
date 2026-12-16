@@ -352,7 +352,7 @@ fun Stage7ManagementScreen(
                         }
                     }) { Text("CREATE LOAN") }
                 },
-                dismissButton = { OutlinedButton(onClick = { showLoanDialog = false }) { Text("CANCEL") }
+                dismissButton = { OutlinedButton(onClick = { showLoanDialog = false }) { Text("CANCEL") } }
             )
         }
         if (showSponsorDialog) {
@@ -391,7 +391,7 @@ fun Stage7ManagementScreen(
                         }
                     }) { Text("CREATE DEAL") }
                 },
-                dismissButton = { OutlinedButton(onClick = { showSponsorDialog = false }) { Text("CANCEL") }
+                dismissButton = { OutlinedButton(onClick = { showSponsorDialog = false }) { Text("CANCEL") } }
             )
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {

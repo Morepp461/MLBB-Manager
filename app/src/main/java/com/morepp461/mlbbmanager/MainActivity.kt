@@ -45,8 +45,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         runBlocking(Dispatchers.IO) {
-            runCatching { Stage7SystemsStore(applicationContext).use { it.recoverDatabaseIfNeeded() } }
-                .onFailure { android.util.Log.e("MLBBManager", "Automatic save recovery failed", it) }
+            runCatching {
+                Stage7SystemsStore(applicationContext).use {
+                    it.recoverDatabaseIfNeeded()
+                    it.ensureWorldBaseline()
+                }
+            }.onFailure { android.util.Log.e("MLBBManager", "Automatic save recovery or world baseline setup failed", it) }
         }
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         val store = CareerManagementStore(this)

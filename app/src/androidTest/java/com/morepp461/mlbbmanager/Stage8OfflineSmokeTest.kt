@@ -51,8 +51,7 @@ class Stage8OfflineSmokeTest {
             .performClick()
 
         composeRule.waitUntil(timeoutMillis = 30_000, conditionDescription = "Career overview appears after local career creation") {
-            composeRule.onAllNodesWithText("CAREER STATUS").fetchSemanticsNodes().isNotEmpty() ||
-                composeRule.onNodeWithTag("career-overview").fetchSemanticsNodeOrNull() != null
+            runCatching { composeRule.onNodeWithTag("career-overview").fetchSemanticsNode() }.isSuccess
         }
         composeRule.onNodeWithTag("career-overview").assertIsDisplayed()
 

@@ -198,6 +198,7 @@ fun DatabaseEditorScreen(
                 runCatching {
                     withContext(Dispatchers.IO) {
                         val bytes = buildEditedArchiveFor(json, assets)
+                        store.validateCommunityPackage(ByteArrayInputStream(bytes))
                         val output = context.contentResolver.openOutputStream(uri) ?: error("Cannot create edited package ZIP")
                         output.use { it.write(bytes) }
                     }

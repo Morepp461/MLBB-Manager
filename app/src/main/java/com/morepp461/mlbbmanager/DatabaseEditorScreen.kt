@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -161,25 +162,23 @@ fun DatabaseEditorScreen(
         }
     }
     fun buildEditedArchiveFor(json: String, assets: Map<String, ByteArray>): ByteArray {
+        val packageBytes = json.toByteArray(Charsets.UTF_8)
+        val packageManifest = org.json.JSONObject(json).getJSONObject("manifest")
+        val checksum = MessageDigest.getInstance("SHA-256").digest(packageBytes).joinToString("") { "%02x".format(it) }
+        val archiveManifest = org.json.JSONObject()
+            .put("format", "MLBBM-PACKAGE-1")
+            .put("package_id", packageManifest.getString("package_id"))
+            .put("version", packageManifest.getString("version"))
+            .put("checksum_sha256", checksum)
         val buffer = ByteArrayOutputStream()
         ZipOutputStream(buffer).use { zip ->
-            zip.putNextEntry(ZipEntry("package.json")); zip.write(json.toByteArray(Charsets.UTF_8)); zip.closeEntry()
+            zip.putNextEntry(ZipEntry("manifest.json")); zip.write(archiveManifest.toString().toByteArray(Charsets.UTF_8)); zip.closeEntry()
+            zip.putNextEntry(ZipEntry("package.json")); zip.write(packageBytes); zip.closeEntry()
             assets.toSortedMap().forEach { (path, bytes) -> zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry() }
         }
         return buffer.toByteArray()
     }
-    fun buildEditedArchive(): ByteArray {
-        val buffer = ByteArrayOutputStream()
-        ZipOutputStream(buffer).use { zip ->
-            zip.putNextEntry(ZipEntry("package.json"))
-            zip.write(packageJson.toByteArray(Charsets.UTF_8))
-            zip.closeEntry()
-            packageAssets.toSortedMap().forEach { (path, bytes) ->
-                zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry()
-            }
-        }
-        return buffer.toByteArray()
-    }
+    fun buildEditedArchive(): ByteArray = buildEditedArchiveFor(packageJson, packageAssets)
     fun validateEditedPackage() {
         if (packageJson.isBlank()) { onError("Open a package ZIP before validation."); return }
         busy = true

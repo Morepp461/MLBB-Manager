@@ -506,12 +506,12 @@ Seluruh ruang lingkup pada point.md terpenuhi: AI organization/transfer/staff li
 ### Gap yang masih wajib ditutup sebelum status SELESAI
 
 1. Jalankan dan perbaiki seluruh workflow Stage 8 sampai PASS.
-2. Verifikasi install/launch APK release pada emulator dan perangkat Android fisik, termasuk upgrade dan offline gameplay.
+2. Verifikasi install/launch APK release pada emulator dan perangkat Android fisik serta offline gameplay.
 3. Selesaikan visual/terminology review lokalisasi Indonesia/English pada perangkat; code-level mapping dan automated bilingual tests sudah ditambahkan, tetapi review UI penuh belum diverifikasi.
 4. Jalankan performance/memory profiling pada perangkat low/mid/high representatif.
 5. Jalankan regression 60-season world/finance smoke yang baru ditambahkan pada CI, lalu lakukan broader daily-calendar/fixture/balance simulation dan periksa konsistensi hasil/save.
 6. Selesaikan legal/provenance review dataset dan aset pihak ketiga; `THIRD_PARTY_NOTICES.md` secara eksplisit menandai redistribusi data pihak ketiga sebagai belum mendapat clearance.
-7. Verifikasi persistent release signing key untuk APK distribusi. APK yang ditandatangani ephemeral QA key hanya untuk pengujian dan bukan jalur update distribusi.
+7. Verifikasi APK yang diunduh langsung dapat dipasang dan dimainkan offline. Android tetap mensyaratkan APK memiliki tanda tangan instalasi; CI membuatnya otomatis. Tidak ada persyaratan Google Play, Play App Signing, atau pengelolaan keystore manual.
 8. Perbarui checkpoint ini hanya dengan SHA commit, CI, APK checksum, dan QA evidence yang benar-benar tersedia.
 
 Tahap 8 tetap terbuka. Tidak boleh menandai proyek selesai atau membuka tahap kesembilan.

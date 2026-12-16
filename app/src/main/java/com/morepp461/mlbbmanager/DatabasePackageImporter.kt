@@ -417,9 +417,15 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
         val array = root.optJSONArray(table) ?: return 0
         require(array.length() <= MAX_ROWS) { "Too many $table records" }
         for (index in 0 until array.length()) {
-            val row = array.getJSONObject(index)
+            val row = try {
+                array.getJSONObject(index)
+            } catch (exception: org.json.JSONException) {
+                throw IllegalArgumentException("Invalid $table[$index] record", exception)
+            }
             try {
                 db.insertOrThrow(table, null, map(row))
+            } catch (exception: org.json.JSONException) {
+                throw IllegalArgumentException("Invalid $table[$index] record: ${exception.message}", exception)
             } catch (exception: android.database.sqlite.SQLiteConstraintException) {
                 val identity = row.optString("id").takeIf { it.isNotBlank() }
                     ?: listOf("team_id", "player_id", "staff_id")

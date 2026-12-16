@@ -76,10 +76,11 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
 
-    fun refresh() {
+    fun refresh(resumeMostRecent: Boolean = false) {
         scope.launch {
             runCatching { withContext(Dispatchers.IO) {
-                Pair(Triple(store.home(),store.organizations(),store.competitions()),store.careerSaves()) to store.countries() to store.languages()
+                val selectedHome = if (resumeMostRecent) store.resumeMostRecentCareer() else store.home()
+                Pair(Triple(selectedHome,store.organizations(),store.competitions()),store.careerSaves()) to store.countries() to store.languages()
             } }.onSuccess { data ->
                 val main=data.first.first; home=main.first.first; organizations=main.first.second; competitions=main.first.third; careerSaves=main.second; countries=data.first.second; languages=data.second
                 offers=home?.let { selected -> withContext(Dispatchers.IO){store.pendingJobOffers(selected.careerId)} } ?: emptyList()
@@ -87,7 +88,7 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
             }.onFailure { error=it.message ?: "Local career data could not be loaded." }
         }
     }
-    LaunchedEffect(store) { refresh() }
+    LaunchedEffect(store) { refresh(resumeMostRecent = true) }
 
     Row(Modifier.fillMaxSize().background(Canvas)) {
         Column(Modifier.width(190.dp).fillMaxHeight().background(Panel).padding(14.dp).verticalScroll(rememberScrollState()), verticalArrangement=Arrangement.spacedBy(7.dp)) {

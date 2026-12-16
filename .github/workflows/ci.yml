@@ -39,30 +39,31 @@ jobs:
         with:
           gradle-version: "8.11.1"
       - uses: android-actions/setup-android@v3
-        with:
-          packages: platforms;android-35,build-tools;35.0.0
-      - name: Install Android NDK with retry
+      - name: Install Android SDK and NDK with retry
         shell: bash
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -x "$SDKMANAGER"
+          install_package() {
+            local package="$1"
+            local destination="$2"
+            for attempt in 1 2 3; do
+              rm -rf "$destination" "$SDK_ROOT/temp"
+              if "$SDKMANAGER" --install "$package" && test -d "$destination"; then
+                return 0
+              fi
+              echo "SDK package $package attempt $attempt failed; clearing partial downloads and retrying."
+              sleep $((attempt * 5))
+            done
+            echo "Could not install SDK package $package after three attempts."
+            return 1
+          }
+          install_package "platforms;android-35" "$SDK_ROOT/platforms/android-35"
+          install_package "build-tools;35.0.0" "$SDK_ROOT/build-tools/35.0.0"
           NDK_VERSION="27.2.12479018"
-          installed=false
-          for attempt in 1 2 3; do
-            rm -rf "$SDK_ROOT/ndk/$NDK_VERSION" "$SDK_ROOT/temp"
-            if "$SDKMANAGER" --install "ndk;$NDK_VERSION" && test -d "$SDK_ROOT/ndk/$NDK_VERSION"; then
-              installed=true
-              break
-            fi
-            echo "NDK install attempt $attempt failed; retrying after clearing partial downloads."
-            sleep $((attempt * 5))
-          done
-          if [ "$installed" != "true" ]; then
-            echo "Could not install Android NDK $NDK_VERSION after three attempts."
-            exit 1
-          fi
+          install_package "ndk;$NDK_VERSION" "$SDK_ROOT/ndk/$NDK_VERSION"
           echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable

@@ -295,12 +295,19 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
             }
             val activePackageVersion=queryString(db,"SELECT version FROM database_packages WHERE is_active=1 ORDER BY created_at DESC LIMIT 1", emptyArray()) ?: "bundled"
             val rulesetSnapshot=selectedSlotId?.let { "slot:$it" } ?: "baseline"
+            val saveDisplayName = options.managerName.trim() + " - " + careerOrgLabel
             db.insertOrThrow("save_slots",null,ContentValues().apply {
                 put("save_id","career-$careerId"); put("career_id",careerId)
-                put("display_name",options.managerName.trim() + " - " + careerOrgLabel)
+                put("display_name",saveDisplayName)
                 put("database_package_version",activePackageVersion); put("engine_version","stage7-world-v1")
                 put("ruleset_snapshot_version",rulesetSnapshot); put("current_date",java.time.LocalDate.now().toString())
                 put("season_number",1); put("last_saved_at",now); put("archive_status","ACTIVE")
+            })
+            db.insertOrThrow("save_catalog",null,ContentValues().apply {
+                put("save_id","career-$careerId"); put("career_id",careerId); put("display_name",saveDisplayName)
+                put("manager_name",options.managerName.trim()); put("organization_name",careerOrgLabel)
+                put("current_date",java.time.LocalDate.now().toString()); put("season_number",1)
+                put("last_saved_at",now); put("archive_status","ACTIVE")
             })
             db.insertOrThrow("career_context",null,ContentValues().apply {
                 put("career_id",careerId); put("manager_id",managerId); put("career_mode",options.mode)
@@ -352,12 +359,9 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
     fun careerSaves(): List<CareerSaveSummary> {
         val result = mutableListOf<CareerSaveSummary>()
         readableDatabase.rawQuery(
-            """SELECT ss.career_id,ss.save_id,ss.display_name,mp.display_name,COALESCE(o.name,'Unemployed'),
-                      COALESCE(ss.current_date,''),ss.season_number,ss.last_saved_at,ss.archive_status
-               FROM save_slots ss JOIN career_context cc ON cc.career_id=ss.career_id
-               JOIN manager_profiles mp ON mp.id=cc.manager_id
-               LEFT JOIN organizations o ON o.id=cc.current_organization_id
-               ORDER BY ss.last_saved_at DESC,ss.career_id DESC""",
+            """SELECT career_id,save_id,display_name,manager_name,organization_name,
+                      current_date,season_number,last_saved_at,archive_status
+               FROM save_catalog ORDER BY last_saved_at DESC,career_id DESC""",
             null
         ).use { cur ->
             while (cur.moveToNext()) result += CareerSaveSummary(
@@ -369,41 +373,43 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
     }
 
     fun loadCareer(careerId: Long): CareerHome {
-        require(exists(readableDatabase, "SELECT 1 FROM career_context WHERE career_id=?", arrayOf(careerId.toString()))) {
-            "Career save was not found."
-        }
+        val catalog = readableDatabase.rawQuery(
+            "SELECT save_id FROM save_catalog WHERE career_id=?", arrayOf(careerId.toString())
+        ).use { if (it.moveToFirst()) it.getString(0) else null }
+        require(catalog != null) { "Career save was not found in the local save catalog." }
         val snapshotCount = readableDatabase.rawQuery(
-            "SELECT COUNT(*) FROM save_snapshots WHERE save_id=(SELECT save_id FROM save_slots WHERE career_id=?)",
-            arrayOf(careerId.toString())
+            "SELECT COUNT(*) FROM save_snapshots WHERE save_id=?", arrayOf(catalog)
         ).use { it.moveToFirst(); it.getInt(0) }
-        if (snapshotCount > 0) {
-            Stage7SystemsStore(appContext).use { it.recoverLatestKnownGoodSnapshot(careerId) }
+        if (snapshotCount > 0) Stage7SystemsStore(appContext).use { it.recoverLatestKnownGoodSnapshot(careerId) }
+        require(exists(readableDatabase, "SELECT 1 FROM career_context WHERE career_id=?", arrayOf(careerId.toString()))) {
+            "Career snapshot could not restore its manager profile."
         }
-        writableDatabase.update(
-            "save_slots", ContentValues().apply { put("last_saved_at", System.currentTimeMillis()) },
-            "career_id=?", arrayOf(careerId.toString())
-        )
+        val now = System.currentTimeMillis()
+        writableDatabase.update("save_catalog", ContentValues().apply { put("last_saved_at", now) }, "career_id=?", arrayOf(careerId.toString()))
+        writableDatabase.update("save_slots", ContentValues().apply { put("last_saved_at", now) }, "career_id=?", arrayOf(careerId.toString()))
         return home(readableDatabase, careerId)
     }
 
     fun resumeMostRecentCareer(): CareerHome? {
-        val id = readableDatabase.rawQuery(
-            """SELECT ss.career_id FROM save_slots ss
-               JOIN career_context cc ON cc.career_id=ss.career_id
-               ORDER BY ss.last_saved_at DESC,ss.career_id DESC LIMIT 1""", null
-        ).use { if (it.moveToFirst()) it.getLong(0) else null } ?: return null
+        val selected = readableDatabase.rawQuery(
+            "SELECT career_id,save_id FROM save_catalog ORDER BY last_saved_at DESC,career_id DESC LIMIT 1", null
+        ).use { if (it.moveToFirst()) it.getLong(0) to it.getString(1) else null } ?: return null
         val snapshotCount = readableDatabase.rawQuery(
-            "SELECT COUNT(*) FROM save_snapshots WHERE save_id=(SELECT save_id FROM save_slots WHERE career_id=?)",
-            arrayOf(id.toString())
+            "SELECT COUNT(*) FROM save_snapshots WHERE save_id=?", arrayOf(selected.second)
         ).use { it.moveToFirst(); it.getInt(0) }
-        if (snapshotCount > 0) Stage7SystemsStore(appContext).use { it.recoverLatestKnownGoodSnapshot(id) }
-        writableDatabase.update("save_slots", ContentValues().apply { put("last_saved_at", System.currentTimeMillis()) }, "career_id=?", arrayOf(id.toString()))
-        return home(readableDatabase, id)
+        if (snapshotCount > 0) Stage7SystemsStore(appContext).use { it.recoverLatestKnownGoodSnapshot(selected.first) }
+        require(exists(readableDatabase, "SELECT 1 FROM career_context WHERE career_id=?", arrayOf(selected.first.toString()))) {
+            "The most recent career has no recoverable manager profile."
+        }
+        val now = System.currentTimeMillis()
+        writableDatabase.update("save_catalog", ContentValues().apply { put("last_saved_at", now) }, "career_id=?", arrayOf(selected.first.toString()))
+        writableDatabase.update("save_slots", ContentValues().apply { put("last_saved_at", now) }, "career_id=?", arrayOf(selected.first.toString()))
+        return home(readableDatabase, selected.first)
     }
 
     fun home(): CareerHome? {
-        val id=readableDatabase.rawQuery("SELECT id FROM careers WHERE EXISTS(SELECT 1 FROM career_context cc WHERE cc.career_id=careers.id) ORDER BY id DESC LIMIT 1",null).use { if(it.moveToFirst()) it.getLong(0) else null } ?: return null
-        return home(readableDatabase,id)
+        val id=readableDatabase.rawQuery("SELECT career_id FROM save_catalog ORDER BY last_saved_at DESC,career_id DESC LIMIT 1",null).use { if(it.moveToFirst()) it.getLong(0) else null } ?: return null
+        return if (exists(readableDatabase, "SELECT 1 FROM career_context WHERE career_id=?", arrayOf(id.toString()))) home(readableDatabase,id) else null
     }
 
     private fun expireJobOffers(db: SQLiteDatabase, now: Long) {

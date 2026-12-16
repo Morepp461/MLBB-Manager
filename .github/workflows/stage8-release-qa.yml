@@ -99,7 +99,7 @@ jobs:
           keytool -genkeypair -v -keystore "$RUNNER_TEMP/release-signing/direct-apk.jks" -storepass "direct-apk-ci" -keypass "direct-apk-ci" -alias "direct-apk" -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=MLBB Manager Direct APK,O=Morepp461,C=ID"
           "$APKSIGNER" sign --ks "$RUNNER_TEMP/release-signing/direct-apk.jks" --ks-pass "pass:direct-apk-ci" --ks-key-alias "direct-apk" --key-pass "pass:direct-apk-ci" --out "$RUNNER_TEMP/mlbb-manager-release.apk" "$APK"
           "$APKSIGNER" verify --verbose --print-certs "$RUNNER_TEMP/mlbb-manager-release.apk"
-          printf '%s\\n' "direct-apk-ci-signature" > "$RUNNER_TEMP/signing-mode.txt"
+          printf '%s\n' "direct-apk-ci-signature" > "$RUNNER_TEMP/signing-mode.txt"
           echo "RELEASE_APK=$RUNNER_TEMP/mlbb-manager-release.apk" >> "$GITHUB_ENV"
       - name: Install and launch release APK offline
         uses: reactivecircus/android-emulator-runner@v2

@@ -146,6 +146,15 @@ fun Stage7ManagementScreen(
                             busy = false
                         }
                     }) { Text("GENERATE YOUTH INTAKE") }
+                    Button(enabled = !busy, onClick = {
+                        busy = true
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO) { store.evaluateSeasonHistory(careerId) } }
+                                .onSuccess { onMessage("Season history evaluated. New awards: $it.") ; refresh() }
+                                .onFailure { onError(it.message ?: "Season history evaluation failed.") }
+                            busy = false
+                        }
+                    }) { Text("EVALUATE SEASON") }
                     OutlinedButton(enabled = !busy, onClick = { refresh() }) { Text("REFRESH") }
                 }
                 if (busy) CircularProgressIndicator(color = Color(0xFFE34B4B))

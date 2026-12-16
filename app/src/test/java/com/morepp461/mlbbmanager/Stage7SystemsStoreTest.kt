@@ -355,6 +355,13 @@ class Stage7SystemsStoreTest {
         assertEquals(3, db.rawQuery("SELECT COUNT(*) FROM world_awards WHERE career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(2, db.rawQuery("SELECT COUNT(*) FROM world_records WHERE career_id=? AND entity_id=?", arrayOf(careerId.toString(), playerId)).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='SEASON_HISTORY_EVALUATED'", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(3, store.seasonAwards(careerId).size)
+        assertEquals(2, store.careerRecords(careerId).size)
+        assertTrue(store.recentHistory(careerId).any { it.eventType == "SEASON_HISTORY_EVALUATED" })
+        store.inductHallOfFame(careerId, "PLAYER", playerId, 95.0, "{}", "QA induction")
+        assertEquals(1, store.hallOfFame(careerId).size)
+        store.recordRivalryMeeting(careerId, teams.first, teams.second, teams.first, true, 90)
+        assertEquals(1, store.careerRivalries(careerId).size)
         store.close()
     }
 

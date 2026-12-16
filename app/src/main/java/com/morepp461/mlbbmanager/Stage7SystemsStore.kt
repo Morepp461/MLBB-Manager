@@ -1001,6 +1001,17 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val careerId = manifest.getLong("career_id")
         require(payload.getLong("career_id") == careerId && payload.getInt("schema_version") == archiveSchemaVersion) { "Save payload identity mismatch" }
         val tableData = payload.getJSONObject("tables")
+        val careerRows = tableData.optJSONArray("careers")
+            ?: throw IllegalArgumentException("Save archive is missing its career identity")
+        require((0 until careerRows.length()).any { careerRows.getJSONObject(it).optLong("id", -1L) == careerId }) {
+            "Save archive career identity does not match its manifest"
+        }
+        val slotRows = tableData.optJSONArray("save_slots")
+            ?: throw IllegalArgumentException("Save archive is missing save slot metadata")
+        require((0 until slotRows.length()).any {
+            val row = slotRows.getJSONObject(it)
+            row.optLong("career_id", -1L) == careerId && row.optString("save_id") == manifest.getString("save_id")
+        }) { "Save archive slot metadata does not match its manifest" }
         val db = helper.writableDatabase
         val careerExists = db.rawQuery("SELECT 1 FROM careers WHERE id=?", arrayOf(careerId.toString())).use { it.moveToFirst() }
         val existingSaveId = if (careerExists) db.rawQuery(

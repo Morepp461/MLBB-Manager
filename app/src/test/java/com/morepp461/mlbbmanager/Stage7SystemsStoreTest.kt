@@ -215,6 +215,36 @@ class Stage7SystemsStoreTest {
     }
 
     @Test
+    fun completedSponsorDealCanRenewItsExistingTerms() {
+        val context = context()
+        val (careerId, orgId) = createCareer(context)
+        val store = Stage7SystemsStore(context)
+        val start = 1_700_000_000_000L
+        val end = start + 30L * 86_400_000L
+        val original = store.addSponsorDeal(careerId, orgId, "Renewable Sponsor", 120_000, 5_000,
+            "TOP_FOUR", 4, start, end, 2_000)
+        store.settleSponsorPeriod(careerId, original, start, end, true)
+        val renewed = store.renewSponsorDeal(careerId, original, end, 365L)
+        val db = GameDatabase(context).readableDatabase
+        val row = db.rawQuery(
+            "SELECT sponsor_name,annual_value_usd,target_type,target_value,starts_at,ends_at,status FROM sponsor_deals WHERE id=?",
+            arrayOf(renewed)
+        ).use {
+            assertTrue(it.moveToFirst())
+            listOf(it.getString(0), it.getLong(1).toString(), it.getString(2), it.getInt(3).toString(),
+                it.getLong(4).toString(), it.getLong(5).toString(), it.getString(6))
+        }
+        assertEquals("Renewable Sponsor", row[0])
+        assertEquals("120000", row[1])
+        assertEquals("TOP_FOUR", row[2])
+        assertEquals("4", row[3])
+        assertEquals((end + 1L).toString(), row[4])
+        assertEquals((end + 1L + 365L * 86_400_000L).toString(), row[5])
+        assertEquals("ACTIVE", row[6])
+        store.close()
+    }
+
+    @Test
     fun sponsorBreachPenaltyAndRenewalArePersisted() {
         val context = context()
         val (careerId, orgId) = createCareer(context)

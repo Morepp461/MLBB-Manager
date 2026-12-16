@@ -43,6 +43,93 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
     private val helper = GameDatabase(context.applicationContext)
     private val engineVersion = "world-1"
 
+    fun duplicateCommunityPackageJson(json: String, newPackageId: String): String {
+        require(Regex("^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$").matches(newPackageId)) { "Invalid duplicate package ID" }
+        val root = org.json.JSONObject(json)
+        val manifest = root.getJSONObject("manifest")
+        manifest.put("package_id", newPackageId)
+        val collections = listOf(
+            "organizations", "owners", "ownership_history", "teams", "players", "player_citizenships",
+            "player_attributes", "heroes", "player_hero_proficiency", "staff", "staff_attributes",
+            "team_staff", "roster_registrations", "sponsors", "competitions", "facilities",
+            "news_items", "rivalries", "awards", "hall_of_fame_entries", "records"
+        )
+        val idMaps = mutableMapOf<String, Map<String, String>>()
+        collections.forEach { collection ->
+            val rows = root.optJSONArray(collection) ?: return@forEach
+            val mapping = mutableMapOf<String, String>()
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                val oldId = row.optString("id")
+                if (oldId.isNotBlank()) {
+                    val digest = sha256("$newPackageId|$collection|$oldId".toByteArray(Charsets.UTF_8)).take(16)
+                    mapping[oldId] = "${newPackageId.take(16)}:${collection.take(8)}:$digest"
+                }
+            }
+            idMaps[collection] = mapping
+        }
+        fun remap(collection: String, value: String?): String? =
+            if (value == null) null else idMaps[collection]?.get(value) ?: value
+        fun remapField(array: org.json.JSONArray?, field: String, target: String) {
+            if (array == null) return
+            for (index in 0 until array.length()) {
+                val row = array.optJSONObject(index) ?: continue
+                if (!row.isNull(field)) row.put(field, remap(target, row.optString(field)))
+            }
+        }
+        collections.forEach { collection ->
+            val rows = root.optJSONArray(collection) ?: return@forEach
+            val mapping = idMaps[collection].orEmpty()
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                val oldId = row.optString("id")
+                if (oldId.isNotBlank()) mapping[oldId]?.let { row.put("id", it) }
+            }
+        }
+        remapField(root.optJSONArray("ownership_history"), "organization_id", "organizations")
+        remapField(root.optJSONArray("ownership_history"), "owner_id", "owners")
+        remapField(root.optJSONArray("teams"), "organization_id", "organizations")
+        remapField(root.optJSONArray("player_citizenships"), "player_id", "players")
+        remapField(root.optJSONArray("player_attributes"), "player_id", "players")
+        remapField(root.optJSONArray("player_hero_proficiency"), "player_id", "players")
+        remapField(root.optJSONArray("player_hero_proficiency"), "hero_id", "heroes")
+        remapField(root.optJSONArray("staff_attributes"), "staff_id", "staff")
+        remapField(root.optJSONArray("team_staff"), "team_id", "teams")
+        remapField(root.optJSONArray("team_staff"), "staff_id", "staff")
+        remapField(root.optJSONArray("roster_registrations"), "team_id", "teams")
+        remapField(root.optJSONArray("roster_registrations"), "player_id", "players")
+        remapField(root.optJSONArray("facilities"), "organization_id", "organizations")
+        remapField(root.optJSONArray("news_items"), "organization_id", "organizations")
+        remapField(root.optJSONArray("news_items"), "team_id", "teams")
+        remapField(root.optJSONArray("news_items"), "player_id", "players")
+        remapField(root.optJSONArray("rivalries"), "organization_a_id", "organizations")
+        remapField(root.optJSONArray("rivalries"), "organization_b_id", "organizations")
+        root.optJSONArray("awards")?.let { rows ->
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                val target = when (row.optString("recipient_type")) {
+                    "PLAYER" -> "players"; "TEAM" -> "teams"; "ORGANIZATION" -> "organizations"
+                    "OWNER" -> "owners"; "STAFF" -> "staff"; else -> null
+                }
+                if (target != null) row.put("recipient_id", remap(target, row.optString("recipient_id")))
+            }
+        }
+        listOf("hall_of_fame_entries", "records").forEach { collection ->
+            root.optJSONArray(collection)?.let { rows ->
+                for (index in 0 until rows.length()) {
+                    val row = rows.optJSONObject(index) ?: continue
+                    val target = when (row.optString("subject_type", row.optString("entity_type"))) {
+                        "PLAYER" -> "players"; "TEAM" -> "teams"; "ORGANIZATION" -> "organizations"
+                        "OWNER" -> "owners"; "STAFF" -> "staff"; "HERO" -> "heroes"; else -> null
+                    }
+                    val field = if (collection == "records") "subject_id" else "subject_id"
+                    if (target != null) row.put(field, remap(target, row.optString(field)))
+                }
+            }
+        }
+        return root.toString()
+    }
+
     fun validateCommunityPackage(input: java.io.InputStream): PackageImportResult {
         val archive = CommunityPackageArchiveReader.read(input)
         val db = helper.writableDatabase

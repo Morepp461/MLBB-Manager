@@ -517,6 +517,22 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             lockedPlayerPercent = locked.first, lockedStaffPercent = locked.second)
     }
 
+    private fun ensureSeasonPrizeSplits(db: SQLiteDatabase, careerId: Long, seasonNumber: Int, lockedAt: Long) {
+        val organizationIds = mutableListOf<String>()
+        db.rawQuery("SELECT organization_id FROM career_organization_boards WHERE career_id=? ORDER BY organization_id",
+            arrayOf(careerId.toString())).use { cursor -> while (cursor.moveToNext()) organizationIds += cursor.getString(0) }
+        organizationIds.forEach { organizationId ->
+            val profile = db.rawQuery(
+                "SELECT player_percent,staff_percent FROM organization_prize_splits WHERE career_id=? AND organization_id=?",
+                arrayOf(careerId.toString(), organizationId)
+            ).use { if (it.moveToFirst()) it.getInt(0) to it.getInt(1) else 50 to 10 }
+            db.insertWithOnConflict("season_prize_splits", null, ContentValues().apply {
+                put("career_id", careerId); put("organization_id", organizationId); put("season_number", seasonNumber)
+                put("player_percent", profile.first); put("staff_percent", profile.second); put("locked_at", lockedAt)
+            }, SQLiteDatabase.CONFLICT_IGNORE)
+        }
+    }
+
     fun settleTournamentPrize(
         careerId: Long, organizationId: String, seasonNumber: Int, sourceId: String, prizeUsd: Long,
         occurredAt: Long = System.currentTimeMillis()
@@ -765,6 +781,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
+            ensureSeasonPrizeSplits(db, careerId, careerSave?.first?.coerceIn(1, 60) ?: 1, simulatedAt)
             db.insertOrThrow("world_ticks", null, ContentValues().apply {
                 put("id", tickId); put("career_id", careerId); put("tick_date", tickDate); put("seed", seed)
                 put("engine_version", engineVersion); put("status", "STARTED"); put("created_at", simulatedAt)

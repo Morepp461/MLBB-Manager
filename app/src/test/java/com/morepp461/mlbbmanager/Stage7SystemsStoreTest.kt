@@ -107,7 +107,17 @@ class Stage7SystemsStoreTest {
         val store = Stage7SystemsStore(context)
         val result = store.advanceWorldTick(careerId, "2026-12-16", 734_991L)
         assertTrue(result.processedOrganizations > 0)
+        val simulatedAt = java.time.LocalDate.parse("2026-12-16")
+            .atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
         val db = GameDatabase(context).readableDatabase
+        assertEquals(simulatedAt, db.rawQuery(
+            "SELECT MIN(occurred_at) FROM finance_ledger WHERE career_id=? AND category='OPERATING'",
+            arrayOf(careerId.toString())
+        ).use { assertTrue(it.moveToFirst()); it.getLong(0) })
+        assertEquals(simulatedAt, db.rawQuery(
+            "SELECT occurred_at FROM world_history_events WHERE career_id=? AND event_type='WORLD_TICK' ORDER BY created_at DESC LIMIT 1",
+            arrayOf(careerId.toString())
+        ).use { assertTrue(it.moveToFirst()); it.getLong(0) })
         assertEquals("COMPLETED", db.rawQuery("SELECT status FROM world_ticks WHERE id=?", arrayOf(result.tickId)).use {
             assertTrue(it.moveToFirst()); it.getString(0)
         })

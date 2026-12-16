@@ -58,18 +58,28 @@ class Stage8OfflineSmokeTest {
             "DATABASE EDITOR"
         )
         modules.forEach { module ->
-            composeRule.onAllNodesWithText(module).get(0).performClick()
+            // Selected navigation labels are prefixed with a marker and unselected
+            // labels are indented. Substring matching keeps the test independent
+            // of those presentation-only prefixes.
+            composeRule.onAllNodesWithText(module, substring = true)
+                .get(0)
+                .performScrollTo()
+                .performClick()
             composeRule.waitUntil(timeoutMillis = 10_000) {
-                composeRule.onAllNodesWithText(module).fetchSemanticsNodes().size >= 2
+                composeRule.onAllNodesWithText(module, substring = true)
+                    .fetchSemanticsNodes().size >= 2
             }
             if (module == "SAVES") {
-                composeRule.onAllNodesWithText("CAREER SAVE SLOTS").get(0).assertIsDisplayed()
+                composeRule.onAllNodesWithText("CAREER SAVE SLOTS", substring = true)
+                    .get(0)
+                    .assertIsDisplayed()
             }
         }
 
         assertTrue(
             "The Database Editor screen must remain visible after navigation",
-            composeRule.onAllNodesWithText("DATABASE EDITOR").fetchSemanticsNodes().size >= 2
+            composeRule.onAllNodesWithText("DATABASE EDITOR", substring = true)
+                .fetchSemanticsNodes().size >= 2
         )
     }
 }

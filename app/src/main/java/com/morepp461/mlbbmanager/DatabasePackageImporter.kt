@@ -14,7 +14,7 @@ data class PackageImportResult(
 
 /** Atomic community-content importer; competition rules and team-slot configuration are forbidden. */
 class DatabasePackageImporter(private val db: SQLiteDatabase) {
-    fun importJson(json: String): PackageImportResult {
+    fun importJson(json: String, replaceExisting: Boolean = false): PackageImportResult {
         require(json.toByteArray(Charsets.UTF_8).size <= MAX_PACKAGE_BYTES) {
             "Package exceeds 20 MiB"
         }
@@ -61,7 +61,14 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
         val counts = linkedMapOf<String, Int>()
 
         db.beginTransaction()
+        var existingActive = false
         try {
+            if (replaceExisting) {
+                existingActive = db.rawQuery("SELECT is_active FROM database_packages WHERE package_id=?", arrayOf(packageId)).use {
+                    if (it.moveToFirst()) it.getInt(0) == 1 else false
+                }
+                deleteExistingPackageRows(packageId)
+            }
             db.insertOrThrow("data_sources", null, ContentValues().apply {
                 put("source_id", sourceId)
                 put("source_name", sourceName)
@@ -81,7 +88,7 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 put("checksum_sha256", checksum)
                 put("author", optionalString(manifest, "author"))
                 put("created_at", System.currentTimeMillis())
-                put("is_active", 0)
+                put("is_active", if (existingActive) 1 else 0)
             })
 
             counts["organizations"] = rows(root, "organizations") { row ->
@@ -369,6 +376,35 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 )
             }
         }
+    }
+
+    private fun deleteExistingPackageRows(packageId: String) {
+        val packageArgs = arrayOf(packageId)
+        db.delete("ownership_history",
+            "organization_id IN (SELECT id FROM organizations WHERE package_id=?) OR owner_id IN (SELECT id FROM owners WHERE package_id=?)",
+            arrayOf(packageId, packageId))
+        db.delete("player_citizenships", "player_id IN (SELECT id FROM players WHERE package_id=?)", packageArgs)
+        db.delete("player_attributes", "player_id IN (SELECT id FROM players WHERE package_id=?)", packageArgs)
+        db.delete("player_hero_proficiency",
+            "player_id IN (SELECT id FROM players WHERE package_id=?) OR hero_id IN (SELECT id FROM heroes WHERE package_id=?)",
+            arrayOf(packageId, packageId))
+        db.delete("staff_attributes", "staff_id IN (SELECT id FROM staff WHERE package_id=?)", packageArgs)
+        db.delete("team_staff",
+            "team_id IN (SELECT id FROM teams WHERE package_id=?) OR staff_id IN (SELECT id FROM staff WHERE package_id=?)",
+            arrayOf(packageId, packageId))
+        db.delete("roster_registrations",
+            "team_id IN (SELECT id FROM teams WHERE package_id=?) OR player_id IN (SELECT id FROM players WHERE package_id=?)",
+            arrayOf(packageId, packageId))
+        listOf("news_items", "rivalries", "awards", "hall_of_fame_entries", "records", "facilities",
+            "competitions", "sponsors", "staff", "heroes", "players", "teams", "owners", "organizations").forEach { table ->
+            db.delete(table, "package_id=?", packageArgs)
+        }
+        db.delete("import_history", "package_id=?", packageArgs)
+        val sourceId = db.rawQuery("SELECT source_id FROM database_packages WHERE package_id=?", packageArgs).use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+        db.delete("database_packages", "package_id=?", packageArgs)
+        if (sourceId != null) db.delete("data_sources", "source_id=?", arrayOf(sourceId))
     }
 
     private fun rows(

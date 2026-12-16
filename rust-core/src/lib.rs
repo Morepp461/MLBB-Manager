@@ -410,7 +410,7 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_simulateSerie
 
 #[no_mangle]
 pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_generateRegenOrigins(
-    mut env: JNIEnv,
+    env: JNIEnv,
     _class: JClass,
     count: jint,
     seed: jlong,

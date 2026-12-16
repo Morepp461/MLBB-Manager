@@ -176,6 +176,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
         require(NativeBridge.isAvailable) { "Rust match engine tidak tersedia pada perangkat ini." }
         require(sourceColumn in setOf("national_event_match_id","national_bracket_node_id"))
         require(bestOf in 1..9 && (bestOf%2==1 || bestOf==2) && (!isBracket || bestOf%2==1)) { "National event BO format belum didukung." }
+        autosaveCareer(careerId)
         val db=writableDatabase
         val heroes=loadHeroes(db)
         require(heroes.size>=20) { "Hero pool belum cukup untuk national draft." }
@@ -241,6 +242,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             db.delete("match_series","id=?",arrayOf(seriesId))
             throw error
         } finally { competitionStore.close() }
+        autosaveCareer(careerId)
         return MatchSimulationSummary(
             (if(isBracket)"national-bracket:" else "national:")+sourceId,home.name,away.name,winnerName,
             homeWins,awayWins,isDraw,result.optString("engineVersion","stage6-engine"),
@@ -248,6 +250,11 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             playerSummaries(last.getJSONArray("homePlayers"),home,heroes),
             playerSummaries(last.getJSONArray("awayPlayers"),away,heroes),draftActions(games,home.name,away.name,heroes),events
         )
+    }
+
+    private fun autosaveCareer(careerId: Long) {
+        val hasSave = readableDatabase.rawQuery("SELECT 1 FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst() }
+        if (hasSave) Stage7SystemsStore(appContext).use { it.createSaveSnapshot(careerId, true) }
     }
 
     fun userTeam(careerId:Long):String? =
@@ -316,6 +323,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
                 c.getInt(4).toString(),c.getString(5),c.getString(6))
         }
         require(fixture[5]=="SCHEDULED") { "Fixture ini bukan jadwal yang menunggu simulasi." }
+        autosaveCareer(careerId)
         val bestOf=fixture[4].toInt()
         require(bestOf in 1..9 && (bestOf%2==1 || bestOf==2)) { "Format BO" + bestOf + " belum didukung engine." }
         val heroes=loadHeroes(db)
@@ -383,6 +391,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             recordFixtureResult(db,fixtureId,fixture[0],fixture[2],fixture[6],bestOf,homeWins,awayWins,isDraw,seriesId,now)
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
+        autosaveCareer(careerId)
         return MatchSimulationSummary(
             fixtureId,home.name,away.name,winnerName,homeWins,awayWins,isDraw,
             result.optString("engineVersion","stage6-engine"),homeFinal,awayFinal,
@@ -401,6 +410,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
                 c.getInt(5).toString(),c.getString(6))
         }
         require(node[6]=="READY") { "Playoff match ini belum siap disimulasikan." }
+        autosaveCareer(careerId)
         val bestOf=node[5].toInt()
         require(bestOf in setOf(1,3,5,7,9)) { "Format playoff BO" + bestOf + " belum didukung." }
         val heroes=loadHeroes(db)
@@ -473,6 +483,7 @@ class MatchEngineStore(context:Context):GameDatabase(context) {
             db.delete("match_series","id=?",arrayOf(seriesId))
             throw error
         } finally { competitionStore.close() }
+        autosaveCareer(careerId)
         return summary
     }
 

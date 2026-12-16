@@ -307,9 +307,76 @@ object PackageArchiveCodec {
         val root = JsonParser.parseString(json).asJsonObject
         val manifest = root.getAsJsonObject("manifest") ?: error("manifest is required")
         manifest.addProperty("package_id", newPackageId)
+        val idMaps = collections.associateWith { collection ->
+            root.get(collection)?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { element ->
+                element.takeIf { it.isJsonObject }?.asJsonObject?.let { row ->
+                    string(row, "id").takeIf(String::isNotBlank)?.let { oldId ->
+                        oldId to "${newPackageId.take(16)}:${collection.take(8)}:${sha256("$newPackageId|$collection|$oldId".toByteArray(Charsets.UTF_8)).take(16)}"
+                    }
+                }
+            }?.toMap().orEmpty()
+        }
+        fun remap(target: String, value: String): String = idMaps[target]?.get(value) ?: value
+        collections.forEach { collection ->
+            root.get(collection)?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { element ->
+                if (element.isJsonObject) {
+                    val row = element.asJsonObject
+                    val oldId = string(row, "id")
+                    if (oldId.isNotBlank()) row.addProperty("id", remap(collection, oldId))
+                }
+            }
+        }
+        fun remapField(collection: String, field: String, target: String) {
+            root.get(collection)?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { element ->
+                if (element.isJsonObject) {
+                    val row = element.asJsonObject
+                    if (row.has(field) && !row.get(field).isJsonNull) row.addProperty(field, remap(target, string(row, field)))
+                }
+            }
+        }
+        remapField("ownership_history", "organization_id", "organizations")
+        remapField("ownership_history", "owner_id", "owners")
+        remapField("teams", "organization_id", "organizations")
+        remapField("player_citizenships", "player_id", "players")
+        remapField("player_attributes", "player_id", "players")
+        remapField("player_hero_proficiency", "player_id", "players")
+        remapField("player_hero_proficiency", "hero_id", "heroes")
+        remapField("staff_attributes", "staff_id", "staff")
+        remapField("team_staff", "team_id", "teams")
+        remapField("team_staff", "staff_id", "staff")
+        remapField("roster_registrations", "team_id", "teams")
+        remapField("roster_registrations", "player_id", "players")
+        remapField("facilities", "organization_id", "organizations")
+        remapField("news_items", "organization_id", "organizations")
+        remapField("news_items", "team_id", "teams")
+        remapField("news_items", "player_id", "players")
+        remapField("rivalries", "organization_a_id", "organizations")
+        remapField("rivalries", "organization_b_id", "organizations")
+        root.get("awards")?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { element ->
+            if (element.isJsonObject) {
+                val row = element.asJsonObject
+                val target = when (string(row, "recipient_type")) {
+                    "PLAYER" -> "players"; "TEAM" -> "teams"; "ORGANIZATION" -> "organizations"
+                    "OWNER" -> "owners"; "STAFF" -> "staff"; else -> null
+                }
+                if (target != null) row.addProperty("recipient_id", remap(target, string(row, "recipient_id")))
+            }
+        }
+        listOf("hall_of_fame_entries", "records").forEach { collection ->
+            root.get(collection)?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { element ->
+                if (element.isJsonObject) {
+                    val row = element.asJsonObject
+                    val target = when (string(row, "subject_type")) {
+                        "PLAYER" -> "players"; "TEAM" -> "teams"; "ORGANIZATION" -> "organizations"
+                        "OWNER" -> "owners"; "STAFF" -> "staff"; "HERO" -> "heroes"; else -> null
+                    }
+                    if (target != null) row.addProperty("subject_id", remap(target, string(row, "subject_id")))
+                }
+            }
+        }
         val duplicated = root.toString()
         val issues = validate(duplicated)
-        require(issues.isEmpty()) { issues.joinToString("\n") }
+        require(issues.isEmpty()) { issues.joinToString("\\n") }
         return duplicated
     }
 

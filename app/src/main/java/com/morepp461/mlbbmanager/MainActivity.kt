@@ -118,7 +118,7 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
                         busy=true; error=null; notice=null
                         scope.launch {
                             runCatching { withContext(Dispatchers.IO){store.startCareer(options)} }
-                                .onSuccess { home=it; page="CAREER"; notice="Career berhasil dibuat dan disimpan secara lokal." }
+                                .onSuccess { home=it; page="CAREER"; notice="Career berhasil dibuat dan disimpan secara lokal."; refresh() }
                                 .onFailure { error=it.message ?: "Career gagal dibuat." }
                             busy=false
                         }

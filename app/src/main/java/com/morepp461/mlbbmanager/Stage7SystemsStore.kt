@@ -599,9 +599,19 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             while (true) {
                 val entry = zip.nextEntry ?: break
                 require(!entry.isDirectory && entry.name in setOf("manifest.json", "save.json")) { "Unexpected save archive entry" }
-                val bytes = zip.readBytes()
-                total += bytes.size
-                require(total <= 50 * 1024 * 1024) { "Save archive exceeds 50 MiB" }
+                val entryLimit = if (entry.name == "manifest.json") 1024 * 1024 else 50 * 1024 * 1024
+                val buffer = ByteArray(8192)
+                val output = ByteArrayOutputStream()
+                var entryBytes = 0
+                while (true) {
+                    val read = zip.read(buffer)
+                    if (read < 0) break
+                    entryBytes += read
+                    total += read
+                    require(entryBytes <= entryLimit && total <= 50 * 1024 * 1024) { "Save archive exceeds its size limit" }
+                    output.write(buffer, 0, read)
+                }
+                val bytes = output.toByteArray()
                 if (entry.name == "manifest.json") { require(manifestBytes == null); manifestBytes = bytes }
                 else { require(saveBytes == null); saveBytes = bytes }
                 zip.closeEntry()
@@ -646,7 +656,10 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                         when {
                             value == org.json.JSONObject.NULL -> values.putNull(key)
                             value is org.json.JSONObject && value.has("__blob_base64") -> values.put(key, Base64.decode(value.getString("__blob_base64"), Base64.NO_WRAP))
-                            value is Number -> values.put(key, value.toString().toLongOrNull() ?: value.toDouble())
+                            value is Number -> {
+                                val number = value.toDouble()
+                                if (number % 1.0 == 0.0) values.put(key, number.toLong()) else values.put(key, number)
+                            }
                             value is Boolean -> values.put(key, if (value) 1 else 0)
                             else -> values.put(key, value.toString())
                         }

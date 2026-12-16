@@ -397,6 +397,9 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
             """SELECT 1 FROM staff_contract_terms sc JOIN staff s ON s.id=sc.staff_id JOIN organizations o ON o.id=sc.organization_id
                WHERE s.package_id=? OR o.package_id=? LIMIT 1""",
             """SELECT 1 FROM competition_entries ce JOIN teams t ON t.id=ce.team_id WHERE t.package_id=? LIMIT 1""",
+            """SELECT 1 FROM career_slot_replacements csr JOIN organizations o
+               ON o.id=csr.new_organization_id OR o.id=csr.replaced_organization_id
+               WHERE o.package_id=? LIMIT 1""",
             """SELECT 1 FROM team_lineup_members lm JOIN teams t ON t.id=lm.team_id JOIN players p ON p.id=lm.player_id
                WHERE t.package_id=? OR p.package_id=? LIMIT 1""",
             """SELECT 1 FROM match_player_stats ms JOIN players p ON p.id=ms.player_id WHERE p.package_id=? LIMIT 1"""

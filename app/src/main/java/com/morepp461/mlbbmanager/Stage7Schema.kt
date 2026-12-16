@@ -187,6 +187,12 @@ internal object Stage7Schema {
                     CHECK(archive_status IN ('ACTIVE','ARCHIVED','RECOVERY_REQUIRED')),
                 FOREIGN KEY(career_id) REFERENCES careers(id) ON DELETE CASCADE
             )""",
+            """CREATE TABLE IF NOT EXISTS world_baselines(
+                id INTEGER PRIMARY KEY CHECK(id=1), snapshot_path TEXT NOT NULL,
+                checksum_sha256 TEXT NOT NULL CHECK(length(checksum_sha256)=64),
+                schema_version INTEGER NOT NULL, database_package_version TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            )""",
             """CREATE TABLE IF NOT EXISTS save_catalog(
                 save_id TEXT PRIMARY KEY, career_id INTEGER NOT NULL UNIQUE,
                 display_name TEXT NOT NULL, manager_name TEXT NOT NULL DEFAULT '',

@@ -215,20 +215,24 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         addRows("records", "records", "package_id=?", arrayOf(packageId))
         val json = root.toString()
         val jsonBytes = json.toByteArray(Charsets.UTF_8)
+        val assetRoot = File(appContext.filesDir, "community-packages/$packageId/assets")
+        val assets = linkedMapOf<String, ByteArray>()
+        if (assetRoot.isDirectory) assetRoot.walkTopDown().filter { it.isFile }.forEach { file ->
+            val relative = file.relativeTo(File(appContext.filesDir, "community-packages/$packageId")).invariantSeparatorsPath
+            require(relative.startsWith("assets/") && !relative.contains("..")) { "Unsafe package asset path" }
+            require(file.length() <= 10L * 1024L * 1024L) { "Package asset exceeds 10 MiB" }
+            assets[relative] = file.readBytes()
+        }
         val archiveManifest = org.json.JSONObject()
             .put("format", "MLBBM-PACKAGE-1")
             .put("package_id", packageId)
             .put("version", manifest.getString("version"))
-            .put("checksum_sha256", sha256(jsonBytes))
+            .put("checksum_sha256", packageArchiveChecksum(jsonBytes, assets))
         ZipOutputStream(output).use { zip ->
             zip.putNextEntry(ZipEntry("manifest.json")); zip.write(archiveManifest.toString().toByteArray(Charsets.UTF_8)); zip.closeEntry()
             zip.putNextEntry(ZipEntry("package.json")); zip.write(jsonBytes); zip.closeEntry()
-            val assetRoot = File(appContext.filesDir, "community-packages/$packageId/assets")
-            if (assetRoot.isDirectory) assetRoot.walkTopDown().filter { it.isFile }.forEach { file ->
-                val relative = file.relativeTo(File(appContext.filesDir, "community-packages/$packageId")).invariantSeparatorsPath
-                require(relative.startsWith("assets/") && !relative.contains("..")) { "Unsafe package asset path" }
-                require(file.length() <= 10L * 1024L * 1024L) { "Package asset exceeds 10 MiB" }
-                zip.putNextEntry(ZipEntry(relative)); file.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
+            assets.toSortedMap().forEach { (path, bytes) ->
+                zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry()
             }
         }
     }
@@ -1465,6 +1469,18 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             }
         }
         return result
+    }
+
+    private fun packageArchiveChecksum(packageJson: ByteArray, assets: Map<String, ByteArray>): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        digest.update(packageJson)
+        assets.toSortedMap().forEach { (path, bytes) ->
+            digest.update(0.toByte())
+            digest.update(path.toByteArray(Charsets.UTF_8))
+            digest.update(0.toByte())
+            digest.update(bytes)
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun sha256(bytes: ByteArray): String =

@@ -7,6 +7,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -26,6 +27,7 @@ object PackageArchiveCodec {
     fun read(file: File): EditorPackage {
         require(file.isFile && file.length() <= MAX_TOTAL.toLong()) { "Package file is missing or too large" }
         var json: String? = null
+        var manifest: String? = null
         val assets = linkedMapOf<String, ByteArray>()
         var total = 0
         var count = 0
@@ -41,6 +43,10 @@ object PackageArchiveCodec {
                 total += bytes.size
                 require(total <= MAX_TOTAL) { "Expanded package is too large" }
                 when {
+                    path == "manifest.json" -> {
+                        require(manifest == null) { "Duplicate manifest.json" }
+                        manifest = bytes.toString(Charsets.UTF_8)
+                    }
                     path == "package.json" -> {
                         require(json == null && bytes.size <= MAX_JSON) { "Invalid or oversized package.json" }
                         json = bytes.toString(Charsets.UTF_8)
@@ -55,6 +61,14 @@ object PackageArchiveCodec {
             }
         }
         val content = requireNotNull(json) { "package.json is missing" }
+        manifest?.let { raw ->
+            val metadata = JsonParser.parseString(raw).asJsonObject
+            require(string(metadata, "format") == "MLBBM-PACKAGE-1") { "Unsupported package archive manifest" }
+            require(string(metadata, "checksum_sha256") == sha256(content.toByteArray(Charsets.UTF_8))) { "Package archive checksum verification failed" }
+            val packageManifest = JsonParser.parseString(content).asJsonObject.getAsJsonObject("manifest")
+            require(string(metadata, "package_id") == string(packageManifest, "package_id") &&
+                string(metadata, "version") == string(packageManifest, "version")) { "Package archive identity does not match package.json" }
+        }
         val issues = validate(content, assets)
         require(issues.isEmpty()) { issues.joinToString("\n") }
         return EditorPackage(content, assets)
@@ -63,9 +77,19 @@ object PackageArchiveCodec {
     fun write(file: File, json: String, assets: Map<String, ByteArray> = emptyMap()) {
         val issues = validate(json, assets)
         require(issues.isEmpty()) { issues.joinToString("\n") }
+        val root = JsonParser.parseString(json).asJsonObject
+        val packageManifest = root.getAsJsonObject("manifest")
+        val packageBytes = json.toByteArray(Charsets.UTF_8)
+        val archiveManifest = JsonObject().apply {
+            addProperty("format", "MLBBM-PACKAGE-1")
+            addProperty("package_id", string(packageManifest, "package_id"))
+            addProperty("version", string(packageManifest, "version"))
+            addProperty("checksum_sha256", sha256(packageBytes))
+        }
         ZipOutputStream(FileOutputStream(file)).use { zip ->
+            zip.putNextEntry(ZipEntry("manifest.json")); zip.write(archiveManifest.toString().toByteArray(Charsets.UTF_8)); zip.closeEntry()
             zip.putNextEntry(ZipEntry("package.json"))
-            zip.write(json.toByteArray(Charsets.UTF_8))
+            zip.write(packageBytes)
             zip.closeEntry()
             assets.toSortedMap().forEach { (path, bytes) ->
                 require(safePath(path) && assetPath(path) && bytes.size <= MAX_ASSET) { "Invalid asset: $path" }
@@ -265,6 +289,9 @@ object PackageArchiveCodec {
         if (result.size == 1) result += "No manifest or record-level differences found."
         return result
     }
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private fun string(obj: JsonObject?, key: String) = obj?.get(key)?.takeIf { !it.isJsonNull }?.let { runCatching { it.asString.trim() }.getOrDefault("") } ?: ""
     private fun identity(row: JsonObject): String {

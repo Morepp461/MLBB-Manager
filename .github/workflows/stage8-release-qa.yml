@@ -114,8 +114,9 @@ jobs:
             adb install -r "$RELEASE_APK"
             adb shell monkey -p com.morepp461.mlbbmanager 1
             sleep 8
-            adb shell pidof com.morepp461.mlbbmanager
-            adb logcat -d -t 4000 > "$RUNNER_TEMP/release-logcat.txt"
+            APP_PID="$(adb shell pidof com.morepp461.mlbbmanager | tr -d '\r')"
+            test -n "$APP_PID"
+            adb logcat --pid="$APP_PID" -d > "$RUNNER_TEMP/release-logcat.txt"
             if grep -E "FATAL EXCEPTION|Fatal signal" "$RUNNER_TEMP/release-logcat.txt"; then
               echo "Release launch crashed."
               exit 1

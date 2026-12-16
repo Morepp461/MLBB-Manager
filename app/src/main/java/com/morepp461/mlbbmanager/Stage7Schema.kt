@@ -260,12 +260,12 @@ internal object Stage7Schema {
     }
 
     private fun ensureColumn(db: SQLiteDatabase, table: String, column: String, definition: String) {
-        val exists = db.rawQuery("PRAGMA table_info(\\"$table\\")", null).use { cursor ->
+        val exists = db.rawQuery("PRAGMA table_info(\"$table\")", null).use { cursor ->
             var found = false
             while (cursor.moveToNext()) if (cursor.getString(1) == column) found = true
             found
         }
-        if (!exists) db.execSQL("ALTER TABLE \\"$table\\" ADD COLUMN \\"$column\\" $definition")
+        if (!exists) db.execSQL("ALTER TABLE \"$table\" ADD COLUMN \"$column\" $definition")
     }
 
     private fun rebuildSaveHistoryTable(db: SQLiteDatabase, table: String, createSql: String) {

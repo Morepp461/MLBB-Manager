@@ -839,13 +839,17 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             Triple(it.getString(0), it.getInt(1), if (it.isNull(2)) "" else it.getString(2))
         }
         require(save.second in 1..60)
-        val tables = careerScopedTables(db)
-        val payload = org.json.JSONObject().put("schema_version", 14).put("career_id", careerId)
+        val managerId = db.rawQuery("SELECT manager_id FROM career_context WHERE career_id=?", arrayOf(careerId.toString())).use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+        val tables = worldSnapshotTables(db)
+        val payload = org.json.JSONObject().put("schema_version", 15).put("career_id", careerId)
         val tableData = org.json.JSONObject()
         tables.forEach { table ->
             val rows = org.json.JSONArray()
-            val query = if (table == "careers") "SELECT * FROM careers WHERE id=?" else "SELECT * FROM \"$table\" WHERE career_id=?"
-            db.rawQuery(query, arrayOf(careerId.toString())).use { cursor ->
+            val selection = snapshotSelection(db, table, careerId, managerId)
+            val query = "SELECT * FROM \"$table\"" + (selection.first?.let { " WHERE $it" } ?: "")
+            db.rawQuery(query, selection.second).use { cursor ->
                 while (cursor.moveToNext()) {
                     val row = org.json.JSONObject()
                     for (index in 0 until cursor.columnCount) {
@@ -878,12 +882,13 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         try {
             db.insertOrThrow("save_snapshots", null, ContentValues().apply {
                 put("id", snapshotId); put("save_id", save.first); put("snapshot_path", destination.absolutePath)
-                put("checksum_sha256", checksum); put("schema_version", 14); put("created_at", now)
+                put("checksum_sha256", checksum); put("schema_version", 15); put("created_at", now)
                 put("is_known_good", if (knownGood) 1 else 0)
             })
             db.update("save_slots", ContentValues().apply {
                 put("checksum_sha256", checksum); put("last_saved_at", now)
             }, "save_id=?", arrayOf(save.first))
+            syncSaveCatalog(db, careerId, now)
             db.insertOrThrow("save_event_log", null, ContentValues().apply {
                 put("id", UUID.randomUUID().toString()); put("save_id", save.first); put("event_type", "SNAPSHOT_CREATED")
                 put("occurred_at", now); put("payload_json", org.json.JSONObject().put("snapshotId", snapshotId).put("checksum", checksum).put("gameDate", save.third).toString())
@@ -902,7 +907,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         require(sha256(bytes) == snapshot.checksumSha256) { "Stored save snapshot checksum mismatch" }
         val manifest = org.json.JSONObject().put("format", "MLBBM-SAVE-1")
             .put("save_id", snapshot.saveId).put("career_id", careerId)
-            .put("schema_version", 14).put("checksum_sha256", snapshot.checksumSha256)
+            .put("schema_version", 15).put("checksum_sha256", snapshot.checksumSha256)
             .put("created_at", snapshot.createdAt)
         ZipOutputStream(output).use { zip ->
             zip.putNextEntry(ZipEntry("manifest.json")); zip.write(manifest.toString().toByteArray(Charsets.UTF_8)); zip.closeEntry()
@@ -929,7 +934,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 require(sha256(bytes) == candidate.checksum) { "Snapshot checksum mismatch" }
                 val payload = org.json.JSONObject(bytes.toString(Charsets.UTF_8))
                 require(payload.optLong("career_id", -1L) == careerId && candidate.saveId.isNotBlank()) { "Snapshot career identity mismatch" }
-                require(payload.optInt("schema_version") == candidate.schemaVersion && candidate.schemaVersion in 13..14) {
+                require(payload.optInt("schema_version") == candidate.schemaVersion && candidate.schemaVersion in 13..15) {
                     "Snapshot schema version is unsupported"
                 }
                 val manifest = org.json.JSONObject()

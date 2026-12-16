@@ -35,13 +35,22 @@ class PackageArchiveCodecTest {
         file.delete()
     }
 
-    @Test fun duplicateChangesOnlyPackageIdentityAndPreservesProvenance() {
-        val duplicated = PackageArchiveCodec.duplicate(valid, "community.copy")
+    @Test fun duplicateRemapsIdsAndReferencesAndPreservesProvenance() {
+        val source = """{"manifest":{"package_id":"community.qa","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"CC0-1.0","source_name":"QA fixture","author":"QA"},"organizations":[{"id":"org-1","name":"Org"}],"teams":[{"id":"team-1","name":"Team","team_type":"FIRST","organization_id":"org-1"}],"players":[{"id":"player-1","display_name":"Player"}],"facilities":[{"id":"facility-1","organization_id":"org-1","facility_type":"TRAINING","level":1,"condition_percent":90}]}"""
+        val duplicated = PackageArchiveCodec.duplicate(source, "community.copy")
         val parsed = com.google.gson.JsonParser.parseString(duplicated).asJsonObject
         val manifest = parsed.getAsJsonObject("manifest")
         assertEquals("community.copy", manifest.get("package_id").asString)
         assertEquals("QA", manifest.get("author").asString)
         assertEquals("QA fixture", manifest.get("source_name").asString)
+        val organizationId = parsed.getAsJsonArray("organizations")[0].asJsonObject.get("id").asString
+        val team = parsed.getAsJsonArray("teams")[0].asJsonObject
+        val facility = parsed.getAsJsonArray("facilities")[0].asJsonObject
+        assertNotEquals("org-1", organizationId)
+        assertEquals(organizationId, team.get("organization_id").asString)
+        assertEquals(organizationId, facility.get("organization_id").asString)
+        assertNotEquals("team-1", team.get("id").asString)
+        assertNotEquals("player-1", parsed.getAsJsonArray("players")[0].asJsonObject.get("id").asString)
         assertTrue(PackageArchiveCodec.validate(duplicated).isEmpty())
     }
 

@@ -50,12 +50,11 @@ class Stage8OfflineSmokeTest {
             .performScrollTo()
             .performClick()
 
-        val careerStatusLabels = listOf("CAREER STATUS", "STATUS KARIER")
         composeRule.waitUntil(timeoutMillis = 30_000, conditionDescription = "Career overview appears after local career creation") {
-            careerStatusLabels.any {
-                composeRule.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty()
-            }
+            composeRule.onAllNodesWithText("CAREER STATUS").fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onNodeWithTag("career-overview").fetchSemanticsNodeOrNull() != null
         }
+        composeRule.onNodeWithTag("career-overview").assertIsDisplayed()
 
         val modules = listOf(
             "SAVES" to "SAVE",

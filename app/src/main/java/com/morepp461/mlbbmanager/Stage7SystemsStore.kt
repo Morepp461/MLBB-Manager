@@ -819,13 +819,14 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             put("season_number", season); put("last_saved_at", System.currentTimeMillis())
             put("archive_status", "ACTIVE")
         })
+        syncSaveCatalog(db, careerId)
     }
 
     fun autosaveAllActiveSaves(): Int {
         // The app has one active world at a time. Snapshotting every slot here would
         // incorrectly stamp the currently loaded world onto every career save.
         val activeCareer = helper.readableDatabase.rawQuery(
-            "SELECT career_id FROM save_slots WHERE archive_status='ACTIVE' ORDER BY last_saved_at DESC,career_id DESC LIMIT 1",
+            "SELECT career_id FROM save_catalog WHERE archive_status='ACTIVE' ORDER BY last_saved_at DESC,career_id DESC LIMIT 1",
             null
         ).use { if (it.moveToFirst()) it.getLong(0) else null } ?: return 0
         return if (runCatching { createSaveSnapshot(activeCareer, true) }.isSuccess) 1 else 0

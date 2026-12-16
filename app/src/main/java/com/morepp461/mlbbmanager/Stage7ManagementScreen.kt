@@ -380,6 +380,21 @@ fun Stage7ManagementScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(deal.sponsorName, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                         Text("$${deal.annualValueUsd} USD/year • ${deal.targetType} ${deal.targetValue} • ${deal.status}", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                        if (deal.status == "COMPLETED") {
+                            OutlinedButton(enabled = !busy, onClick = {
+                                val start = runCatching { LocalDate.parse(tickDate).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrNull()
+                                if (start == null) onError("Invalid game date.")
+                                else {
+                                    busy = true
+                                    scope.launch {
+                                        runCatching { withContext(Dispatchers.IO) { store.renewSponsorDeal(careerId, deal.id, start, 365L) } }
+                                            .onSuccess { onMessage("Sponsor contract renewed for another year."); refresh() }
+                                            .onFailure { onError(it.message ?: "Sponsor renewal failed.") }
+                                        busy = false
+                                    }
+                                }
+                            }) { Text("RENEW 1 YEAR") }
+                        }
                         if (deal.status == "ACTIVE") {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Button(enabled = !busy, onClick = { settleSponsor(deal, true) }) { Text("TARGET MET") }

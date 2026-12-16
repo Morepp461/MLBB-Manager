@@ -1318,7 +1318,6 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db: SQLiteDatabase, careerId: Long, organizationId: String, seed: Long,
         academyInvestment: Int, coachStability: Int, cashBalance: Long
     ): Int {
-        if (cashBalance < 250_000L) return 0
         val team = db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1 ORDER BY id LIMIT 1", arrayOf(organizationId)).use {
             if (it.moveToFirst()) it.getString(0) else return 0
         }
@@ -1344,7 +1343,9 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             })
             insertNews(db, careerId, organizationId, "STAFF", "AI staff contract expired", "The staff member returned to the available staff pool.", 100, false, eventId)
         }
+        var actions = expiredStaff.size
         val salaryBudget = (cashBalance / 4L).coerceAtLeast(0L)
+        if (salaryBudget < 35_000L) return actions
         for (specialization in priorities) {
             val alreadyStaffed = db.rawQuery(
                 """SELECT 1 FROM team_staff ts JOIN staff_contract_terms ct ON ct.staff_id=ts.staff_id
@@ -1393,9 +1394,9 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             })
             insertNews(db, careerId, organizationId, "STAFF", "AI organization hires " + specialization.lowercase().replace('_', ' '),
                 "A two-season staff agreement has been completed.", 100, false, eventId)
-            return 1
+            return actions + 1
         }
-        return 0
+        return actions
     }
 
     private fun resolveBankruptcy(db: SQLiteDatabase, careerId: Long, organizationId: String, at: Long, eventId: String) {

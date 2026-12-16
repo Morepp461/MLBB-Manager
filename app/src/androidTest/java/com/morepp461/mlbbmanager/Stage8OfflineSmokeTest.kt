@@ -1,6 +1,7 @@
 package com.morepp461.mlbbmanager
 
 import android.content.pm.ActivityInfo
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodes
@@ -9,12 +10,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.waitUntil
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import androidx.test.ext.junit.runners.AndroidJUnit4
 
 @RunWith(AndroidJUnit4::class)
 class Stage8OfflineSmokeTest {
@@ -55,11 +56,16 @@ class Stage8OfflineSmokeTest {
         modules.forEach { module ->
             composeRule.onAllNodesWithText(module).onFirst().performClick()
             composeRule.waitUntil(timeoutMillis = 10_000) {
-                composeRule.onAllNodesWithText(module).fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithText(module).fetchSemanticsNodes().size >= 2
+            }
+            if (module == "SAVES") {
+                composeRule.onAllNodesWithText("CAREER SAVE SLOTS").assertCountEquals(1)
             }
         }
 
-        composeRule.onAllNodesWithText("CAREER SAVE SLOTS").fetchSemanticsNodes()
-        assertTrue("The local save screen must remain reachable", true)
+        assertTrue(
+            "The Database Editor screen must remain visible after navigation",
+            composeRule.onAllNodesWithText("DATABASE EDITOR").fetchSemanticsNodes().size >= 2
+        )
     }
 }

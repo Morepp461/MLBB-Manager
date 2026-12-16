@@ -378,7 +378,7 @@ fun Stage7ManagementScreen(
                         val penalty = sponsorPenalty.toLongOrNull() ?: 0L
                         val days = sponsorDurationDays.toLongOrNull()
                         val start = runCatching { LocalDate.parse(tickDate).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrNull()
-                        if (organizationId == null || sponsorName.isBlank() || annual == null || annual < 0 || bonus < 0 || target < 0 || penalty < 0 || days == null || days <= 0 || start == null || sponsorTargetType.isBlank()) {
+                        if (organizationId == null || sponsorName.isBlank() || annual == null || annual < 0 || bonus < 0 || target < 0 || penalty < 0 || days == null || days !in 1L..36_500L || start == null || sponsorTargetType.isBlank()) {
                             onError("Complete the sponsor fields with valid values.")
                         } else {
                             busy = true

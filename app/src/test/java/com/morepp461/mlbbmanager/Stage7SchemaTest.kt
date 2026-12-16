@@ -86,6 +86,42 @@ class Stage7SchemaTest {
     }
 
     @Test
+    fun upgradesV15DatabaseWithoutDroppingExistingFacilityRows() {
+        val context = context()
+        val original = GameDatabase(context)
+        val oldDb = original.writableDatabase
+        val organizationId = oldDb.rawQuery("SELECT id FROM organizations ORDER BY id LIMIT 1", null).use {
+            assertTrue(it.moveToFirst()); it.getString(0)
+        }
+        oldDb.insertOrThrow("facilities", null, android.content.ContentValues().apply {
+            put("id", "legacy-facility-v15")
+            put("organization_id", organizationId)
+            put("facility_type", "TRAINING")
+            put("level", 1)
+            put("condition_percent", 80)
+        })
+        oldDb.version = 15
+        original.close()
+
+        val upgraded = GameDatabase(context)
+        val db = upgraded.writableDatabase
+        assertEquals(16, db.version)
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM facilities WHERE id='legacy-facility-v15'", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        val columns = mutableSetOf<String>()
+        db.rawQuery("PRAGMA table_info(facilities)", null).use { cursor ->
+            while (cursor.moveToNext()) columns += cursor.getString(1)
+        }
+        assertTrue(columns.containsAll(listOf("source_id", "package_id")))
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=16", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertTrue(upgraded.verifyIntegrity().isEmpty())
+        upgraded.close()
+    }
+
+    @Test
     fun editorValidationRejectsDuplicateIdsAndProtectedCompetitionFields() {
         val store = Stage7SystemsStore(context())
         val issues = store.validateEditorRecords(listOf(

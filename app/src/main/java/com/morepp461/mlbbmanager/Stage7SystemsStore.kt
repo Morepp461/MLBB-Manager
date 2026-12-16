@@ -1202,6 +1202,119 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         return selected
     }
 
+    private fun globalWorldTables(db: SQLiteDatabase): List<String> =
+        worldSnapshotTables(db).filter { table ->
+            table != "careers" && table != "save_slots" &&
+                !hasColumn(db, table, "career_id") &&
+                !hasColumn(db, table, "manager_id") &&
+                table != "manager_profiles" && table != "manager_contract_terms"
+        }
+
+    fun ensureWorldBaseline(): Boolean {
+        val db = helper.writableDatabase
+        val exists = db.rawQuery("SELECT 1 FROM world_baselines WHERE id=1", null).use { it.moveToFirst() }
+        if (exists) return false
+        val saveCount = db.rawQuery("SELECT COUNT(*) FROM save_catalog", null).use { it.moveToFirst(); it.getInt(0) }
+        require(saveCount == 0) { "A world baseline cannot be inferred safely from an existing career. Export or load its save before creating a new isolated career." }
+        val packageVersion = db.rawQuery(
+            "SELECT version FROM database_packages WHERE is_active=1 ORDER BY created_at DESC LIMIT 1", null
+        ).use { if (it.moveToFirst()) it.getString(0) else "bundled" }
+        val tableData = org.json.JSONObject()
+        globalWorldTables(db).forEach { table ->
+            val rows = org.json.JSONArray()
+            db.rawQuery("SELECT * FROM \"$table\"", null).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val row = org.json.JSONObject()
+                    for (index in 0 until cursor.columnCount) {
+                        val name = cursor.getColumnName(index)
+                        when (cursor.getType(index)) {
+                            Cursor.FIELD_TYPE_NULL -> row.put(name, org.json.JSONObject.NULL)
+                            Cursor.FIELD_TYPE_INTEGER -> row.put(name, cursor.getLong(index))
+                            Cursor.FIELD_TYPE_FLOAT -> row.put(name, cursor.getDouble(index))
+                            Cursor.FIELD_TYPE_BLOB -> row.put(name, org.json.JSONObject().put("__blob_base64", Base64.encodeToString(cursor.getBlob(index), Base64.NO_WRAP)))
+                            else -> row.put(name, cursor.getString(index))
+                        }
+                    }
+                    rows.put(row)
+                }
+            }
+            tableData.put(table, rows)
+        }
+        val bytes = org.json.JSONObject().put("schema_version", 15).put("database_package_version", packageVersion)
+            .put("tables", tableData).toString().toByteArray(Charsets.UTF_8)
+        val checksum = sha256(bytes)
+        val directory = File(appContext.filesDir, "saves")
+        require(directory.mkdirs() || directory.isDirectory) { "Cannot create baseline directory" }
+        val destination = File(directory, "world-baseline-v15.json")
+        val temporary = File(directory, "world-baseline-v15.tmp")
+        FileOutputStream(temporary).use { output -> output.write(bytes); output.fd.sync() }
+        require(temporary.renameTo(destination)) { "Atomic world baseline commit failed" }
+        db.insertOrThrow("world_baselines", null, ContentValues().apply {
+            put("id", 1); put("snapshot_path", destination.absolutePath); put("checksum_sha256", checksum)
+            put("schema_version", 15); put("database_package_version", packageVersion); put("created_at", System.currentTimeMillis())
+        })
+        return true
+    }
+
+    fun resetToWorldBaselineIfSavesExist(): Boolean {
+        val db = helper.writableDatabase
+        val saveCount = db.rawQuery("SELECT COUNT(*) FROM save_catalog", null).use { it.moveToFirst(); it.getInt(0) }
+        if (saveCount == 0) return false
+        val baseline = db.rawQuery(
+            "SELECT snapshot_path,checksum_sha256,schema_version,database_package_version FROM world_baselines WHERE id=1", null
+        ).use { cursor ->
+            require(cursor.moveToFirst()) {
+                "This installation has legacy saves but no original-world baseline. Load or export those saves before starting another career."
+            }
+            arrayOf(cursor.getString(0), cursor.getString(1), cursor.getInt(2).toString(), cursor.getString(3))
+        }
+        val currentPackageVersion = db.rawQuery(
+            "SELECT version FROM database_packages WHERE is_active=1 ORDER BY created_at DESC LIMIT 1", null
+        ).use { if (it.moveToFirst()) it.getString(0) else "bundled" }
+        require(currentPackageVersion == baseline[3]) { "The active database package differs from the saved world baseline; refresh the baseline before starting another career." }
+        val file = File(baseline[0])
+        require(file.isFile) { "The original-world baseline file is missing" }
+        val bytes = file.readBytes()
+        require(sha256(bytes) == baseline[1]) { "The original-world baseline checksum is invalid" }
+        val payload = org.json.JSONObject(bytes.toString(Charsets.UTF_8))
+        require(payload.optInt("schema_version") == baseline[2].toInt() && payload.optInt("schema_version") == 15) {
+            "The original-world baseline schema is not compatible"
+        }
+        val tableData = payload.getJSONObject("tables")
+        val globalTables = globalWorldTables(db)
+        require(tableData.keys().asSequence().all { it in globalTables }) { "Baseline contains unsupported world tables" }
+        db.beginTransaction()
+        try {
+            db.execSQL("PRAGMA defer_foreign_keys=ON")
+            worldSnapshotTables(db).forEach { table -> db.delete(table, null, null) }
+            globalTables.forEach { table ->
+                val rows = tableData.optJSONArray(table) ?: return@forEach
+                for (index in 0 until rows.length()) {
+                    val row = rows.getJSONObject(index)
+                    val values = ContentValues()
+                    val keys = row.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val value = row.get(key)
+                        when {
+                            value == org.json.JSONObject.NULL -> values.putNull(key)
+                            value is org.json.JSONObject && value.has("__blob_base64") -> values.put(key, Base64.decode(value.getString("__blob_base64"), Base64.NO_WRAP))
+                            value is Number -> {
+                                val number = value.toDouble()
+                                if (number % 1.0 == 0.0) values.put(key, number.toLong()) else values.put(key, number)
+                            }
+                            value is Boolean -> values.put(key, if (value) 1 else 0)
+                            else -> values.put(key, value.toString())
+                        }
+                    }
+                    db.insertOrThrow(table, null, values)
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        return true
+    }
+
     private fun worldSnapshotTables(db: SQLiteDatabase): List<String> {
         val protected = setOf(
             "official_competition_slots", "competition_rules", "official_competition_rules",
@@ -1209,7 +1322,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             "registration_eligibility_rules", "competition_format_profiles",
             "database_packages", "data_sources", "regions", "countries", "languages",
             "game_roles", "heroes", "competitions", "migration_history",
-            "save_catalog", "save_snapshots", "save_event_log", "editor_package_revisions",
+            "save_catalog", "save_snapshots", "save_event_log", "world_baselines", "editor_package_revisions",
             "android_metadata"
         )
         val result = mutableListOf<String>()

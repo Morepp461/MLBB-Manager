@@ -132,6 +132,48 @@ class Stage7SystemsStoreTest {
     }
 
     @Test
+    fun aiWorldTickMaintainsSeparateFirstTeamAndAcademyStaff() {
+        val context = context()
+        val (careerId, _) = createCareer(context)
+        val db = GameDatabase(context).writableDatabase
+        val target = db.rawQuery(
+            """SELECT t.organization_id,
+                      MAX(CASE WHEN t.team_type='FIRST' THEN t.id END),
+                      MAX(CASE WHEN t.team_type='ACADEMY' THEN t.id END)
+               FROM teams t WHERE t.is_active=1 GROUP BY t.organization_id
+               HAVING SUM(CASE WHEN t.team_type='FIRST' THEN 1 ELSE 0 END)>0
+                  AND SUM(CASE WHEN t.team_type='ACADEMY' THEN 1 ELSE 0 END)>0
+               ORDER BY t.organization_id LIMIT 1""", null
+        ).use { assertTrue(it.moveToFirst()); Triple(it.getString(0), it.getString(1), it.getString(2)) }
+        val now = java.time.LocalDate.parse("2026-12-16").atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+        db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
+            put("career_id", careerId); put("organization_id", target.first); put("cash_balance_usd", 10_000_000)
+            put("insolvency_days", 0); put("status", "ACTIVE"); put("last_review_at", now); put("updated_at", now)
+        }, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
+        db.insertWithOnConflict("organization_ai_profiles", null, ContentValues().apply {
+            put("career_id", careerId); put("organization_id", target.first); put("academy_investment", 90)
+            put("coach_stability", 80); put("board_patience", 50); put("transfer_aggressiveness", 10)
+            put("updated_at", now)
+        }, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
+        listOf("qa-ai-head-coach-a", "qa-ai-head-coach-b").forEachIndexed { index, id ->
+            db.insertOrThrow("staff", null, ContentValues().apply {
+                put("id", id); put("display_name", "QA AI Coach $index"); put("specialization", "HEAD_COACH"); put("is_fictional", 1)
+            })
+        }
+        val store = Stage7SystemsStore(context)
+        store.advanceWorldTick(careerId, "2026-12-16", 556677L)
+        assertTrue(db.rawQuery(
+            "SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='AI_STAFF_HIRED' AND json_extract(payload_json,'$.teamType')='ACADEMY'",
+            arrayOf(careerId.toString())
+        ).use { it.moveToFirst(); it.getInt(0) } > 0)
+        assertTrue(db.rawQuery(
+            "SELECT COUNT(*) FROM team_staff WHERE team_id=? AND role='HEAD_COACH' AND ends_at IS NULL",
+            arrayOf(target.third)
+        ).use { it.moveToFirst(); it.getInt(0) } > 0)
+        store.close()
+    }
+
+    @Test
     fun worldTickIsIdempotentForTheSameCareerDateEvenWithDifferentSeed() {
         val context = context()
         val (careerId, _) = createCareer(context)

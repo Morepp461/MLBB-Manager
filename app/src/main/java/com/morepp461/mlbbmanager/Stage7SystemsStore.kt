@@ -224,14 +224,14 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 state = nextRandom(state)
                 val cash = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getLong(0) else db.rawQuery("SELECT COALESCE(SUM(balance_usd),0) FROM finance_accounts WHERE organization_id=?", arrayOf(orgId)).use { accounts -> accounts.moveToFirst(); accounts.getLong(0) } }
                 db.insertWithOnConflict("organization_ai_profiles", null, ContentValues().apply { put("career_id", careerId); put("organization_id", orgId); put("updated_at", System.currentTimeMillis()) }, SQLiteDatabase.CONFLICT_IGNORE)
-                val profile = db.rawQuery("SELECT financial_conservatism,academy_investment,board_patience FROM organization_ai_profiles WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use {
-                    if (it.moveToFirst()) Triple(it.getInt(0), it.getInt(1), it.getInt(2)) else Triple(50, 50, 50)
+                val profile = db.rawQuery("SELECT transfer_aggressiveness,academy_investment,youth_preference,board_patience FROM organization_ai_profiles WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use {
+                    if (it.moveToFirst()) intArrayOf(it.getInt(0), it.getInt(1), it.getInt(2), it.getInt(3)) else intArrayOf(50, 50, 50, 50)
                 }
                 val userOrganization = db.rawQuery("SELECT 1 FROM career_context WHERE career_id=? AND current_organization_id=? AND employment_status='EMPLOYED' LIMIT 1", arrayOf(careerId.toString(), orgId)).use { it.moveToFirst() }
-                val aiSignings = if (userOrganization) 0 else runAiOrganizationOperations(db, careerId, orgId, state, profile.first, profile.second, profile.third, cash)
+                val aiSignings = if (userOrganization) 0 else runAiOrganizationOperations(db, careerId, orgId, state, profile[0], profile[2], profile[3], cash)
                 if (aiSignings > 0) events += aiSignings
                 val payrollDaily = db.rawQuery("SELECT COALESCE(SUM(c.salary_usd),0)/365 FROM contracts c WHERE c.organization_id=? AND c.ends_at>=?", arrayOf(orgId, System.currentTimeMillis().toString())).use { it.moveToFirst(); it.getLong(0) }
-                val dailyCost = 100L + ((state ushr 8) % 5000L) + (profile.second * 10L) + payrollDaily
+                val dailyCost = 100L + ((state ushr 8) % 5000L) + (profile[1] * 10L) + payrollDaily
                 insertLedger(db, careerId, orgId, tickId, "WORLD_OPERATIONS", "OPERATING", dailyCost, "EXPENSE", "Daily AI organization operating costs and payroll", System.currentTimeMillis(), seed)
                 val nextCash = cash - dailyCost
                 val insolvencyDays = if (nextCash < 0) {
@@ -261,7 +261,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                     insertNews(db, careerId, orgId, "WORLD", "Organization review completed", "AI management reviewed its roster, staff and financial priorities.", 100, false, tickId)
                     events++
                 }
-                if (profile.first < 0) error("Unreachable profile state")
+                if (profile[0] < 0) error("Unreachable profile state")
             }
             db.update("world_ticks", ContentValues().apply {
                 put("status", "COMPLETED"); put("event_count", events); put("completed_at", System.currentTimeMillis())

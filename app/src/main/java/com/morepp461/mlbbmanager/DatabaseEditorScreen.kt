@@ -101,22 +101,40 @@ fun DatabaseEditorScreen(
                 .onFailure { onError(it.message ?: "Draft save failed.") }
         }
     }
+    fun buildEditedArchive(): ByteArray {
+        val buffer = ByteArrayOutputStream()
+        ZipOutputStream(buffer).use { zip ->
+            zip.putNextEntry(ZipEntry("package.json"))
+            zip.write(packageJson.toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+            packageAssets.toSortedMap().forEach { (path, bytes) ->
+                zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry()
+            }
+        }
+        return buffer.toByteArray()
+    }
+    fun validateEditedPackage() {
+        if (packageJson.isBlank()) { onError("Open a package ZIP before validation."); return }
+        busy = true
+        scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    store.validateCommunityPackage(ByteArrayInputStream(buildEditedArchive()))
+                }
+            }.onSuccess {
+                lastResult = it
+                onMessage("Validation passed for ${it.packageId} v${it.version}. No database changes were made.")
+            }.onFailure { onError(it.message ?: "Package validation failed.") }
+            busy = false
+        }
+    }
     fun importEditedPackage() {
         if (packageJson.isBlank()) { onError("Open a package ZIP before editing."); return }
         busy = true
         scope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
-                    val buffer = ByteArrayOutputStream()
-                    ZipOutputStream(buffer).use { zip ->
-                        zip.putNextEntry(ZipEntry("package.json"))
-                        zip.write(packageJson.toByteArray(Charsets.UTF_8))
-                        zip.closeEntry()
-                        packageAssets.toSortedMap().forEach { (path, bytes) ->
-                            zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry()
-                        }
-                    }
-                    store.importCommunityPackage(ByteArrayInputStream(buffer.toByteArray()))
+                    store.importCommunityPackage(ByteArrayInputStream(buildEditedArchive()))
                 }
             }.onSuccess {
                 lastResult = it
@@ -152,6 +170,9 @@ fun DatabaseEditorScreen(
                     )
                     OutlinedButton(enabled = !busy, onClick = { draftPicker.launch("mlbb-community-package.json") }) {
                         Text("SAVE JSON DRAFT")
+                    }
+                    OutlinedButton(enabled = !busy, onClick = { validateEditedPackage() }) {
+                        Text("VALIDATE WITHOUT IMPORTING")
                     }
                     Button(enabled = !busy, onClick = { importEditedPackage() }) {
                         Text(if (busy) "VALIDATING..." else "VALIDATE & IMPORT EDITED PACKAGE")

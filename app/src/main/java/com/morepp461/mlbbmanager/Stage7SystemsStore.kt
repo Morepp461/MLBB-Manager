@@ -1824,83 +1824,105 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db: SQLiteDatabase, careerId: Long, organizationId: String, seed: Long,
         academyInvestment: Int, coachStability: Int, cashBalance: Long, simulatedAt: Long
     ): Int {
-        val team = db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1 ORDER BY id LIMIT 1", arrayOf(organizationId)).use {
-            if (it.moveToFirst()) it.getString(0) else return 0
-        }
-        val priorities = if (academyInvestment >= 65) listOf("SCOUT", "ANALYST", "HEAD_COACH", "PERFORMANCE_COACH")
-            else listOf("HEAD_COACH", "ANALYST", "SCOUT", "PERFORMANCE_COACH")
-        val now = simulatedAt
-        val expiredStaff = mutableListOf<String>()
+        val teams = mutableListOf<Pair<String, String>>()
         db.rawQuery(
-            """SELECT ts.staff_id FROM team_staff ts JOIN staff_contract_terms ct ON ct.staff_id=ts.staff_id
-               WHERE ts.team_id=? AND ts.ends_at IS NULL AND ct.terminated_at IS NULL AND ct.ends_at<=?""",
-            arrayOf(team, now.toString())
-        ).use { cur -> while (cur.moveToNext()) expiredStaff += cur.getString(0) }
-        expiredStaff.forEach { staffId ->
-            db.execSQL("UPDATE team_staff SET ends_at=? WHERE team_id=? AND staff_id=? AND ends_at IS NULL", arrayOf(now, team, staffId))
-            db.execSQL("UPDATE staff_contract_terms SET terminated_at=? WHERE staff_id=? AND terminated_at IS NULL AND ends_at<=?", arrayOf(now, staffId, now))
+            "SELECT id,team_type FROM teams WHERE organization_id=? AND is_active=1 AND team_type IN ('FIRST','ACADEMY') ORDER BY CASE team_type WHEN 'FIRST' THEN 0 ELSE 1 END,id",
+            arrayOf(organizationId)
+        ).use { cur -> while (cur.moveToNext()) teams += cur.getString(0) to cur.getString(1) }
+        if (teams.isEmpty()) return 0
+        val now = simulatedAt
+        var actions = 0
+        val expiredStaff = mutableListOf<Triple<String, String, String>>()
+        db.rawQuery(
+            """SELECT ts.team_id,ts.staff_id,t.team_type FROM team_staff ts
+               JOIN teams t ON t.id=ts.team_id
+               JOIN staff_contract_terms ct ON ct.staff_id=ts.staff_id
+               WHERE t.organization_id=? AND t.is_active=1 AND ts.ends_at IS NULL
+                 AND ct.terminated_at IS NULL AND ct.ends_at<=?
+               ORDER BY t.team_type,ts.staff_id""",
+            arrayOf(organizationId, now.toString())
+        ).use { cur -> while (cur.moveToNext()) expiredStaff += Triple(cur.getString(0), cur.getString(1), cur.getString(2)) }
+        expiredStaff.forEach { (teamId, staffId, teamType) ->
+            db.execSQL("UPDATE team_staff SET ends_at=? WHERE team_id=? AND staff_id=? AND ends_at IS NULL", arrayOf(now, teamId, staffId))
+            db.execSQL("UPDATE staff_contract_terms SET terminated_at=? WHERE staff_id=? AND organization_id=? AND terminated_at IS NULL AND ends_at<=?", arrayOf(now, staffId, organizationId, now))
             val eventId = UUID.randomUUID().toString()
             db.insertOrThrow("world_history_events", null, ContentValues().apply {
                 put("id", eventId); put("career_id", careerId); put("event_type", "AI_STAFF_CONTRACT_EXPIRED")
                 put("entity_type", "STAFF"); put("entity_id", staffId); put("occurred_at", now)
                 put("title", "AI staff contract expired")
-                put("payload_json", org.json.JSONObject().put("organizationId", organizationId).put("teamId", team).toString())
+                put("payload_json", org.json.JSONObject().put("organizationId", organizationId).put("teamId", teamId).put("teamType", teamType).toString())
                 put("seed", seed); put("engine_version", engineVersion); put("created_at", now)
             })
             insertNews(db, careerId, organizationId, "STAFF", "AI staff contract expired", "The staff member returned to the available staff pool.", 100, false, eventId)
+            actions++
         }
-        var actions = expiredStaff.size
-        val salaryBudget = (cashBalance / 4L).coerceAtLeast(0L)
-        if (salaryBudget < 35_000L) return actions
-        for (specialization in priorities) {
-            val alreadyStaffed = db.rawQuery(
-                """SELECT 1 FROM team_staff ts JOIN staff_contract_terms ct ON ct.staff_id=ts.staff_id
-                   WHERE ts.team_id=? AND ts.role=? AND ts.ends_at IS NULL AND ct.terminated_at IS NULL AND ct.ends_at>=? LIMIT 1""",
-                arrayOf(team, specialization, now.toString())
-            ).use { it.moveToFirst() }
-            if (alreadyStaffed) continue
-            val salary = when (specialization) {
-                "HEAD_COACH" -> 75_000L
-                "ANALYST" -> 45_000L
-                "SCOUT" -> 40_000L
-                else -> 35_000L
+        var remainingBudget = (cashBalance / 4L).coerceAtLeast(0L)
+        if (remainingBudget < 35_000L) return actions
+        teams.forEach { (teamId, teamType) ->
+            val priorities = when (teamType) {
+                "ACADEMY" -> if (academyInvestment >= 65) listOf("HEAD_COACH", "SCOUT", "ASSISTANT_COACH", "PERFORMANCE_COACH", "TEAM_MANAGER")
+                    else listOf("HEAD_COACH", "ASSISTANT_COACH", "TEAM_MANAGER", "SCOUT", "PERFORMANCE_COACH")
+                else -> if (academyInvestment >= 65) listOf("SCOUT", "ANALYST", "HEAD_COACH", "PERFORMANCE_COACH")
+                    else listOf("HEAD_COACH", "ANALYST", "SCOUT", "PERFORMANCE_COACH")
             }
-            if (salary > salaryBudget) continue
-            val staffId = db.rawQuery(
-                """SELECT s.id FROM staff s
-                   WHERE s.is_fictional=1 AND s.specialization=?
-                     AND NOT EXISTS(SELECT 1 FROM team_staff ts WHERE ts.staff_id=s.id AND ts.ends_at IS NULL)
-                     AND NOT EXISTS(SELECT 1 FROM staff_contract_terms ct WHERE ct.staff_id=s.id AND ct.terminated_at IS NULL AND ct.ends_at>=?)
-                   ORDER BY s.id LIMIT 1""",
-                arrayOf(specialization, now.toString())
-            ).use { if (it.moveToFirst()) it.getString(0) else null } ?: continue
-            val contractId = "ai-staff-contract:$careerId:$organizationId:$staffId:$now"
-            val endsAt = now + 730L * 86_400_000L
-            db.insertOrThrow("staff_contract_terms", null, ContentValues().apply {
-                put("id", contractId); put("staff_id", staffId); put("organization_id", organizationId)
-                put("salary_usd", salary); put("contract_seasons", 2); put("workload", 55)
-                put("performance", coachStability.coerceIn(1, 100)); put("starts_at", now); put("ends_at", endsAt)
-            })
-            db.insertOrThrow("team_staff", null, ContentValues().apply {
-                put("team_id", team); put("staff_id", staffId); put("role", specialization); put("starts_at", now); putNull("ends_at")
-            })
-            listOf("game_knowledge", "communication", "leadership", "development", "analysis").forEach { key ->
-                db.insertWithOnConflict("staff_attributes", null, ContentValues().apply {
-                    put("staff_id", staffId); put("attribute_key", key); put("value", 50 + (coachStability.coerceIn(0, 100) - 50) / 5)
-                }, SQLiteDatabase.CONFLICT_IGNORE)
+            for (specialization in priorities) {
+                val alreadyStaffed = db.rawQuery(
+                    """SELECT 1 FROM team_staff ts JOIN staff_contract_terms ct ON ct.staff_id=ts.staff_id
+                       WHERE ts.team_id=? AND ts.role=? AND ts.ends_at IS NULL
+                         AND ct.organization_id=? AND ct.terminated_at IS NULL AND ct.ends_at>=? LIMIT 1""",
+                    arrayOf(teamId, specialization, organizationId, now.toString())
+                ).use { it.moveToFirst() }
+                if (alreadyStaffed) continue
+                val salary = when (specialization) {
+                    "HEAD_COACH" -> 75_000L
+                    "ANALYST" -> 45_000L
+                    "SCOUT" -> 40_000L
+                    "ASSISTANT_COACH" -> 45_000L
+                    else -> 35_000L
+                }
+                if (salary > remainingBudget) continue
+                val staffId = db.rawQuery(
+                    """SELECT s.id FROM staff s
+                       WHERE s.is_fictional=1 AND s.specialization=?
+                         AND NOT EXISTS(SELECT 1 FROM team_staff ts WHERE ts.staff_id=s.id AND ts.ends_at IS NULL)
+                         AND NOT EXISTS(SELECT 1 FROM staff_contract_terms ct WHERE ct.staff_id=s.id
+                           AND ct.terminated_at IS NULL AND ct.ends_at>=?)
+                       ORDER BY s.id LIMIT 1""",
+                    arrayOf(specialization, now.toString())
+                ).use { if (it.moveToFirst()) it.getString(0) else null } ?: continue
+                val contractId = "ai-staff-contract:$careerId:$organizationId:$staffId:$now"
+                val endsAt = now + 730L * 86_400_000L
+                db.insertOrThrow("staff_contract_terms", null, ContentValues().apply {
+                    put("id", contractId); put("staff_id", staffId); put("organization_id", organizationId)
+                    put("salary_usd", salary); put("contract_seasons", 2); put("workload", 55)
+                    put("performance", coachStability.coerceIn(1, 100)); put("starts_at", now); put("ends_at", endsAt)
+                })
+                db.insertOrThrow("team_staff", null, ContentValues().apply {
+                    put("team_id", teamId); put("staff_id", staffId); put("role", specialization); put("starts_at", now); putNull("ends_at")
+                })
+                listOf("game_knowledge", "communication", "leadership", "development", "analysis").forEach { key ->
+                    db.insertWithOnConflict("staff_attributes", null, ContentValues().apply {
+                        put("staff_id", staffId); put("attribute_key", key)
+                        put("value", 50 + (coachStability.coerceIn(0, 100) - 50) / 5)
+                    }, SQLiteDatabase.CONFLICT_IGNORE)
+                }
+                val eventId = UUID.randomUUID().toString()
+                db.insertOrThrow("world_history_events", null, ContentValues().apply {
+                    put("id", eventId); put("career_id", careerId); put("event_type", "AI_STAFF_HIRED")
+                    put("entity_type", "STAFF"); put("entity_id", staffId); put("occurred_at", now)
+                    put("title", "AI organization hired staff")
+                    put("payload_json", org.json.JSONObject().put("organizationId", organizationId).put("teamId", teamId)
+                        .put("teamType", teamType).put("specialization", specialization).put("salaryUsd", salary)
+                        .put("contractId", contractId).toString())
+                    put("seed", seed); put("engine_version", engineVersion); put("created_at", now)
+                })
+                insertNews(db, careerId, organizationId, "STAFF",
+                    "AI organization hires " + specialization.lowercase().replace('_', ' '),
+                    "A two-season staff agreement has been completed for the ${teamType.lowercase()} team.", 100, false, eventId)
+                remainingBudget -= salary
+                actions++
+                break
             }
-            val eventId = UUID.randomUUID().toString()
-            db.insertOrThrow("world_history_events", null, ContentValues().apply {
-                put("id", eventId); put("career_id", careerId); put("event_type", "AI_STAFF_HIRED")
-                put("entity_type", "STAFF"); put("entity_id", staffId); put("occurred_at", now)
-                put("title", "AI organization hired staff")
-                put("payload_json", org.json.JSONObject().put("organizationId", organizationId).put("teamId", team)
-                    .put("specialization", specialization).put("salaryUsd", salary).put("contractId", contractId).toString())
-                put("seed", seed); put("engine_version", engineVersion); put("created_at", now)
-            })
-            insertNews(db, careerId, organizationId, "STAFF", "AI organization hires " + specialization.lowercase().replace('_', ' '),
-                "A two-season staff agreement has been completed.", 100, false, eventId)
-            return actions + 1
         }
         return actions
     }

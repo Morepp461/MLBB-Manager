@@ -420,6 +420,12 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
+        val debtOrganizations = db.rawQuery(
+            "SELECT DISTINCT organization_id FROM organization_debts WHERE career_id=? AND status IN ('ACTIVE','DELINQUENT','RESTRUCTURED','DEFAULTED')",
+            arrayOf(careerId.toString())
+        ).use { cur -> buildList { while (cur.moveToNext()) add(cur.getString(0)) } }
+        val through = parsedDate.plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() - 1L
+        debtOrganizations.forEach { debtOrg -> runCatching { processDebtRepayments(careerId, debtOrg, through) } }
         autoSaveIfRegistered(careerId)
         return Stage7TickResult(tickId, organizations, events, seed)
     }

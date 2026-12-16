@@ -480,4 +480,85 @@ class Stage7SystemsStoreTest {
         store.close()
     }
 
+
+    @Test
+    fun bankruptcyReplacesCareerSlotOnlyWithVerifiedEligibleRoster() {
+        val context = context()
+        val (careerId, _) = createCareer(context)
+        val db = GameDatabase(context).writableDatabase
+        val now = 1_800_000_000_000L
+        val bankruptOrg = "qa-bankrupt-org"
+        val replacementOrg = "qa-replacement-org"
+        val bankruptTeam = "qa-bankrupt-team"
+        val replacementTeam = "qa-replacement-team"
+        db.insertOrThrow("organizations", null, ContentValues().apply {
+            put("id", bankruptOrg); put("name", "Bankrupt QA Club"); put("country_id", "ID"); put("is_fictional", 1)
+        })
+        db.insertOrThrow("organizations", null, ContentValues().apply {
+            put("id", replacementOrg); put("name", "Eligible QA Club"); put("country_id", "ID"); put("is_fictional", 1)
+        })
+        listOf(bankruptTeam to bankruptOrg, replacementTeam to replacementOrg).forEach { (teamId, orgId) ->
+            db.insertOrThrow("teams", null, ContentValues().apply {
+                put("id", teamId); put("organization_id", orgId); put("name", teamId)
+                put("team_type", "FIRST"); put("is_active", 1)
+            })
+        }
+        repeat(6) { index ->
+            val playerId = "qa-replacement-player-$index"
+            db.insertOrThrow("players", null, ContentValues().apply {
+                put("id", playerId); put("display_name", "Eligible Player $index")
+                put("birth_date", "2002-01-01"); put("nationality_country_id", "ID")
+                put("primary_role_id", "mid"); put("is_active", 1); put("is_fictional", 1)
+            })
+            db.insertOrThrow("team_roster_memberships", null, ContentValues().apply {
+                put("id", "qa-replacement-membership-$index"); put("team_id", replacementTeam)
+                put("player_id", playerId); put("joined_at", now); putNull("left_at")
+                put("membership_type", "PERMANENT"); put("source", "QA")
+            })
+        }
+        db.insertOrThrow("competitions", null, ContentValues().apply {
+            put("id", "qa-bankruptcy-competition"); put("name", "QA Professional League")
+            put("tier", "PRO"); put("is_active", 1)
+        })
+        db.insertOrThrow("competition_rules", null, ContentValues().apply {
+            put("id", "qa-bankruptcy-rule"); put("competition_id", "qa-bankruptcy-competition")
+            put("rules_version", "1.0"); put("rules_json", "{}")
+            put("content_hash", "a".repeat(64)); put("is_official", 1)
+        })
+        db.insertOrThrow("competition_format_profiles", null, ContentValues().apply {
+            put("competition_id", "qa-bankruptcy-competition"); put("format_key", "LEAGUE")
+            put("regular_legs", 1); put("regular_best_of", 3); put("verified", 1)
+            put("source_url", "https://example.invalid/official"); put("rules_version", "1.0")
+            put("updated_at", now)
+        })
+        db.insertOrThrow("competition_seasons", null, ContentValues().apply {
+            put("id", "qa-bankruptcy-season"); put("competition_id", "qa-bankruptcy-competition")
+            put("season_label", "QA 2026"); put("rule_snapshot_id", "qa-bankruptcy-rule")
+            put("starts_at", "2026-01-01"); put("ends_at", "2026-12-31")
+        })
+        db.insertOrThrow("official_competition_slots", null, ContentValues().apply {
+            put("id", "qa-bankruptcy-slot"); put("competition_id", "qa-bankruptcy-competition")
+            put("slot_key", "qa-slot"); put("slot_label", "QA Slot"); put("organization_id", bankruptOrg)
+            put("rules_version", "1.0"); put("source_hash", "b".repeat(64)); put("is_active", 1)
+            put("eligibility_json", org.json.JSONObject().put("country_id", "ID").toString())
+        })
+        db.insertOrThrow("organization_financial_status", null, ContentValues().apply {
+            put("career_id", careerId); put("organization_id", bankruptOrg); put("cash_balance_usd", -100)
+            put("insolvency_days", 89); put("status", "WARNING"); put("last_review_at", now); put("updated_at", now)
+        })
+        val store = Stage7SystemsStore(context)
+        store.advanceWorldTick(careerId, "2026-12-16", 912_771L)
+        val replacement = db.rawQuery(
+            "SELECT new_organization_id FROM career_slot_replacements WHERE career_id=? AND slot_id='qa-bankruptcy-slot'",
+            arrayOf(careerId.toString())
+        ).use { assertTrue(it.moveToFirst()); it.getString(0) }
+        assertEquals(replacementOrg, replacement)
+        assertEquals(bankruptOrg, db.rawQuery(
+            "SELECT organization_id FROM official_competition_slots WHERE id='qa-bankruptcy-slot'", null
+        ).use { assertTrue(it.moveToFirst()); it.getString(0) })
+        assertEquals(0, db.rawQuery(
+            "SELECT is_active FROM teams WHERE id=?", arrayOf(bankruptTeam)
+        ).use { assertTrue(it.moveToFirst()); it.getInt(0) })
+        store.close()
+    }
 }

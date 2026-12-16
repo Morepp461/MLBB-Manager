@@ -54,8 +54,15 @@ internal object CommunityPackageArchiveReader {
         manifest?.let { raw ->
             val metadata = JSONObject(raw)
             require(metadata.optString("format") == "MLBBM-PACKAGE-1") { "Unsupported package archive manifest" }
-            val checksum = MessageDigest.getInstance("SHA-256").digest(packageJson.toByteArray(Charsets.UTF_8))
-                .joinToString("") { "%02x".format(it) }
+            val digest = MessageDigest.getInstance("SHA-256")
+            digest.update(packageJson.toByteArray(Charsets.UTF_8))
+            assets.toSortedMap().forEach { (path, bytes) ->
+                digest.update(0.toByte())
+                digest.update(path.toByteArray(Charsets.UTF_8))
+                digest.update(0.toByte())
+                digest.update(bytes)
+            }
+            val checksum = digest.digest().joinToString("") { "%02x".format(it) }
             require(metadata.optString("checksum_sha256") == checksum) { "Package archive checksum verification failed" }
             val root = JSONObject(packageJson)
             val packageManifest = root.getJSONObject("manifest")

@@ -2,8 +2,19 @@ package com.morepp461.mlbbmanager
 
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import android.util.Base64
 import java.util.UUID
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.OutputStream
+import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import kotlin.math.max
 
 data class Stage7FinanceSummary(val balanceUsd: Long, val incomeUsd: Long, val expenseUsd: Long, val debtUsd: Long, val status: String)
@@ -11,6 +22,7 @@ data class Stage7TickResult(val tickId: String, val processedOrganizations: Int,
 data class Stage7NewsItem(val headline: String, val body: String, val category: String, val occurredAt: Long)
 data class Stage7ValidationIssue(val path: String, val message: String)
 data class Stage7RegenResult(val total: Int, val local: Int, val professionalCountry: Int, val noProfessionalLeague: Int, val seasonNumber: Int, val seed: Long)
+data class SaveSnapshotResult(val saveId: String, val snapshotId: String, val checksumSha256: String, val createdAt: Long)
 
 /**
  * Career-scoped Stage 7 domain operations. All state transitions are transactional and
@@ -498,6 +510,177 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             put("archive_status", if (season == 60) "ARCHIVED" else "ACTIVE")
         })
     }
+
+    fun createSaveSnapshot(careerId: Long, knownGood: Boolean = true): SaveSnapshotResult {
+        val db = helper.writableDatabase
+        requireCareer(db, careerId)
+        val save = db.rawQuery("SELECT save_id,season_number FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+            require(it.moveToFirst()) { "Save slot is not registered for this career" }
+            it.getString(0) to it.getInt(1)
+        }
+        require(save.second in 1..60)
+        val tables = careerScopedTables(db)
+        val payload = org.json.JSONObject().put("schema_version", 13).put("career_id", careerId)
+        val tableData = org.json.JSONObject()
+        tables.forEach { table ->
+            val rows = org.json.JSONArray()
+            val query = if (table == "careers") "SELECT * FROM careers WHERE id=?" else "SELECT * FROM \"$table\" WHERE career_id=?"
+            db.rawQuery(query, arrayOf(careerId.toString())).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val row = org.json.JSONObject()
+                    for (index in 0 until cursor.columnCount) {
+                        val name = cursor.getColumnName(index)
+                        when (cursor.getType(index)) {
+                            Cursor.FIELD_TYPE_NULL -> row.put(name, org.json.JSONObject.NULL)
+                            Cursor.FIELD_TYPE_INTEGER -> row.put(name, cursor.getLong(index))
+                            Cursor.FIELD_TYPE_FLOAT -> row.put(name, cursor.getDouble(index))
+                            Cursor.FIELD_TYPE_BLOB -> row.put(name, org.json.JSONObject().put("__blob_base64", Base64.encodeToString(cursor.getBlob(index), Base64.NO_WRAP)))
+                            else -> row.put(name, cursor.getString(index))
+                        }
+                    }
+                    rows.put(row)
+                }
+            }
+            tableData.put(table, rows)
+        }
+        payload.put("tables", tableData)
+        val bytes = payload.toString().toByteArray(Charsets.UTF_8)
+        val checksum = sha256(bytes)
+        val now = System.currentTimeMillis()
+        val snapshotId = UUID.randomUUID().toString()
+        val directory = File(appContext.filesDir, "saves/${save.first}")
+        require(directory.mkdirs() || directory.isDirectory) { "Cannot create save snapshot directory" }
+        val destination = File(directory, "$snapshotId.json")
+        val temporary = File(directory, "$snapshotId.tmp")
+        FileOutputStream(temporary).use { output -> output.write(bytes); output.fd.sync() }
+        require(temporary.renameTo(destination)) { "Atomic save snapshot commit failed" }
+        db.beginTransaction()
+        try {
+            db.insertOrThrow("save_snapshots", null, ContentValues().apply {
+                put("id", snapshotId); put("save_id", save.first); put("snapshot_path", destination.absolutePath)
+                put("checksum_sha256", checksum); put("schema_version", 13); put("created_at", now)
+                put("is_known_good", if (knownGood) 1 else 0)
+            })
+            db.update("save_slots", ContentValues().apply {
+                put("checksum_sha256", checksum); put("last_saved_at", now)
+                put("archive_status", if (save.second == 60) "ARCHIVED" else "ACTIVE")
+            }, "save_id=?", arrayOf(save.first))
+            db.insertOrThrow("save_event_log", null, ContentValues().apply {
+                put("id", UUID.randomUUID().toString()); put("save_id", save.first); put("event_type", "SNAPSHOT_CREATED")
+                put("occurred_at", now); put("payload_json", org.json.JSONObject().put("snapshotId", snapshotId).put("checksum", checksum).toString())
+            })
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        return SaveSnapshotResult(save.first, snapshotId, checksum, now)
+    }
+
+    fun exportSaveArchive(careerId: Long, output: OutputStream) {
+        val snapshot = createSaveSnapshot(careerId)
+        val file = helper.readableDatabase.rawQuery("SELECT snapshot_path FROM save_snapshots WHERE id=?", arrayOf(snapshot.snapshotId)).use {
+            require(it.moveToFirst()); File(it.getString(0))
+        }
+        val bytes = file.readBytes()
+        require(sha256(bytes) == snapshot.checksumSha256) { "Stored save snapshot checksum mismatch" }
+        val manifest = org.json.JSONObject().put("format", "MLBBM-SAVE-1")
+            .put("save_id", snapshot.saveId).put("career_id", careerId)
+            .put("schema_version", 13).put("checksum_sha256", snapshot.checksumSha256)
+            .put("created_at", snapshot.createdAt)
+        ZipOutputStream(output).use { zip ->
+            zip.putNextEntry(ZipEntry("manifest.json")); zip.write(manifest.toString().toByteArray(Charsets.UTF_8)); zip.closeEntry()
+            zip.putNextEntry(ZipEntry("save.json")); zip.write(bytes); zip.closeEntry()
+        }
+    }
+
+    fun restoreSaveArchive(input: InputStream): SaveSnapshotResult {
+        var manifestBytes: ByteArray? = null
+        var saveBytes: ByteArray? = null
+        var total = 0
+        ZipInputStream(input).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                require(!entry.isDirectory && entry.name in setOf("manifest.json", "save.json")) { "Unexpected save archive entry" }
+                val bytes = zip.readBytes()
+                total += bytes.size
+                require(total <= 50 * 1024 * 1024) { "Save archive exceeds 50 MiB" }
+                if (entry.name == "manifest.json") { require(manifestBytes == null); manifestBytes = bytes }
+                else { require(saveBytes == null); saveBytes = bytes }
+                zip.closeEntry()
+            }
+        }
+        val manifest = org.json.JSONObject(requireNotNull(manifestBytes) { "Save manifest is missing" }.toString(Charsets.UTF_8))
+        require(manifest.optString("format") == "MLBBM-SAVE-1") { "Unsupported save archive format" }
+        require(manifest.optInt("schema_version") == 13) { "Save schema version is not compatible" }
+        val bytes = requireNotNull(saveBytes) { "Save data is missing" }
+        val checksum = sha256(bytes)
+        require(checksum == manifest.getString("checksum_sha256")) { "Save archive checksum verification failed" }
+        val payload = org.json.JSONObject(bytes.toString(Charsets.UTF_8))
+        val careerId = manifest.getLong("career_id")
+        require(payload.getLong("career_id") == careerId && payload.getInt("schema_version") == 13) { "Save payload identity mismatch" }
+        val tableData = payload.getJSONObject("tables")
+        val db = helper.writableDatabase
+        requireCareer(db, careerId)
+        val existingSaveId = db.rawQuery("SELECT save_id FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+            require(it.moveToFirst()) { "Target career has no save slot" }; it.getString(0)
+        }
+        require(existingSaveId == manifest.getString("save_id")) { "Archive belongs to a different save slot" }
+        val tables = careerScopedTables(db)
+        val incoming = tableData.keys().asSequence().toSet()
+        require(incoming.all { it in tables }) { "Save contains an unsupported or protected table" }
+        db.beginTransaction()
+        try {
+            db.execSQL("PRAGMA defer_foreign_keys=ON")
+            tables.filter { it != "careers" }.forEach { table ->
+                db.delete(table, "career_id=?", arrayOf(careerId.toString()))
+            }
+            db.delete("careers", "id=?", arrayOf(careerId.toString()))
+            val orderedTables = listOf("careers") + tables.filter { it != "careers" }
+            orderedTables.forEach { table ->
+                val rows = tableData.optJSONArray(table) ?: return@forEach
+                for (index in 0 until rows.length()) {
+                    val row = rows.getJSONObject(index)
+                    val values = ContentValues()
+                    val keys = row.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val value = row.get(key)
+                        when {
+                            value == org.json.JSONObject.NULL -> values.putNull(key)
+                            value is org.json.JSONObject && value.has("__blob_base64") -> values.put(key, Base64.decode(value.getString("__blob_base64"), Base64.NO_WRAP))
+                            value is Number -> values.put(key, value.toString().toLongOrNull() ?: value.toDouble())
+                            value is Boolean -> values.put(key, if (value) 1 else 0)
+                            else -> values.put(key, value.toString())
+                        }
+                    }
+                    db.insertOrThrow(table, null, values)
+                }
+            }
+            db.insertOrThrow("save_event_log", null, ContentValues().apply {
+                put("id", UUID.randomUUID().toString()); put("save_id", existingSaveId); put("event_type", "ARCHIVE_RESTORED")
+                put("occurred_at", System.currentTimeMillis()); put("payload_json", org.json.JSONObject().put("checksum", checksum).toString())
+            })
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        return createSaveSnapshot(careerId, true)
+    }
+
+    private fun careerScopedTables(db: SQLiteDatabase): List<String> {
+        val protected = setOf("official_competition_slots", "competition_rules", "official_competition_rules", "team_slots", "official_slots", "slot_configuration", "qualification_slots", "registration_eligibility_rules")
+        val result = mutableListOf<String>()
+        db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name", null).use { cursor ->
+            while (cursor.moveToNext()) {
+                val table = cursor.getString(0)
+                if (table in protected || table == "save_snapshots" || table == "save_event_log") continue
+                val hasCareerId = db.rawQuery("PRAGMA table_info(\"$table\")", null).use { columns ->
+                    var found = false; while (columns.moveToNext()) if (columns.getString(1) == "career_id") found = true; found
+                }
+                if (table == "careers" || hasCareerId) result += table
+            }
+        }
+        return result
+    }
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     fun accrueDebtInterest(careerId: Long, debtId: String, through: Long = System.currentTimeMillis()): Long {
         val db = helper.writableDatabase

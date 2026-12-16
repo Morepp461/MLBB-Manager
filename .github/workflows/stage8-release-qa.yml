@@ -2,6 +2,8 @@ name: Stage 8 Release Candidate QA
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [feat/stage8-release-hardening-qa]
   workflow_dispatch:
 permissions:
   contents: read

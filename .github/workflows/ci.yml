@@ -40,9 +40,7 @@ jobs:
           gradle-version: "8.11.1"
       - uses: android-actions/setup-android@v3
         with:
-          packages: |
-            platforms;android-35
-            build-tools;35.0.0
+          packages: platforms;android-35,build-tools;35.0.0
       - name: Install Android NDK with retry
         shell: bash
         run: |

@@ -100,21 +100,26 @@ jobs:
           printf '%s\n' "$SIGNING_MODE" > "$RUNNER_TEMP/signing-mode.txt"
           echo "RELEASE_APK=$RUNNER_TEMP/mlbb-manager-release.apk" >> "$GITHUB_ENV"
       - name: Install and launch release APK offline
-        shell: bash
-        run: |
-          set -euo pipefail
-          adb wait-for-device
-          adb shell svc wifi disable
-          adb shell svc data disable
-          adb install -r "$RELEASE_APK"
-          adb shell monkey -p com.morepp461.mlbbmanager 1
-          sleep 8
-          adb shell pidof com.morepp461.mlbbmanager
-          adb logcat -d -t 4000 > "$RUNNER_TEMP/release-logcat.txt"
-          if grep -E "FATAL EXCEPTION|Fatal signal" "$RUNNER_TEMP/release-logcat.txt"; then
-            echo "Release launch crashed."
-            exit 1
-          fi
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb wait-for-device
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb install -r "$RELEASE_APK"
+            adb shell monkey -p com.morepp461.mlbbmanager 1
+            sleep 8
+            adb shell pidof com.morepp461.mlbbmanager
+            adb logcat -d -t 4000 > "$RUNNER_TEMP/release-logcat.txt"
+            if grep -E "FATAL EXCEPTION|Fatal signal" "$RUNNER_TEMP/release-logcat.txt"; then
+              echo "Release launch crashed."
+              exit 1
+            fi
       - name: Upload release candidate and QA evidence
         if: success()
         uses: actions/upload-artifact@v4

@@ -242,7 +242,7 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
             counts["facilities"] = rows(root, "facilities") { row ->
                 val level = row.getInt("level")
                 val condition = row.getInt("condition_percent")
-                require(level in 0..10 && condition in 0..100) { "Invalid facility level or condition" }
+                require(level >= 0 && condition in 0..100) { "Invalid facility level or condition" }
                 ContentValues().apply {
                     put("id", recordId(row))
                     put("organization_id", required(row, "organization_id", 80))
@@ -285,7 +285,6 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
             }
             counts["awards"] = rows(root, "awards") { row ->
                 val recipientType = required(row, "recipient_type", 20)
-                require(recipientType in setOf("PLAYER", "TEAM", "ORGANIZATION", "STAFF", "MANAGER")) { "Invalid award recipient type" }
                 ContentValues().apply {
                     put("id", recordId(row))
                     put("name", required(row, "name", 120))

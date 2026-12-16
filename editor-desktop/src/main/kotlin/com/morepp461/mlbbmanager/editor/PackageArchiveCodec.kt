@@ -21,7 +21,7 @@ object PackageArchiveCodec {
     private const val MAX_ENTRIES = 2_000
     private val idPattern = Regex("^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$")
     private val semver = Regex("^\\d+\\.\\d+\\.\\d+(?:[-+][A-Za-z0-9.-]+)?$")
-    private val collections = listOf("organizations","owners","ownership_history","teams","players","player_citizenships","player_attributes","heroes","player_hero_proficiency","staff","staff_attributes","team_staff","roster_registrations","sponsors","competitions")
+    private val collections = listOf("organizations","owners","ownership_history","teams","players","player_citizenships","player_attributes","heroes","player_hero_proficiency","staff","staff_attributes","team_staff","roster_registrations","sponsors","competitions","facilities","news_items","rivalries","awards","hall_of_fame_entries","records")
     private val protected = setOf("competition_rules","official_competition_rules","team_slots","official_slots","slot_configuration","qualification_slots","registration_eligibility_rules")
 
     fun read(file: File): EditorPackage {
@@ -212,6 +212,46 @@ object PackageArchiveCodec {
         reference("roster_registrations", "player_id", playerIds)
         packageCollections["sponsors"].orEmpty().forEachIndexed { i, row -> required(row, "name", "sponsors", i, 100) }
         packageCollections["competitions"].orEmpty().forEachIndexed { i, row -> required(row, "name", "competitions", i, 120) }
+        packageCollections["facilities"].orEmpty().forEachIndexed { i, row ->
+            required(row, "organization_id", "facilities", i, 80); required(row, "facility_type", "facilities", i, 60)
+            val level = row.get("level")?.let { runCatching { it.asInt }.getOrNull() }
+            val condition = row.get("condition_percent")?.let { runCatching { it.asInt }.getOrNull() }
+            if (level == null || level < 0) issues += "facilities[$i].level must be non-negative"
+            if (condition == null || condition !in 0..100) issues += "facilities[$i].condition_percent must be 0..100"
+        }
+        reference("facilities", "organization_id", organizationIds)
+        packageCollections["news_items"].orEmpty().forEachIndexed { i, row ->
+            required(row, "headline", "news_items", i, 200); required(row, "category", "news_items", i, 40)
+            if (row.get("published_at")?.let { runCatching { it.asLong }.isSuccess } != true) issues += "news_items[$i].published_at must be an integer timestamp"
+        }
+        reference("news_items", "organization_id", organizationIds)
+        reference("news_items", "team_id", teamIds)
+        reference("news_items", "player_id", playerIds)
+        packageCollections["rivalries"].orEmpty().forEachIndexed { i, row ->
+            required(row, "organization_a_id", "rivalries", i, 80); required(row, "organization_b_id", "rivalries", i, 80)
+            if (string(row, "organization_a_id") == string(row, "organization_b_id")) issues += "rivalries[$i] must reference two different organizations"
+            val intensity = row.get("intensity")?.let { runCatching { it.asInt }.getOrNull() }
+            if (intensity == null || intensity !in 1..100) issues += "rivalries[$i].intensity must be 1..100"
+        }
+        reference("rivalries", "organization_a_id", organizationIds)
+        reference("rivalries", "organization_b_id", organizationIds)
+        packageCollections["awards"].orEmpty().forEachIndexed { i, row ->
+            required(row, "name", "awards", i, 120); required(row, "recipient_type", "awards", i, 20)
+            required(row, "recipient_id", "awards", i, 80)
+            if (row.get("awarded_at")?.let { runCatching { it.asLong }.isSuccess } != true) issues += "awards[$i].awarded_at must be an integer timestamp"
+        }
+        packageCollections["hall_of_fame_entries"].orEmpty().forEachIndexed { i, row ->
+            required(row, "subject_type", "hall_of_fame_entries", i, 20); required(row, "subject_id", "hall_of_fame_entries", i, 80)
+            required(row, "category", "hall_of_fame_entries", i, 60)
+            val score = row.get("score")?.let { runCatching { it.asDouble }.getOrNull() }
+            if (score == null || !score.isFinite() || score < 0.0) issues += "hall_of_fame_entries[$i].score must be a finite non-negative number"
+        }
+        packageCollections["records"].orEmpty().forEachIndexed { i, row ->
+            required(row, "record_key", "records", i, 80); required(row, "subject_type", "records", i, 20)
+            required(row, "subject_id", "records", i, 80)
+            val value = row.get("value")?.let { runCatching { it.asDouble }.getOrNull() }
+            if (value == null || !value.isFinite()) issues += "records[$i].value must be finite"
+        }
         val rosterCounts = mutableMapOf<Pair<String, String>, Int>()
         packageCollections["roster_registrations"].orEmpty().forEach { row ->
             if (row.get("released_at")?.isJsonNull != false) {

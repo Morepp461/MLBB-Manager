@@ -1136,6 +1136,9 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                     db.insertOrThrow(table, null, values)
                 }
             }
+            // A portable archive may be restored on a clean installation with no catalog row.
+            // Rebuild the catalog inside the same transaction before writing save-scoped events.
+            syncSaveCatalog(db, careerId)
             db.insertOrThrow("save_event_log", null, ContentValues().apply {
                 put("id", UUID.randomUUID().toString()); put("save_id", manifest.getString("save_id")); put("event_type", "ARCHIVE_RESTORED")
                 put("occurred_at", System.currentTimeMillis()); put("payload_json", org.json.JSONObject().put("checksum", checksum).toString())

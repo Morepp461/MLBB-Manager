@@ -473,4 +473,4 @@ Semua pertandingan terjadwal yang didukung dapat disimulasikan termasuk AI vs AI
 
 Seluruh ruang lingkup pada point.md terpenuhi: AI organization/transfer/staff lifecycle; ekonomi, sponsor, utang, restructuring dan bankruptcy; berita, rivalitas, retirement, regen, awards, Hall of Fame dan records; multi-save/autosave/ZIP/checksum/recovery; serta Android dan desktop Database Editor dengan proteksi rules/slots. Regression suite, Android/Rust/desktop CI dan APK packaging lulus.
 
-**Keputusan:** Tahap 7 SELESAI. Tahap 8 SIAP DIMULAI setelah PR #19 digabungkan sesuai aturan branch dan checkpoint ini tercatat.
+**Keputusan:** Tahap 7 SELESAI dan terintegrasi ke `main` melalui PR #19, merge commit `bc767ae1d0df718b2234a774d7dc40b8b62e670e`. Tahap 8 SIAP DIMULAI.

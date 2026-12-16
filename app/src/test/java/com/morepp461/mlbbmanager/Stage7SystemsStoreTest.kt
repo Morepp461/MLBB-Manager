@@ -605,7 +605,7 @@ class Stage7SystemsStoreTest {
             put("player_id", playerId); put("potential", 70); put("motivation", 50)
             put("morale", 50); put("confidence", 50); put("fatigue", 0); put("burnout", 0)
             put("health", 100); put("personality_key", "BALANCED"); put("updated_at", 1L)
-        }, SQLiteDatabase.CONFLICT_IGNORE)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
         if (existingRosterPlayer == null) {
             db.insertOrThrow("team_roster_memberships", null, ContentValues().apply {
                 put("id", "prize-split-membership"); put("team_id", teamId); put("player_id", playerId)

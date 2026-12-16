@@ -646,7 +646,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val save = db.rawQuery("SELECT season_number,"current_date",archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+            val save = db.rawQuery("SELECT season_number,\"current_date\",archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
                 if (it.moveToFirst()) Triple(it.getInt(0), it.getString(1), it.getString(2)) else Triple(1, java.time.LocalDate.now().toString(), "ACTIVE")
             }
             require(save.third != "ARCHIVED") { "Youth intake is unavailable after the final season is archived" }
@@ -1188,7 +1188,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
 
     private fun autoSaveIfRegistered(careerId: Long, force: Boolean = false) {
         val db = helper.readableDatabase
-        val slot = db.rawQuery("SELECT save_id,autosave_frequency,"current_date" FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+        val slot = db.rawQuery("SELECT save_id,autosave_frequency,\"current_date\" FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
             if (it.moveToFirst()) Triple(it.getString(0), it.getString(1), if (it.isNull(2)) "" else it.getString(2)) else null
         } ?: return
         if (slot.second == "OFF" && !force) return

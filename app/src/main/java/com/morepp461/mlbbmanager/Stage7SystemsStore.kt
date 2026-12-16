@@ -918,7 +918,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             if (it.moveToFirst()) it.getString(0) else null
         }
         val tables = worldSnapshotTables(db)
-        val payload = org.json.JSONObject().put("schema_version", 15).put("career_id", careerId)
+        val payload = org.json.JSONObject().put("schema_version", 16).put("career_id", careerId)
         val tableData = org.json.JSONObject()
         tables.forEach { table ->
             val rows = org.json.JSONArray()
@@ -972,7 +972,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         try {
             db.insertOrThrow("save_snapshots", null, ContentValues().apply {
                 put("id", snapshotId); put("save_id", save.first); put("snapshot_path", destination.absolutePath)
-                put("checksum_sha256", checksum); put("schema_version", 15); put("created_at", now)
+                put("checksum_sha256", checksum); put("schema_version", 16); put("created_at", now)
                 put("is_known_good", if (knownGood) 1 else 0)
             })
             db.update("save_slots", ContentValues().apply {
@@ -997,7 +997,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         require(sha256(bytes) == snapshot.checksumSha256) { "Stored save snapshot checksum mismatch" }
         val manifest = org.json.JSONObject().put("format", "MLBBM-SAVE-1")
             .put("save_id", snapshot.saveId).put("career_id", careerId)
-            .put("schema_version", 15).put("checksum_sha256", snapshot.checksumSha256)
+            .put("schema_version", 16).put("checksum_sha256", snapshot.checksumSha256)
             .put("created_at", snapshot.createdAt)
         ZipOutputStream(output).use { zip ->
             zip.putNextEntry(ZipEntry("manifest.json")); zip.write(manifest.toString().toByteArray(Charsets.UTF_8)); zip.closeEntry()
@@ -1024,7 +1024,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 require(sha256(bytes) == candidate.checksum) { "Snapshot checksum mismatch" }
                 val payload = org.json.JSONObject(bytes.toString(Charsets.UTF_8))
                 require(payload.optLong("career_id", -1L) == careerId && candidate.saveId.isNotBlank()) { "Snapshot career identity mismatch" }
-                require(payload.optInt("schema_version") == candidate.schemaVersion && candidate.schemaVersion in 13..15) {
+                require(payload.optInt("schema_version") == candidate.schemaVersion && candidate.schemaVersion in 13..16) {
                     "Snapshot schema version is unsupported"
                 }
                 val manifest = org.json.JSONObject()
@@ -1081,7 +1081,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val manifest = org.json.JSONObject(requireNotNull(manifestBytes) { "Save manifest is missing" }.toString(Charsets.UTF_8))
         require(manifest.optString("format") == "MLBBM-SAVE-1") { "Unsupported save archive format" }
         val archiveSchemaVersion = manifest.optInt("schema_version")
-        require(archiveSchemaVersion in 13..15) { "Save schema version is not compatible" }
+        require(archiveSchemaVersion in 13..16) { "Save schema version is not compatible" }
         val bytes = requireNotNull(saveBytes) { "Save data is missing" }
         val checksum = sha256(bytes)
         require(checksum == manifest.getString("checksum_sha256")) { "Save archive checksum verification failed" }
@@ -1331,18 +1331,18 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             }
             tableData.put(table, rows)
         }
-        val bytes = org.json.JSONObject().put("schema_version", 15).put("database_package_version", packageVersion)
+        val bytes = org.json.JSONObject().put("schema_version", 16).put("database_package_version", packageVersion)
             .put("tables", tableData).toString().toByteArray(Charsets.UTF_8)
         val checksum = sha256(bytes)
         val directory = File(appContext.filesDir, "saves")
         require(directory.mkdirs() || directory.isDirectory) { "Cannot create baseline directory" }
-        val destination = File(directory, "world-baseline-v15.json")
-        val temporary = File(directory, "world-baseline-v15.tmp")
+        val destination = File(directory, "world-baseline-v16.json")
+        val temporary = File(directory, "world-baseline-v16.tmp")
         FileOutputStream(temporary).use { output -> output.write(bytes); output.fd.sync() }
         require(temporary.renameTo(destination)) { "Atomic world baseline commit failed" }
         db.insertOrThrow("world_baselines", null, ContentValues().apply {
             put("id", 1); put("snapshot_path", destination.absolutePath); put("checksum_sha256", checksum)
-            put("schema_version", 15); put("database_package_version", packageVersion); put("created_at", System.currentTimeMillis())
+            put("schema_version", 16); put("database_package_version", packageVersion); put("created_at", System.currentTimeMillis())
         })
         return true
     }
@@ -1368,7 +1368,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val bytes = file.readBytes()
         require(sha256(bytes) == baseline[1]) { "The original-world baseline checksum is invalid" }
         val payload = org.json.JSONObject(bytes.toString(Charsets.UTF_8))
-        require(payload.optInt("schema_version") == baseline[2].toInt() && payload.optInt("schema_version") == 15) {
+        require(payload.optInt("schema_version") == baseline[2].toInt() && payload.optInt("schema_version") == 16) {
             "The original-world baseline schema is not compatible"
         }
         val tableData = payload.getJSONObject("tables")

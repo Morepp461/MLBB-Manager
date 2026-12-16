@@ -589,4 +589,43 @@ class Stage7SystemsStoreTest {
         assertNotEquals(first.snapshotId, recovered.snapshotId)
         store.close()
     }
+
+    @Test
+    fun isolatedSaveSnapshotsRestoreIndependentGlobalWorldStateAndKeepCatalog() {
+        val context = context()
+        val (careerA, organizationId) = createCareer(context)
+        val (careerB, _) = createCareer(context)
+        val store = Stage7SystemsStore(context)
+        store.registerSaveSlot("isolated-a-$careerA", careerA, "Isolated A", "bundled", "stage7-world-v1", "baseline", "2026-12-16", 1)
+        store.registerSaveSlot("isolated-b-$careerB", careerB, "Isolated B", "bundled", "stage7-world-v1", "baseline", "2026-12-16", 1)
+        val db = GameDatabase(context).writableDatabase
+        val attribute = db.rawQuery(
+            "SELECT player_id,attribute_key FROM player_attributes ORDER BY player_id,attribute_key LIMIT 1", null
+        ).use { assertTrue(it.moveToFirst()); it.getString(0) to it.getString(1) }
+        db.update("player_attributes", ContentValues().apply { put("value", 23) },
+            "player_id=? AND attribute_key=?", arrayOf(attribute.first, attribute.second))
+        store.createSaveSnapshot(careerA, true)
+        db.update("player_attributes", ContentValues().apply { put("value", 87) },
+            "player_id=? AND attribute_key=?", arrayOf(attribute.first, attribute.second))
+        store.createSaveSnapshot(careerB, true)
+
+        store.recoverLatestKnownGoodSnapshot(careerA)
+        val valueA = db.rawQuery(
+            "SELECT value FROM player_attributes WHERE player_id=? AND attribute_key=?",
+            arrayOf(attribute.first, attribute.second)
+        ).use { assertTrue(it.moveToFirst()); it.getInt(0) }
+        assertEquals(23, valueA)
+        assertEquals(2, db.rawQuery("SELECT COUNT(*) FROM save_catalog", null).use { it.moveToFirst(); it.getInt(0) })
+
+        store.recoverLatestKnownGoodSnapshot(careerB)
+        val valueB = db.rawQuery(
+            "SELECT value FROM player_attributes WHERE player_id=? AND attribute_key=?",
+            arrayOf(attribute.first, attribute.second)
+        ).use { assertTrue(it.moveToFirst()); it.getInt(0) }
+        assertEquals(87, valueB)
+        assertEquals(2, db.rawQuery("SELECT COUNT(*) FROM save_catalog", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM careers WHERE id=?", arrayOf(careerB.toString())).use { it.moveToFirst(); it.getInt(0) })
+        assertTrue(store.verifyDatabaseIntegrity().isEmpty())
+        store.close()
+    }
 }

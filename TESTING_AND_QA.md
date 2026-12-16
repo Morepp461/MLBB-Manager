@@ -132,7 +132,7 @@ The Stage 8 workflow is defined in `.github/workflows/stage8-release-qa.yml`. It
 
 The instrumentation smoke test asserts that the Rust native library loads on the installed ABI and that the main activity remains landscape-only. The release workflow rejects a packaged APK that declares `android.permission.INTERNET`.
 
-A release candidate signed with an ephemeral CI QA key is only an install-test artifact and cannot be used for later in-place updates. A persistent release keystore must be configured through repository secrets before a distributable update-compatible APK can be produced.
+For the project’s direct Google Drive distribution, no manually managed or Play Store keystore is required. Android still requires every installable APK to carry an install signature, so CI generates a temporary signing key during the release workflow and verifies the resulting APK with `apksigner`. This is sufficient for a fresh direct installation. Because the CI key is temporary, a later APK signed with a different key cannot update that installation in place; users would need to uninstall/reinstall, which can remove local app data. If seamless in-place updates become a requirement, signing-certificate continuity must be introduced as a separate product decision. Google Play App Signing is out of scope.
 
 These checks do not replace:
 - real-device install, upgrade, touch/layout, low-memory and offline playthrough QA;

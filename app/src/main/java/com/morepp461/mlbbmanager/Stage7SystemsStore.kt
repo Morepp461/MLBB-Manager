@@ -289,7 +289,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             updateCashBalance(db, careerId, debt[2], amountUsd, "EXPENSE", paidAt)
             db.setTransactionSuccessful()
             return remainingPrincipal + remainingInterest
-        } finally { db.endTransaction() }
+        } finally { db.endTransaction(); autoSaveIfRegistered(careerId, true) }
     }
 
     fun addSponsorDeal(
@@ -446,7 +446,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             }, SQLiteDatabase.CONFLICT_REPLACE)
             db.setTransactionSuccessful()
             return intensity
-        } finally { db.endTransaction() }
+        } finally { db.endTransaction(); autoSaveIfRegistered(careerId, true) }
     }
 
     fun evaluateSeasonHistory(careerId: Long): Int {
@@ -666,7 +666,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             })
             db.setTransactionSuccessful()
             return Stage7RegenResult(count, localCount, proCount, noProCount, seasonNumber, seed)
-        } finally { db.endTransaction() }
+        } finally { db.endTransaction(); autoSaveIfRegistered(careerId, true) }
     }
 
     private fun fallbackRegenOrigins(count: Int, seed: Long): IntArray {
@@ -1060,7 +1060,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             if (interest > 0) insertLedger(db, careerId, debt[0], debtId, "DEBT_INTEREST", "INTEREST", interest, "EXPENSE", "Accrued loan interest", through, affectsCash = false)
             db.setTransactionSuccessful()
             return accrued
-        } finally { db.endTransaction() }
+        } finally { db.endTransaction(); autoSaveIfRegistered(careerId, true) }
     }
 
     fun settleSponsorPeriod(careerId: Long, dealId: String, periodStart: Long, periodEnd: Long, targetAchieved: Boolean): Long {
@@ -1088,7 +1088,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             if (periodEnd >= deal[4].toLong()) db.update("sponsor_deals", ContentValues().apply { put("status", "COMPLETED") }, "career_id=? AND id=?", arrayOf(careerId.toString(), dealId))
             db.setTransactionSuccessful()
             return net
-        } finally { db.endTransaction() }
+        } finally { db.endTransaction(); autoSaveIfRegistered(careerId, true) }
     }
 
     fun processDebtRepayments(careerId: Long, organizationId: String, through: Long): Int {
@@ -1125,6 +1125,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 insertNews(db, careerId, organizationId, "FINANCE", "Loan entered default", "A loan passed its maturity date with an outstanding balance.", 100, false, debtId)
             }
         }
+        autoSaveIfRegistered(careerId, true)
         return paidInstallments
     }
 
@@ -1148,7 +1149,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             insertNews(db, careerId, deal[0], "SPONSOR", if (breached) "Sponsor agreement breached" else "Sponsor agreement ended", "The sponsor agreement is no longer active.", 100, false, dealId)
             db.setTransactionSuccessful()
             return penalty
-        } finally { db.endTransaction() }
+        } finally { db.endTransaction(); autoSaveIfRegistered(careerId, true) }
     }
 
     fun renewSponsorDeal(careerId: Long, dealId: String, annualValueUsd: Long, targetType: String, targetValue: Int, startsAt: Long, endsAt: Long, signingBonusUsd: Long = 0, penaltyUsd: Long = 0): String {
@@ -1173,7 +1174,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             insertNews(db, careerId, old[0], "SPONSOR", "Sponsor agreement renewed", "A new sponsor agreement has been signed.", 100, false, renewedId)
             db.setTransactionSuccessful()
             return renewedId
-        } finally { db.endTransaction() }
+        } finally { db.endTransaction(); autoSaveIfRegistered(careerId, true) }
     }
 
     fun restructureDebt(careerId: Long, debtId: String, newPaymentUsd: Long, newMaturityAt: Long, at: Long = System.currentTimeMillis()) {
@@ -1186,7 +1187,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             db.update("organization_debts", ContentValues().apply { put("payment_usd", newPaymentUsd); put("maturity_at", newMaturityAt); put("status", "RESTRUCTURED") }, "career_id=? AND id=?", arrayOf(careerId.toString(), debtId))
             insertNews(db, careerId, orgId, "FINANCE", "Debt restructuring approved", "The lender and organization agreed to a revised repayment schedule.", 100, false, debtId)
             db.setTransactionSuccessful()
-        } finally { db.endTransaction() }
+        } finally { db.endTransaction(); autoSaveIfRegistered(careerId, true) }
     }
 
     private fun runAiOrganizationOperations(

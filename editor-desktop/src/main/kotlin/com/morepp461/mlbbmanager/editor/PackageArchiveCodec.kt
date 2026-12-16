@@ -64,7 +64,7 @@ object PackageArchiveCodec {
         manifest?.let { raw ->
             val metadata = JsonParser.parseString(raw).asJsonObject
             require(string(metadata, "format") == "MLBBM-PACKAGE-1") { "Unsupported package archive manifest" }
-            require(string(metadata, "checksum_sha256") == sha256(content.toByteArray(Charsets.UTF_8))) { "Package archive checksum verification failed" }
+            require(string(metadata, "checksum_sha256") == archiveChecksum(content.toByteArray(Charsets.UTF_8), assets)) { "Package archive checksum verification failed" }
             val packageManifest = JsonParser.parseString(content).asJsonObject.getAsJsonObject("manifest")
             require(string(metadata, "package_id") == string(packageManifest, "package_id") &&
                 string(metadata, "version") == string(packageManifest, "version")) { "Package archive identity does not match package.json" }
@@ -84,7 +84,7 @@ object PackageArchiveCodec {
             addProperty("format", "MLBBM-PACKAGE-1")
             addProperty("package_id", string(packageManifest, "package_id"))
             addProperty("version", string(packageManifest, "version"))
-            addProperty("checksum_sha256", sha256(packageBytes))
+            addProperty("checksum_sha256", archiveChecksum(packageBytes, assets))
         }
         ZipOutputStream(FileOutputStream(file)).use { zip ->
             zip.putNextEntry(ZipEntry("manifest.json")); zip.write(archiveManifest.toString().toByteArray(Charsets.UTF_8)); zip.closeEntry()
@@ -328,6 +328,18 @@ object PackageArchiveCodec {
         }
         if (result.size == 1) result += "No manifest or record-level differences found."
         return result
+    }
+
+    private fun archiveChecksum(packageJson: ByteArray, assets: Map<String, ByteArray>): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        digest.update(packageJson)
+        assets.toSortedMap().forEach { (path, bytes) ->
+            digest.update(0.toByte())
+            digest.update(path.toByteArray(Charsets.UTF_8))
+            digest.update(0.toByte())
+            digest.update(bytes)
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun sha256(bytes: ByteArray): String =

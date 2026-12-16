@@ -102,6 +102,36 @@ class Stage7SystemsStoreTest {
     }
 
     @Test
+    fun youthIntakeUsesExactNinetySevenThreeOriginDistributionAtHundredPlayers() {
+        val context = context()
+        val (careerId, _) = createCareer(context)
+        val store = Stage7SystemsStore(context)
+        val result = store.generateRegeneratedPlayers(careerId, 100, 987654321L)
+        assertEquals(100, result.total)
+        assertEquals(90, result.local)
+        assertEquals(7, result.professionalCountry)
+        assertEquals(3, result.noProfessionalLeague)
+        val db = GameDatabase(context).readableDatabase
+        assertEquals(100, db.rawQuery(
+            "SELECT COUNT(*) FROM players WHERE id LIKE 'regen:$careerId:%' AND is_fictional=1 AND is_active=1",
+            null
+        ).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(90, db.rawQuery(
+            "SELECT local_count FROM regen_generation_log WHERE career_id=?",
+            arrayOf(careerId.toString())
+        ).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(7, db.rawQuery(
+            "SELECT pro_country_count FROM regen_generation_log WHERE career_id=?",
+            arrayOf(careerId.toString())
+        ).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(3, db.rawQuery(
+            "SELECT no_pro_country_count FROM regen_generation_log WHERE career_id=?",
+            arrayOf(careerId.toString())
+        ).use { it.moveToFirst(); it.getInt(0) })
+        store.close()
+    }
+
+    @Test
     fun seededWorldTickPersistsLedgerNewsAndHistory() {
         val context = context()
         val (careerId, _) = createCareer(context)

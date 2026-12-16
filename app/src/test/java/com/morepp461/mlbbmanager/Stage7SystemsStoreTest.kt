@@ -327,7 +327,10 @@ class Stage7SystemsStoreTest {
         val (careerId, _) = createCareer(context)
         val store = Stage7SystemsStore(context)
         store.registerSaveSlot("calendar-$careerId", careerId, "Calendar QA", "bundled", "stage7-world-v1", "baseline", "2026-12-16", 1)
-        store.advanceWorldTick(careerId, "2026-12-16", 20261216L)
+        val first = store.advanceWorldTick(careerId, "2026-12-16", 20261216L)
+        val repeated = store.advanceWorldTick(careerId, "2026-12-16", 1L)
+        assertEquals(first.tickId, repeated.tickId)
+        assertEquals(first.seed, repeated.seed)
         assertEquals("2026-12-17", store.currentGameDate(careerId))
         assertThrows(IllegalArgumentException::class.java) { store.advanceWorldTick(careerId, "2026-12-15", 20261215L) }
         store.close()

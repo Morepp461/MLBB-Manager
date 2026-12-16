@@ -57,6 +57,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         require(packageRoot.mkdirs() || packageRoot.isDirectory) { "Cannot create package storage" }
         val packageId = runCatching { org.json.JSONObject(archive.json).getJSONObject("manifest").getString("package_id").trim() }
             .getOrElse { throw IllegalArgumentException("Package manifest identity is invalid", it) }
+        require(Regex("^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$").matches(packageId)) { "Package id is not a safe filesystem identifier" }
         val destination = java.io.File(packageRoot, packageId)
         require(!destination.exists()) { "Package asset directory already exists; use a new package id for a new package version" }
         val staging = java.io.File(packageRoot, ".$packageId-staging-${UUID.randomUUID()}")

@@ -84,6 +84,47 @@ class Stage7SystemsStoreTest {
     }
 
     @Test
+    fun rosterRetirementUsesCareerDateAndRejectsForeignTeamMembership() {
+        val context = context()
+        val (careerId, organizationId) = createCareer(context)
+        val db = GameDatabase(context).writableDatabase
+        val teamId = db.rawQuery(
+            "SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1",
+            arrayOf(organizationId)
+        ).use { assertTrue(it.moveToFirst()); it.getString(0) }
+        val playerStore = PlayerManagementStore(context)
+        val playerId = playerStore.createPlayer("Retirement QA Player", "2000-01-01", "ID", "mid")
+        playerStore.signPlayer(careerId, teamId, playerId, 1_000L, 2)
+        val gameDate = java.time.LocalDate.parse(Stage7SystemsStore(context).use { it.currentGameDate(careerId) })
+        val expectedAge = java.time.Period.between(java.time.LocalDate.parse("2000-01-01"), gameDate).years
+        playerStore.retirePlayer(careerId, teamId, playerId, "End of competitive career", "MEDIA")
+        val retired = db.rawQuery(
+            "SELECT age_at_retirement,post_retirement_path FROM player_retirements WHERE career_id=? AND player_id=?",
+            arrayOf(careerId.toString(), playerId)
+        ).use {
+            assertTrue(it.moveToFirst())
+            it.getInt(0) to it.getString(1)
+        }
+        assertEquals(expectedAge, retired.first)
+        assertEquals("MEDIA", retired.second)
+        assertEquals(1, db.rawQuery(
+            "SELECT COUNT(*) FROM retired_media_profiles WHERE career_id=? AND player_id=?",
+            arrayOf(careerId.toString(), playerId)
+        ).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(0, db.rawQuery(
+            "SELECT is_active FROM players WHERE id=?", arrayOf(playerId)
+        ).use { it.moveToFirst(); it.getInt(0) })
+        val foreignTeam = db.rawQuery(
+            "SELECT id FROM teams WHERE organization_id<>? AND is_active=1 LIMIT 1",
+            arrayOf(organizationId)
+        ).use { assertTrue(it.moveToFirst()); it.getString(0) }
+        assertThrows(IllegalArgumentException::class.java) {
+            playerStore.retirePlayer(careerId, foreignTeam, playerId, "Invalid cross-team retirement", "RETIRED")
+        }
+        playerStore.close()
+    }
+
+    @Test
     fun youthIntakeCreatesRealNationalityMatchedPlayersAndIsSeasonIdempotent() {
         val context = context()
         val (careerId, _) = createCareer(context)

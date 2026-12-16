@@ -417,11 +417,14 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_generateRegen
 ) -> jintArray {
     let count = count.clamp(0, 100_000) as usize;
     let origins = world_simulation::generate_regen_origins(count, seed as u64);
-    let values = origins.iter().map(|origin| match origin {
-        world_simulation::RegenOrigin::Local => 0,
-        world_simulation::RegenOrigin::ProfessionalCountry => 1,
-        world_simulation::RegenOrigin::NoProfessionalLeague => 2,
-    }).collect::<Vec<jint>>();
+    let values = origins
+        .iter()
+        .map(|origin| match origin {
+            world_simulation::RegenOrigin::Local => 0,
+            world_simulation::RegenOrigin::ProfessionalCountry => 1,
+            world_simulation::RegenOrigin::NoProfessionalLeague => 2,
+        })
+        .collect::<Vec<jint>>();
     let output = match env.new_int_array(count as jint) {
         Ok(value) => value,
         Err(_) => return std::ptr::null_mut(),

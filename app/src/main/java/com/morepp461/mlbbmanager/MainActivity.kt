@@ -423,7 +423,7 @@ private fun CareerSavesScreen(
 @Composable
 private fun CareerOverview(home: CareerHome,onResign:()->Unit) {
     val managerAge=home.birthDate?.let { runCatching { java.time.Period.between(java.time.LocalDate.parse(it),java.time.LocalDate.now()).years }.getOrNull() }
-    Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.testTag("career-overview"), horizontalArrangement=Arrangement.spacedBy(10.dp)) {
         InfoCard("GENERAL MANAGER",home.managerName,home.background.replace('_',' '),Modifier.weight(1f))
         InfoCard("DIFFICULTY",home.difficulty,"Board tolerance and AI challenge",Modifier.weight(1f))
         InfoCard("EMPLOYMENT",home.employmentStatus,home.organizationName ?: "No current organization",Modifier.weight(1f))

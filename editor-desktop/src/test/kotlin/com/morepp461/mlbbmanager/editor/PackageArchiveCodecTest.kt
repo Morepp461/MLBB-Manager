@@ -18,6 +18,13 @@ class PackageArchiveCodecTest {
         assertTrue(issues.any { it.contains("Protected competition") })
     }
 
+    @Test fun rejectsBrokenReferencesAndInvalidActiveRosterSizes() {
+        val input = """{"manifest":{"package_id":"community.qa","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"CC0","source_name":"QA","roster_validation_mode":"CAREER"},"organizations":[],"teams":[{"id":"team-1","name":"QA Team","team_type":"FIRST","organization_id":"missing-org"}],"players":[{"id":"player-1","display_name":"QA Player"}],"roster_registrations":[{"id":"registration-1","team_id":"team-1","player_id":"player-1","competition_season_id":"season-1","registered_at":1}]}"""
+        val issues = PackageArchiveCodec.validate(input)
+        assertTrue(issues.any { it.contains("references missing ID missing-org") })
+        assertTrue(issues.any { it.contains("must contain 6–10 players") })
+    }
+
     @Test fun zipRoundTripPreservesJsonAndAssets() {
         val file = File.createTempFile("mlbb-package", ".zip")
         val assets = mapOf("assets/logo.png" to byteArrayOf(1,2,3,4))

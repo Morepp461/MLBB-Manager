@@ -370,4 +370,24 @@ class Stage7SystemsStoreTest {
         store.close()
     }
 
+
+    @Test
+    fun weeklyAutosaveUsesInGameCalendarAndRespectsConfiguredCadence() {
+        val context = context()
+        val (careerId, _) = createCareer(context)
+        val store = Stage7SystemsStore(context)
+        store.registerSaveSlot("weekly-$careerId", careerId, "Weekly QA", "bundled", "stage7-world-v1", "baseline", "2026-01-01", 1)
+        store.setAutosaveFrequency(careerId, "WEEKLY")
+        store.createSaveSnapshot(careerId)
+        val db = GameDatabase(context).readableDatabase
+        val before = db.rawQuery("SELECT COUNT(*) FROM save_snapshots WHERE save_id=?", arrayOf("weekly-$careerId")).use { it.moveToFirst(); it.getInt(0) }
+        store.advanceWorldTick(careerId, "2026-01-02", 1L)
+        val afterTwoDays = db.rawQuery("SELECT COUNT(*) FROM save_snapshots WHERE save_id=?", arrayOf("weekly-$careerId")).use { it.moveToFirst(); it.getInt(0) }
+        assertEquals(before, afterTwoDays)
+        store.advanceWorldTick(careerId, "2026-01-08", 2L)
+        val afterWeek = db.rawQuery("SELECT COUNT(*) FROM save_snapshots WHERE save_id=?", arrayOf("weekly-$careerId")).use { it.moveToFirst(); it.getInt(0) }
+        assertTrue(afterWeek > afterTwoDays)
+        store.close()
+    }
+
 }

@@ -386,6 +386,21 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         return home(readableDatabase, careerId)
     }
 
+    fun resumeMostRecentCareer(): CareerHome? {
+        val id = readableDatabase.rawQuery(
+            """SELECT ss.career_id FROM save_slots ss
+               JOIN career_context cc ON cc.career_id=ss.career_id
+               ORDER BY ss.last_saved_at DESC,ss.career_id DESC LIMIT 1""", null
+        ).use { if (it.moveToFirst()) it.getLong(0) else null } ?: return null
+        val snapshotCount = readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM save_snapshots WHERE save_id=(SELECT save_id FROM save_slots WHERE career_id=?)",
+            arrayOf(id.toString())
+        ).use { it.moveToFirst(); it.getInt(0) }
+        if (snapshotCount > 0) Stage7SystemsStore(appContext).use { it.recoverLatestKnownGoodSnapshot(id) }
+        writableDatabase.update("save_slots", ContentValues().apply { put("last_saved_at", System.currentTimeMillis()) }, "career_id=?", arrayOf(id.toString()))
+        return home(readableDatabase, id)
+    }
+
     fun home(): CareerHome? {
         val id=readableDatabase.rawQuery("SELECT id FROM careers WHERE EXISTS(SELECT 1 FROM career_context cc WHERE cc.career_id=careers.id) ORDER BY id DESC LIMIT 1",null).use { if(it.moveToFirst()) it.getLong(0) else null } ?: return null
         return home(readableDatabase,id)

@@ -235,6 +235,22 @@ class Stage4ManagementTest {
             "SELECT COUNT(*) FROM save_snapshots WHERE save_id=?",arrayOf(saveId)
         ).use{it.moveToFirst();it.getInt(0)}
         assertTrue("Signing a player must trigger an immediate career snapshot",snapshots>0)
+        val beforeOffer= snapshots
+        store.offerPlayerContract(home.careerId,player,26_000,2)
+        val afterOffer=store.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM save_snapshots WHERE save_id=?",arrayOf(saveId)
+        ).use{it.moveToFirst();it.getInt(0)}
+        assertTrue("Offering a contract must autosave before returning",afterOffer>beforeOffer)
+        store.scout(home.careerId,player)
+        val afterScouting=store.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM save_snapshots WHERE save_id=?",arrayOf(saveId)
+        ).use{it.moveToFirst();it.getInt(0)}
+        assertTrue("Scouting reports must autosave before returning",afterScouting>afterOffer)
+        store.training(home.careerId,team,player,"micro","NORMAL")
+        val afterTraining=store.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM save_snapshots WHERE save_id=?",arrayOf(saveId)
+        ).use{it.moveToFirst();it.getInt(0)}
+        assertTrue("Training sessions must autosave after their transaction commits",afterTraining>afterScouting)
         store.close()
     }
 }

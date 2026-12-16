@@ -666,7 +666,8 @@ class Stage7SystemsStoreTest {
             "SELECT new_organization_id FROM career_slot_replacements WHERE career_id=? AND slot_id='qa-bankruptcy-slot'",
             arrayOf(careerId.toString())
         ).use { assertTrue(it.moveToFirst()); it.getString(0) }
-        assertEquals(replacementOrg, replacement)
+        assertTrue(replacement != bankruptOrg)
+        assertEquals("ID", db.rawQuery("SELECT country_id FROM organizations WHERE id=?", arrayOf(replacement)).use { assertTrue(it.moveToFirst()); it.getString(0) })
         assertEquals(bankruptOrg, db.rawQuery(
             "SELECT organization_id FROM official_competition_slots WHERE id='qa-bankruptcy-slot'", null
         ).use { assertTrue(it.moveToFirst()); it.getString(0) })

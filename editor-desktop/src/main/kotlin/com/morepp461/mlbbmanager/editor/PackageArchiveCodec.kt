@@ -8,6 +8,9 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.security.MessageDigest
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -91,15 +94,27 @@ object PackageArchiveCodec {
             addProperty("version", string(packageManifest, "version"))
             addProperty("checksum_sha256", archiveChecksum(packageBytes, assets))
         }
-        ZipOutputStream(FileOutputStream(file)).use { zip ->
-            zip.putNextEntry(ZipEntry("manifest.json")); zip.write(archiveManifest.toString().toByteArray(Charsets.UTF_8)); zip.closeEntry()
-            zip.putNextEntry(ZipEntry("package.json"))
-            zip.write(packageBytes)
-            zip.closeEntry()
-            assets.toSortedMap().forEach { (path, bytes) ->
-                require(safePath(path) && assetPath(path) && bytes.size <= MAX_ASSET) { "Invalid asset: $path" }
-                zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry()
+        val parent = file.absoluteFile.parentFile
+        require(parent.mkdirs() || parent.isDirectory) { "Cannot create package export directory" }
+        val temporary = File.createTempFile(".${file.name}.", ".tmp", parent)
+        try {
+            ZipOutputStream(FileOutputStream(temporary)).use { zip ->
+                zip.putNextEntry(ZipEntry("manifest.json")); zip.write(archiveManifest.toString().toByteArray(Charsets.UTF_8)); zip.closeEntry()
+                zip.putNextEntry(ZipEntry("package.json"))
+                zip.write(packageBytes)
+                zip.closeEntry()
+                assets.toSortedMap().forEach { (path, bytes) ->
+                    require(safePath(path) && assetPath(path) && bytes.size <= MAX_ASSET) { "Invalid asset: $path" }
+                    zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry()
+                }
             }
+            try {
+                Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        } finally {
+            if (temporary.exists()) temporary.delete()
         }
     }
 

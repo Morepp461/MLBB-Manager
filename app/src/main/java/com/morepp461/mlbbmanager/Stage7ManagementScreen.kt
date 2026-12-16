@@ -127,7 +127,7 @@ fun Stage7ManagementScreen(
                 withContext(Dispatchers.IO) {
                     val org = store.careerOrganizationId(careerId)
                     val dashboard = Triple(org, org?.let { store.financeSummary(careerId, it) }, store.latestNews(careerId))
-                    val finance = if (org == null) Triple(emptyList(), emptyList(), emptyList())
+                    val finance: Triple<List<Stage7DebtSummary>, List<Stage7SponsorSummary>, List<Stage7LedgerItem>> = if (org == null) Triple(emptyList(), emptyList(), emptyList())
                         else Triple(store.debtSummaries(careerId, org), store.sponsorSummaries(careerId, org), store.recentLedger(careerId, org))
                     Pair(dashboard, finance) to store.autosaveFrequency(careerId)
                 }
@@ -339,7 +339,7 @@ fun Stage7ManagementScreen(
                         val payment = loanPayment.toLongOrNull() ?: 0L
                         val days = loanMaturityDays.toLongOrNull()
                         val start = runCatching { LocalDate.parse(tickDate).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrNull()
-                        if (organizationId == null || loanLender.isBlank() || principal == null || principal <= 0 || interest == null || payment < 0 || days == null || days <= 0 || start == null) {
+                        if (organizationId == null || loanLender.isBlank() || principal == null || principal <= 0 || interest == null || payment < 0 || days == null || days !in 1..36_500 || start == null) {
                             onError("Complete the loan fields with valid positive amounts.")
                         } else {
                             busy = true

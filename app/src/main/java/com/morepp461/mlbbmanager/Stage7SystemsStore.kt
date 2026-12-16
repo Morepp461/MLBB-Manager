@@ -890,6 +890,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 put("checksum_sha256", checksum); put("last_saved_at", now)
             }, "save_id=?", arrayOf(save.first))
             syncSaveCatalog(db, careerId, now)
+            syncSaveCatalog(db, careerId)
             db.insertOrThrow("save_event_log", null, ContentValues().apply {
                 put("id", UUID.randomUUID().toString()); put("save_id", save.first); put("event_type", "SNAPSHOT_CREATED")
                 put("occurred_at", now); put("payload_json", org.json.JSONObject().put("snapshotId", snapshotId).put("checksum", checksum).put("gameDate", save.third).toString())
@@ -992,7 +993,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val manifest = org.json.JSONObject(requireNotNull(manifestBytes) { "Save manifest is missing" }.toString(Charsets.UTF_8))
         require(manifest.optString("format") == "MLBBM-SAVE-1") { "Unsupported save archive format" }
         val archiveSchemaVersion = manifest.optInt("schema_version")
-        require(archiveSchemaVersion in 13..14) { "Save schema version is not compatible" }
+        require(archiveSchemaVersion in 13..15) { "Save schema version is not compatible" }
         val bytes = requireNotNull(saveBytes) { "Save data is missing" }
         val checksum = sha256(bytes)
         require(checksum == manifest.getString("checksum_sha256")) { "Save archive checksum verification failed" }
@@ -1001,19 +1002,25 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         require(payload.getLong("career_id") == careerId && payload.getInt("schema_version") == archiveSchemaVersion) { "Save payload identity mismatch" }
         val tableData = payload.getJSONObject("tables")
         val db = helper.writableDatabase
-        requireCareer(db, careerId)
-        val existingSaveId = db.rawQuery(
+        val careerExists = db.rawQuery("SELECT 1 FROM careers WHERE id=?", arrayOf(careerId.toString())).use { it.moveToFirst() }
+        val existingSaveId = if (careerExists) db.rawQuery(
             "SELECT save_id FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())
-        ).use { if (it.moveToFirst()) it.getString(0) else null }
-        require(existingSaveId == manifest.getString("save_id")) { "Archive belongs to a different save slot or installation" }
-        val tables = careerScopedTables(db)
+        ).use { if (it.moveToFirst()) it.getString(0) else null } else null
+        if (existingSaveId != null) {
+            require(existingSaveId == manifest.getString("save_id")) { "Archive belongs to a different save slot" }
+        }
+        val isolatedWorldArchive = archiveSchemaVersion >= 15
+        val tables = if (isolatedWorldArchive) worldSnapshotTables(db) else careerScopedTables(db)
         val incoming = tableData.keys().asSequence().toSet()
         require(incoming.all { it in tables }) { "Save contains an unsupported or protected table" }
         require("careers" in incoming && "save_slots" in incoming) { "Save archive is missing required career metadata" }
         db.beginTransaction()
         try {
             db.execSQL("PRAGMA defer_foreign_keys=ON")
-            if (careerExists) {
+            if (isolatedWorldArchive) {
+                tables.filter { it != "careers" }.forEach { table -> db.delete(table, null, null) }
+                db.delete("careers", null, null)
+            } else if (careerExists) {
                 tables.filter { it != "careers" }.forEach { table ->
                     db.delete(table, "career_id=?", arrayOf(careerId.toString()))
                 }

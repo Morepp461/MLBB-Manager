@@ -366,13 +366,15 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 }
                 val userOrganization = db.rawQuery("SELECT 1 FROM career_context WHERE current_organization_id=? AND employment_status='EMPLOYED' LIMIT 1", arrayOf(orgId)).use { it.moveToFirst() }
                 val aiSignings = if (userOrganization) 0 else runAiOrganizationOperations(db, careerId, orgId, state, profile[0], profile[2], profile[3], cash)
-                val aiStaffHires = if (userOrganization) 0 else runAiStaffOperations(db, careerId, orgId, state xor 0x5A5A5A5AL, profile[1], profile[4], cash)
+                val cashAfterPlayers = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getLong(0) else cash }
+                val aiStaffHires = if (userOrganization) 0 else runAiStaffOperations(db, careerId, orgId, state xor 0x5A5A5A5AL, profile[1], profile[4], cashAfterPlayers)
                 if (aiSignings + aiStaffHires > 0) events += aiSignings + aiStaffHires
+                val cashBeforeOperations = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getLong(0) else cash }
                 val payrollDaily = db.rawQuery("SELECT COALESCE(SUM(c.salary_usd),0)/365 FROM contracts c WHERE c.organization_id=? AND c.ends_at>=?", arrayOf(orgId, System.currentTimeMillis().toString())).use { it.moveToFirst(); it.getLong(0) }
                 val staffPayrollDaily = db.rawQuery("SELECT COALESCE(SUM(salary_usd),0)/365 FROM staff_contract_terms WHERE organization_id=? AND terminated_at IS NULL AND ends_at>=?", arrayOf(orgId, System.currentTimeMillis().toString())).use { it.moveToFirst(); it.getLong(0) }
                 val dailyCost = 100L + ((state ushr 8) % 5000L) + (profile[1] * 10L) + payrollDaily + staffPayrollDaily
                 insertLedger(db, careerId, orgId, tickId, "WORLD_OPERATIONS", "OPERATING", dailyCost, "EXPENSE", "Daily AI organization operating costs and payroll", System.currentTimeMillis(), seed)
-                val nextCash = cash - dailyCost
+                val nextCash = cashBeforeOperations - dailyCost
                 val insolvencyDays = if (nextCash < 0) {
                     db.rawQuery("SELECT insolvency_days FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getInt(0) + 1 else 1 }
                 } else 0
@@ -1267,7 +1269,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             while (cur.moveToNext()) { val role = cur.getString(0); val count = roleCounts[role] ?: 0; if (count < minCount) { minCount = count; selected = role } }
             selected
         }
-        data class Candidate(val id: String, val ability: Int, val age: Int, val salary: Long, val local: Boolean)
+        data class Candidate(val id: String, val ability: Int, val age: Int, val salary: Long, val local: Boolean, val sourceOrganization: String?, val sourceTeam: String?, val sourceContract: String?, val transferFee: Long)
         val candidates = mutableListOf<Candidate>()
         db.rawQuery("""SELECT p.id,p.primary_role_id,p.nationality_country_id,
                 COALESCE((SELECT AVG(value) FROM player_attributes a WHERE a.player_id=p.id),0),
@@ -1283,16 +1285,49 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 val salary = ability.toLong() * 1_500L
                 if (salary > transferBudget) continue
                 val local = !cur.isNull(2) && cur.getString(2) == localCountry
-                candidates += Candidate(cur.getString(0), ability, age, salary, local)
+                candidates += Candidate(cur.getString(0), ability, age, salary, local, null, null, null, 0L)
+            }
+        }
+        db.rawQuery(
+            """SELECT p.id,p.primary_role_id,p.nationality_country_id,
+                      COALESCE((SELECT AVG(value) FROM player_attributes a WHERE a.player_id=p.id),0),
+                      CAST((julianday('now')-julianday(p.birth_date))/365.25 AS INTEGER),
+                      c.id,sourceTeam.organization_id,c.buyout_usd,rm.team_id
+               FROM players p JOIN team_roster_memberships rm ON rm.player_id=p.id AND rm.left_at IS NULL
+               JOIN teams sourceTeam ON sourceTeam.id=rm.team_id AND sourceTeam.is_active=1
+               JOIN contracts c ON c.player_id=p.id AND c.organization_id=sourceTeam.organization_id
+               JOIN player_contract_terms t ON t.contract_id=c.id AND t.status='ACTIVE'
+               WHERE p.is_active=1 AND p.birth_date IS NOT NULL AND sourceTeam.organization_id<>?
+                 AND c.ends_at>? AND c.buyout_usd IS NOT NULL
+                 AND NOT EXISTS(SELECT 1 FROM career_context cc WHERE cc.current_organization_id=sourceTeam.organization_id AND cc.employment_status='EMPLOYED')
+               ORDER BY p.id LIMIT 500""",
+            arrayOf(organizationId, now.toString())
+        ).use { cur ->
+            while (cur.moveToNext()) {
+                val role = cur.getString(1); val ability = cur.getInt(3); val age = cur.getInt(4)
+                val fee = cur.getLong(7)
+                val salary = ability.toLong() * 1_500L
+                if (role != neededRole || ability < 45 || age !in 16..28 || fee < 0 || fee + salary > transferBudget) continue
+                val local = !cur.isNull(2) && cur.getString(2) == localCountry
+                candidates += Candidate(cur.getString(0), ability, age, salary, local, cur.getString(6), cur.getString(8), cur.getString(5), fee)
             }
         }
         if (candidates.isEmpty()) return actions
         val chosen = candidates.sortedWith(compareByDescending<Candidate> {
             it.ability * 4 + (if (it.local) 20 else 0) + (if (it.age <= 20) youthPreference.coerceIn(0, 100) / 2 else 0) +
-                aggressiveness.coerceIn(0, 100) - (it.salary * 100 / transferBudget.coerceAtLeast(1)).toInt()
+                aggressiveness.coerceIn(0, 100) - ((it.salary + it.transferFee) * 100 / transferBudget.coerceAtLeast(1)).toInt()
         }.thenBy { (seed xor it.id.hashCode().toLong()).ushr(1) }.thenBy { it.id }).first()
         val contractId = "ai-contract:$careerId:$organizationId:${chosen.id}:$now"
         val contractEnd = now + 730L * 86_400_000L
+        if (chosen.sourceContract != null && chosen.sourceOrganization != null && chosen.sourceTeam != null) {
+            db.update("player_contract_terms", ContentValues().apply { put("status", "TERMINATED") }, "contract_id=? AND status='ACTIVE'", arrayOf(chosen.sourceContract))
+            db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE team_id=? AND player_id=? AND left_at IS NULL", arrayOf(now, chosen.sourceTeam, chosen.id))
+            db.execSQL("DELETE FROM team_lineup_members WHERE team_id=? AND player_id=?", arrayOf(chosen.sourceTeam, chosen.id))
+            if (chosen.transferFee > 0) {
+                insertLedger(db, careerId, organizationId, chosen.sourceContract, "TRANSFER_FEE", "TRANSFER", chosen.transferFee, "EXPENSE", "AI player transfer fee", now, seed)
+                insertLedger(db, careerId, chosen.sourceOrganization, chosen.sourceContract, "TRANSFER_INCOME", "TRANSFER", chosen.transferFee, "INCOME", "AI player transfer fee received", now, seed)
+            }
+        }
         db.insertOrThrow("contracts", null, ContentValues().apply {
             put("id", contractId); put("player_id", chosen.id); put("organization_id", organizationId)
             put("starts_at", now); put("ends_at", contractEnd); put("salary_usd", chosen.salary); put("buyout_usd", 0)
@@ -1302,15 +1337,15 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             put("id", "ai-roster:$careerId:$organizationId:${chosen.id}"); put("team_id", teamId); put("player_id", chosen.id)
             put("joined_at", now); putNull("left_at"); put("membership_type", "PERMANENT"); put("source", "AI_WORLD")
         })
-        db.insertOrThrow("transfers", null, ContentValues().apply { put("id", UUID.randomUUID().toString()); put("player_id", chosen.id); putNull("from_organization_id"); put("to_organization_id", organizationId); put("fee_usd", 0); put("completed_at", now) })
+        db.insertOrThrow("transfers", null, ContentValues().apply { put("id", UUID.randomUUID().toString()); put("player_id", chosen.id); if (chosen.sourceOrganization == null) putNull("from_organization_id") else put("from_organization_id", chosen.sourceOrganization); put("to_organization_id", organizationId); put("fee_usd", chosen.transferFee); put("completed_at", now) })
         val eventId = UUID.randomUUID().toString()
         db.insertOrThrow("world_history_events", null, ContentValues().apply {
             put("id", eventId); put("career_id", careerId); put("event_type", "AI_PLAYER_SIGNED"); put("entity_type", "PLAYER"); put("entity_id", chosen.id)
             put("occurred_at", now); put("title", "AI organization signed a free agent")
-            put("payload_json", org.json.JSONObject().put("organizationId", organizationId).put("teamId", teamId).put("salaryUsd", chosen.salary).put("role", neededRole).put("ability", chosen.ability).toString())
+            put("payload_json", org.json.JSONObject().put("organizationId", organizationId).put("teamId", teamId).put("salaryUsd", chosen.salary).put("transferFeeUsd", chosen.transferFee).put("sourceOrganizationId", chosen.sourceOrganization).put("role", neededRole).put("ability", chosen.ability).toString())
             put("seed", seed); put("engine_version", engineVersion); put("created_at", now)
         })
-        insertNews(db, careerId, organizationId, "TRANSFER", "AI organization signs a free agent", "A $" + chosen.salary + " annual contract was agreed for a role-gap signing.", 100, false, eventId)
+        insertNews(db, careerId, organizationId, "TRANSFER", "AI organization signs a player", "A $" + chosen.salary + " annual contract was agreed for a role-gap signing; transfer fee $" + chosen.transferFee + ".", 100, false, eventId)
         return actions + 1
     }
 

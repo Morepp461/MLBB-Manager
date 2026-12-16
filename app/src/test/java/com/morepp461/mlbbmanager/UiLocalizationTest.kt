@@ -28,6 +28,8 @@ class UiLocalizationTest {
         assertEquals("NATIONAL SQUAD • Indonesia", localizeUiText("SKUAD NASIONAL • Indonesia", "en"))
         assertEquals("Pensiunkan Player A", localizeUiText("Retire Player A", "id"))
         assertEquals("AUTOSAVE: DAILY", localizeUiText("SIMPAN OTOMATIS: DAILY", "en"))
+        assertEquals("▌ SAVE", localizeUiText("▌ SAVES", "id"))
+        assertEquals("   DUNIA & KEUANGAN", localizeUiText("   WORLD & FINANCE", "id"))
         assertEquals("Hasil: 2 - 1", localizeUiText("Result: 2 - 1", "id"))
     }
 }

@@ -123,8 +123,9 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
             }
             error?.let { MessageCard(it,true) }
             notice?.let { MessageCard(it,false) }
+            Box(Modifier.fillMaxWidth().weight(1f)) {
             if(home==null) {
-                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     CreateCareerScreen(
                     organizations=organizations, competitions=competitions, countries=countries, languages=languages, slots=slots,
                     onCompetition={id -> scope.launch {
@@ -194,6 +195,7 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
                         }
                     })
                 }
+            }
             }
         }
     }

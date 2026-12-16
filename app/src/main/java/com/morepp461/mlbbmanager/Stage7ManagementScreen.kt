@@ -339,7 +339,7 @@ fun Stage7ManagementScreen(
                         val payment = loanPayment.toLongOrNull() ?: 0L
                         val days = loanMaturityDays.toLongOrNull()
                         val start = runCatching { LocalDate.parse(tickDate).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrNull()
-                        if (organizationId == null || loanLender.isBlank() || principal == null || principal <= 0 || interest == null || payment < 0 || days == null || days !in 1..36_500 || start == null) {
+                        if (organizationId == null || loanLender.isBlank() || principal == null || principal <= 0 || interest == null || payment < 0 || days == null || days !in 1L..36_500L || start == null) {
                             onError("Complete the loan fields with valid positive amounts.")
                         } else {
                             busy = true

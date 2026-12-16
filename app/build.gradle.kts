@@ -13,11 +13,19 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildFeatures { compose = true }
+
+    buildTypes {
+        getByName("release") {
+            // Release candidate builds are minification-free until the full UI/FFI
+            // smoke matrix is stable; this avoids shrinking JNI entry points.
+            isMinifyEnabled = false
+        }
+    }
 
     packaging {
         jniLibs {

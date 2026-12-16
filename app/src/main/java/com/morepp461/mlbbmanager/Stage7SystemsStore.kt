@@ -1343,7 +1343,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.rawQuery(
             """SELECT p.id,p.primary_role_id,p.nationality_country_id,
                       COALESCE((SELECT AVG(value) FROM player_attributes a WHERE a.player_id=p.id),0),
-                      CAST((julianday('now')-julianday(p.birth_date))/365.25 AS INTEGER),
+                      CAST((julianday(?) - julianday(p.birth_date))/365.25 AS INTEGER),
                       c.id,sourceTeam.organization_id,c.buyout_usd,rm.team_id
                FROM players p JOIN team_roster_memberships rm ON rm.player_id=p.id AND rm.left_at IS NULL
                JOIN teams sourceTeam ON sourceTeam.id=rm.team_id AND sourceTeam.is_active=1
@@ -1353,7 +1353,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                  AND c.ends_at>? AND c.buyout_usd IS NOT NULL
                  AND NOT EXISTS(SELECT 1 FROM career_context cc WHERE cc.current_organization_id=sourceTeam.organization_id AND cc.employment_status='EMPLOYED')
                ORDER BY p.id LIMIT 500""",
-            arrayOf(organizationId, simulationDate, now.toString())
+            arrayOf(simulationDate, organizationId, now.toString())
         ).use { cur ->
             while (cur.moveToNext()) {
                 val role = cur.getString(1); val ability = cur.getInt(3); val age = cur.getInt(4)
@@ -1413,7 +1413,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val candidates = mutableListOf<AcademyPlayer>()
         db.rawQuery(
             """SELECT p.id,COALESCE(d.potential,70),COALESCE(d.fatigue,0),
-                      CAST((julianday('now')-julianday(p.birth_date))/365.25 AS INTEGER)
+                      CAST((julianday(?) - julianday(p.birth_date))/365.25 AS INTEGER)
                FROM team_roster_memberships rm JOIN players p ON p.id=rm.player_id
                LEFT JOIN player_development_profiles d ON d.player_id=p.id
                WHERE rm.team_id=? AND rm.left_at IS NULL AND p.is_active=1 AND p.birth_date IS NOT NULL

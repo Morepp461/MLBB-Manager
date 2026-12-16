@@ -105,7 +105,10 @@ fun Stage7ManagementScreen(
             }.onFailure { onError(it.message ?: "World data could not be loaded.") }
         }
     }
-    LaunchedEffect(careerId) { refresh() }
+    LaunchedEffect(careerId) {
+        tickDate = withContext(Dispatchers.IO) { store.currentGameDate(careerId) }
+        refresh()
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp),

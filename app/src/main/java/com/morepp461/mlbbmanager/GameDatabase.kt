@@ -4,7 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-open class GameDatabase(context: Context) : SQLiteOpenHelper(context, "mlbb_manager.db", null, 16) {
+open class GameDatabase(context: Context) : SQLiteOpenHelper(context, "mlbb_manager.db", null, 17) {
     private val seedContext = context.applicationContext
     init { setWriteAheadLoggingEnabled(true) }
     override fun onConfigure(db: SQLiteDatabase) { super.onConfigure(db); db.setForeignKeyConstraintsEnabled(true) }

@@ -187,6 +187,24 @@ fun DatabaseEditorScreen(
         return buffer.toByteArray()
     }
     fun buildEditedArchive(): ByteArray = buildEditedArchiveFor(packageJson, packageAssets)
+    val editedExportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) {
+            val json = packageJson
+            val assets = packageAssets
+            busy = true
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        val bytes = buildEditedArchiveFor(json, assets)
+                        val output = context.contentResolver.openOutputStream(uri) ?: error("Cannot create edited package ZIP")
+                        output.use { it.write(bytes) }
+                    }
+                }.onSuccess { onMessage("Edited community package ZIP exported with checksum manifest.") }
+                    .onFailure { onError(it.message ?: "Edited package export failed.") }
+                busy = false
+            }
+        }
+    }
     fun validateEditedPackage() {
         if (packageJson.isBlank()) { onError("Open a package ZIP before validation."); return }
         busy = true
@@ -245,6 +263,10 @@ fun DatabaseEditorScreen(
                     OutlinedButton(enabled = !busy, onClick = { draftPicker.launch("mlbb-community-package.json") }) {
                         Text("SAVE JSON DRAFT")
                     }
+                    OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+                        val packageId = runCatching { org.json.JSONObject(packageJson).getJSONObject("manifest").getString("package_id") }.getOrDefault("community-package")
+                        editedExportPicker.launch("mlbb-package-$packageId.zip")
+                    }) { Text("EXPORT EDITED ZIP") }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { assetPicker.launch(arrayOf("image/png", "image/jpeg", "image/webp")) }) { Text("ADD IMAGE ASSET") }
                         OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { comparePicker.launch(arrayOf("application/zip", "application/x-zip-compressed")) }) { Text("COMPARE ZIP") }

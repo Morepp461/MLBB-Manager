@@ -149,6 +149,7 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         val gmCountry=requireNotNull(options.countryId) { "GM nationality is required." }
         require(exists(readableDatabase,"SELECT 1 FROM countries WHERE id=?",arrayOf(gmCountry))) { "Unknown GM country." }
         require(exists(readableDatabase,"SELECT 1 FROM languages WHERE id=?",arrayOf(options.primaryLanguageId))) { "Unknown GM primary language." }
+        Stage7SystemsStore(appContext).use { it.resetToWorldBaselineIfSavesExist() }
         val db=writableDatabase
         db.beginTransaction()
         try {

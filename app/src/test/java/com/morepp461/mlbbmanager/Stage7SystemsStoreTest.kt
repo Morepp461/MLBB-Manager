@@ -286,6 +286,7 @@ class Stage7SystemsStoreTest {
             put("id", "ai-qa-headcoach"); put("display_name", "QA Head Coach"); put("specialization", "HEAD_COACH")
             put("country_id", countryId); put("is_fictional", 1)
         })
+        db.delete("player_attributes", "player_id<>?", arrayOf("ai-qa-free-agent"))
         db.insertOrThrow("players", null, ContentValues().apply {
             put("id", "ai-qa-free-agent"); put("display_name", "QA Free Agent"); put("birth_date", "2004-01-01")
             put("nationality_country_id", countryId); put("primary_role_id", roleId); put("is_active", 1); put("is_fictional", 1)
@@ -416,6 +417,7 @@ class Stage7SystemsStoreTest {
         val roleId = db.rawQuery("SELECT id FROM game_roles ORDER BY sort_order LIMIT 1", null).use { assertTrue(it.moveToFirst()); it.getString(0) }
         val countryId = db.rawQuery("SELECT country_id FROM organizations WHERE id=?", arrayOf(sourceOrg)).use { assertTrue(it.moveToFirst()); it.getString(0) }
         db.delete("team_roster_memberships", "team_id=?", arrayOf(destinationTeam))
+        db.delete("player_attributes", "player_id<>?", arrayOf("ai-buyout-player"))
         db.insertOrThrow("players", null, ContentValues().apply {
             put("id", "ai-buyout-player"); put("display_name", "AI Buyout Player"); put("birth_date", "2004-01-01")
             put("nationality_country_id", countryId); put("primary_role_id", roleId); put("is_active", 1); put("is_fictional", 1)

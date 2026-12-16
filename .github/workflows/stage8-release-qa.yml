@@ -70,15 +70,7 @@ jobs:
           emulator-boot-timeout: 600
           script: |
             set -euo pipefail
-            for attempt in $(seq 1 120); do
-              if [[ "$(adb get-state 2>/dev/null || true)" == "device" ]]; then break; fi
-              sleep 5
-            done
-            if [[ "$(adb get-state 2>/dev/null || true)" != "device" ]]; then
-              echo "Android emulator did not become ADB-ready within 10 minutes."
-              adb devices -l || true
-              exit 1
-            fi
+            adb wait-for-device
             # The CI emulator may not expose a telephony service. Airplane mode
             # plus Wi-Fi disable gives a deterministic offline state without
             # calling `svc data`, which exits non-zero when `phone` is absent.
@@ -133,15 +125,7 @@ jobs:
           emulator-boot-timeout: 600
           script: |
             set -euo pipefail
-            for attempt in $(seq 1 120); do
-              if [[ "$(adb get-state 2>/dev/null || true)" == "device" ]]; then break; fi
-              sleep 5
-            done
-            if [[ "$(adb get-state 2>/dev/null || true)" != "device" ]]; then
-              echo "Android emulator did not become ADB-ready within 10 minutes."
-              adb devices -l || true
-              exit 1
-            fi
+            adb wait-for-device
             # The CI emulator may not expose a telephony service. Airplane mode
             # plus Wi-Fi disable gives a deterministic offline state without
             # calling `svc data`, which exits non-zero when `phone` is absent.

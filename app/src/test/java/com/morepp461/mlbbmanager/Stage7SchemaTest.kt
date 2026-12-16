@@ -24,7 +24,8 @@ class Stage7SchemaTest {
             "organization_ai_profiles", "world_ticks", "finance_ledger", "organization_debts",
             "debt_payments", "sponsor_deals", "organization_financial_status", "world_news",
             "world_rivalries", "world_history_events", "world_awards", "world_hall_of_fame",
-            "world_records", "player_retirements", "retired_media_profiles", "regen_generation_log", "save_slots",
+            "world_records", "player_retirements", "retired_media_profiles", "regen_generation_log", "organization_prize_splits",
+            "season_prize_splits", "prize_distribution_events", "save_slots",
             "save_snapshots", "save_event_log", "editor_package_revisions"
         )
         required.forEach { table ->
@@ -46,6 +47,9 @@ class Stage7SchemaTest {
             it.moveToFirst(); it.getInt(0)
         })
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=15", null).use {
+            it.moveToFirst(); it.getInt(0)
+        })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=16", null).use {
             it.moveToFirst(); it.getInt(0)
         })
         assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM migration_history WHERE version=17", null).use {
@@ -86,7 +90,7 @@ class Stage7SchemaTest {
     }
 
     @Test
-    fun upgradesV15DatabaseWithoutDroppingExistingFacilityRows() {
+    fun upgradesV16DatabaseWithoutDroppingExistingFacilityRows() {
         val context = context()
         val original = GameDatabase(context)
         val oldDb = original.writableDatabase
@@ -94,7 +98,7 @@ class Stage7SchemaTest {
             assertTrue(it.moveToFirst()); it.getString(0)
         }
         oldDb.insertOrThrow("facilities", null, android.content.ContentValues().apply {
-            put("id", "legacy-facility-v15")
+            put("id", "legacy-facility-v16")
             put("organization_id", organizationId)
             put("facility_type", "TRAINING")
             put("level", 1)

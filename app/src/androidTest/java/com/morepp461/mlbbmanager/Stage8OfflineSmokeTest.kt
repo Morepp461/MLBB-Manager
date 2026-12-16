@@ -38,7 +38,7 @@ class Stage8OfflineSmokeTest {
                 composeRule.onAllNodesWithText("CREATE CAREER").get(0).assertIsEnabled()
             }.isSuccess
         }
-        composeRule.onAllNodesWithText("CREATE CAREER").onFirst()
+        composeRule.onAllNodesWithText("CREATE CAREER").get(0)
             .performScrollTo()
             .performClick()
 
@@ -58,12 +58,12 @@ class Stage8OfflineSmokeTest {
             "DATABASE EDITOR"
         )
         modules.forEach { module ->
-            composeRule.onAllNodesWithText(module).onFirst().performClick()
+            composeRule.onAllNodesWithText(module).get(0).performClick()
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 composeRule.onAllNodesWithText(module).fetchSemanticsNodes().size >= 2
             }
             if (module == "SAVES") {
-                composeRule.onAllNodesWithText("CAREER SAVE SLOTS").onFirst().assertIsDisplayed()
+                composeRule.onAllNodesWithText("CAREER SAVE SLOTS").get(0).assertIsDisplayed()
             }
         }
 

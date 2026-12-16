@@ -947,21 +947,38 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         require(payload.getLong("career_id") == careerId && payload.getInt("schema_version") == 14) { "Save payload identity mismatch" }
         val tableData = payload.getJSONObject("tables")
         val db = helper.writableDatabase
-        requireCareer(db, careerId)
-        val existingSaveId = db.rawQuery("SELECT save_id FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
-            require(it.moveToFirst()) { "Target career has no save slot" }; it.getString(0)
+        val careerExists = db.rawQuery("SELECT 1 FROM careers WHERE id=?", arrayOf(careerId.toString())).use { it.moveToFirst() }
+        val existingSaveId = if (careerExists) db.rawQuery(
+            "SELECT save_id FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())
+        ).use { if (it.moveToFirst()) it.getString(0) else null } else null
+        if (careerExists) {
+            require(existingSaveId == manifest.getString("save_id")) { "Archive belongs to a different save slot" }
+        } else {
+            val careerRows = tableData.optJSONArray("careers")
+                ?: throw IllegalArgumentException("Archive does not contain its career record")
+            require((0 until careerRows.length()).any { careerRows.getJSONObject(it).optLong("id", -1L) == careerId }) {
+                "Archive career identity is missing"
+            }
+            val slotRows = tableData.optJSONArray("save_slots")
+                ?: throw IllegalArgumentException("Archive does not contain save slot metadata")
+            require((0 until slotRows.length()).any {
+                val row = slotRows.getJSONObject(it)
+                row.optLong("career_id", -1L) == careerId && row.optString("save_id") == manifest.getString("save_id")
+            }) { "Archive save slot metadata does not match its manifest" }
         }
-        require(existingSaveId == manifest.getString("save_id")) { "Archive belongs to a different save slot" }
         val tables = careerScopedTables(db)
         val incoming = tableData.keys().asSequence().toSet()
         require(incoming.all { it in tables }) { "Save contains an unsupported or protected table" }
+        require("careers" in incoming && "save_slots" in incoming) { "Save archive is missing required career metadata" }
         db.beginTransaction()
         try {
             db.execSQL("PRAGMA defer_foreign_keys=ON")
-            tables.filter { it != "careers" }.forEach { table ->
-                db.delete(table, "career_id=?", arrayOf(careerId.toString()))
+            if (careerExists) {
+                tables.filter { it != "careers" }.forEach { table ->
+                    db.delete(table, "career_id=?", arrayOf(careerId.toString()))
+                }
+                db.delete("careers", "id=?", arrayOf(careerId.toString()))
             }
-            db.delete("careers", "id=?", arrayOf(careerId.toString()))
             val orderedTables = listOf("careers") + tables.filter { it != "careers" }
             orderedTables.forEach { table ->
                 val rows = tableData.optJSONArray(table) ?: return@forEach

@@ -132,10 +132,17 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 }
             }
             counts["players"] = rows(root, "players") { row ->
+                val birthDate = optionalString(row, "birth_date")
+                if (!birthDate.isNullOrBlank()) {
+                    val parsedDate = runCatching { java.time.LocalDate.parse(birthDate) }.getOrNull()
+                    require(parsedDate != null && !parsedDate.isAfter(java.time.LocalDate.now())) {
+                        "Player birth_date must be a valid non-future ISO date"
+                    }
+                }
                 ContentValues().apply {
                     put("id", recordId(row))
                     put("display_name", required(row, "display_name", 80))
-                    put("birth_date", optionalString(row, "birth_date"))
+                    put("birth_date", birthDate)
                     put("nationality_country_id", optionalString(row, "nationality_country_id"))
                     put("primary_role_id", optionalString(row, "primary_role_id"))
                     put("is_active", if (row.optBoolean("is_active", true)) 1 else 0)

@@ -106,21 +106,6 @@ fun Stage7ManagementScreen(
         }
     }
 
-    fun settleSponsor(deal: Stage7SponsorSummary, targetAchieved: Boolean) {
-        val gameDate = runCatching { LocalDate.parse(tickDate) }.getOrNull()
-        if (gameDate == null) { onError("Invalid game date."); return }
-        val periodStart = maxOf(deal.startsAt, gameDate.withDayOfMonth(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli())
-        val periodEnd = minOf(deal.endsAt, gameDate.withDayOfMonth(gameDate.lengthOfMonth()).atTime(23, 59, 59).toInstant(java.time.ZoneOffset.UTC).toEpochMilli())
-        if (periodStart > periodEnd) { onError("This sponsor has no settlement period in the selected game month."); return }
-        busy = true
-        scope.launch {
-            runCatching { withContext(Dispatchers.IO) { store.settleSponsorPeriod(careerId, deal.id, periodStart, periodEnd, targetAchieved) } }
-                .onSuccess { onMessage("Sponsor settlement recorded.") ; refresh() }
-                .onFailure { onError(it.message ?: "Sponsor settlement failed.") }
-            busy = false
-        }
-    }
-
     fun refresh() {
         scope.launch {
             runCatching {
@@ -143,6 +128,21 @@ fun Stage7ManagementScreen(
             }.onFailure { onError(it.message ?: "World data could not be loaded.") }
         }
     }
+    fun settleSponsor(deal: Stage7SponsorSummary, targetAchieved: Boolean) {
+        val gameDate = runCatching { LocalDate.parse(tickDate) }.getOrNull()
+        if (gameDate == null) { onError("Invalid game date."); return }
+        val periodStart = maxOf(deal.startsAt, gameDate.withDayOfMonth(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli())
+        val periodEnd = minOf(deal.endsAt, gameDate.withDayOfMonth(gameDate.lengthOfMonth()).atTime(23, 59, 59).toInstant(java.time.ZoneOffset.UTC).toEpochMilli())
+        if (periodStart > periodEnd) { onError("This sponsor has no settlement period in the selected game month."); return }
+        busy = true
+        scope.launch {
+            runCatching { withContext(Dispatchers.IO) { store.settleSponsorPeriod(careerId, deal.id, periodStart, periodEnd, targetAchieved) } }
+                .onSuccess { onMessage("Sponsor settlement recorded.") ; refresh() }
+                .onFailure { onError(it.message ?: "Sponsor settlement failed.") }
+            busy = false
+        }
+    }
+
     LaunchedEffect(careerId) {
         tickDate = withContext(Dispatchers.IO) { store.currentGameDate(careerId) }
         refresh()

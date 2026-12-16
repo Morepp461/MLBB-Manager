@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.*
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -333,6 +334,39 @@ class Stage7SystemsStoreTest {
         assertEquals(first.seed, repeated.seed)
         assertEquals("2026-12-17", store.currentGameDate(careerId))
         assertThrows(IllegalArgumentException::class.java) { store.advanceWorldTick(careerId, "2026-12-15", 20261215L) }
+        store.close()
+    }
+
+
+    @Test
+    fun androidDatabaseEditorExportsValidatedCommunityPackageZip() {
+        val context = context()
+        val db = GameDatabase(context).writableDatabase
+        val sourceId = "package:stage7-export-qa"
+        db.insertOrThrow("data_sources", null, ContentValues().apply {
+            put("source_id", sourceId); put("source_name", "Stage 7 Export QA"); put("license_id", "CC-BY-4.0")
+            put("retrieved_at", System.currentTimeMillis()); put("notes", "QA package export")
+        })
+        db.insertOrThrow("database_packages", null, ContentValues().apply {
+            put("package_id", "stage7-export-qa"); put("version", "1.0.0"); put("content_schema_version", 1)
+            put("min_game_version", "0.1.0"); putNull("max_game_version"); put("source_id", sourceId)
+            put("license_id", "CC-BY-4.0"); put("checksum_sha256", "a".repeat(64)); put("author", "QA")
+            put("created_at", System.currentTimeMillis()); put("is_active", 0)
+        })
+        val countryId = db.rawQuery("SELECT id FROM countries ORDER BY id LIMIT 1", null).use { assertTrue(it.moveToFirst()); it.getString(0) }
+        db.insertOrThrow("organizations", null, ContentValues().apply {
+            put("id", "stage7-export-org"); put("name", "Export QA Org"); put("country_id", countryId)
+            put("founded_year", 2026); put("is_fictional", 1); put("source_id", sourceId); put("package_id", "stage7-export-qa")
+        })
+        val store = Stage7SystemsStore(context)
+        val archive = ByteArrayOutputStream()
+        store.exportCommunityPackage("stage7-export-qa", archive)
+        val decoded = CommunityPackageArchiveReader.read(ByteArrayInputStream(archive.toByteArray()))
+        val root = JSONObject(decoded.json)
+        assertEquals("stage7-export-qa", root.getJSONObject("manifest").getString("package_id"))
+        assertEquals(1, root.getJSONArray("organizations").length())
+        assertFalse(root.has("competition_rules"))
+        assertFalse(root.has("team_slots"))
         store.close()
     }
 

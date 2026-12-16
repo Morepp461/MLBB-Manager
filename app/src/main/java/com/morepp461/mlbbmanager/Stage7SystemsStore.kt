@@ -471,10 +471,10 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                     events++
                 }
                 if (status == "WARNING" || status == "RESTRUCTURING") {
-                    insertNews(db, careerId, orgId, "FINANCE", "Financial warning: organization under budget pressure", "The organization's operating balance is below zero. Status: $status.", 100, false, tickId)
+                    insertNews(db, careerId, orgId, "FINANCE", "Financial warning: organization under budget pressure", "The organization's operating balance is below zero. Status: $status.", 100, false, tickId, simulatedAt)
                     events++
                 } else if ((state and 7L) == 0L) {
-                    insertNews(db, careerId, orgId, "WORLD", "Organization review completed", "AI management reviewed its roster, staff and financial priorities.", 100, false, tickId)
+                    insertNews(db, careerId, orgId, "WORLD", "Organization review completed", "AI management reviewed its roster, staff and financial priorities.", 100, false, tickId, simulatedAt)
                     events++
                 }
                 if (profile[0] < 0) error("Unreachable profile state")
@@ -924,6 +924,11 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                             else -> row.put(name, cursor.getString(index))
                         }
                     }
+                    if (table == "save_slots") {
+                        // Volatile bookkeeping must not make an unchanged world look dirty.
+                        row.put("last_saved_at", 0L)
+                        row.put("checksum_sha256", org.json.JSONObject.NULL)
+                    }
                     rows.put(row)
                 }
             }
@@ -932,6 +937,16 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         payload.put("tables", tableData)
         val bytes = payload.toString().toByteArray(Charsets.UTF_8)
         val checksum = sha256(bytes)
+        val previousChecksum = db.rawQuery("SELECT checksum_sha256 FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+            if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null
+        }
+        if (previousChecksum == checksum) {
+            val previous = db.rawQuery(
+                "SELECT id,created_at FROM save_snapshots WHERE save_id=? AND checksum_sha256=? AND is_known_good=1 ORDER BY created_at DESC LIMIT 1",
+                arrayOf(save.first, checksum)
+            ).use { if (it.moveToFirst()) it.getString(0) to it.getLong(1) else null }
+            if (previous != null) return SaveSnapshotResult(save.first, previous.first, checksum, previous.second)
+        }
         val now = System.currentTimeMillis()
         val snapshotId = UUID.randomUUID().toString()
         val directory = File(appContext.filesDir, "saves/${save.first}")
@@ -1522,7 +1537,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             val remaining = db.rawQuery("SELECT outstanding_usd+accrued_interest_usd FROM organization_debts WHERE career_id=? AND id=?", arrayOf(careerId.toString(), debtId)).use { if (it.moveToFirst()) it.getLong(0) else 0L }
             if (through > terms[1] && remaining > 0) {
                 db.update("organization_debts", ContentValues().apply { put("status", "DEFAULTED") }, "career_id=? AND id=?", arrayOf(careerId.toString(), debtId))
-                insertNews(db, careerId, organizationId, "FINANCE", "Loan entered default", "A loan passed its maturity date with an outstanding balance.", 100, false, debtId)
+                insertNews(db, careerId, organizationId, "FINANCE", "Loan entered default", "A loan passed its maturity date with an outstanding balance.", 100, false, debtId, through)
             }
         }
         autoSaveIfRegistered(careerId, true)
@@ -2184,10 +2199,13 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
-    private fun insertNews(db: SQLiteDatabase, careerId: Long, orgId: String, category: String, headline: String, body: String, confidence: Int, rumor: Boolean, eventId: String) {
+    private fun insertNews(db: SQLiteDatabase, careerId: Long, orgId: String, category: String, headline: String, body: String, confidence: Int, rumor: Boolean, eventId: String, occurredAt: Long? = null) {
+        val eventTime = occurredAt ?: db.rawQuery("SELECT occurred_at FROM world_history_events WHERE id=?", arrayOf(eventId)).use {
+            if (it.moveToFirst()) it.getLong(0) else System.currentTimeMillis()
+        }
         db.insertOrThrow("world_news", null, ContentValues().apply {
             put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("organization_id", orgId)
-            put("category", category); put("headline", headline); put("body", body); put("occurred_at", System.currentTimeMillis())
+            put("category", category); put("headline", headline); put("body", body); put("occurred_at", eventTime)
             put("confidence", confidence); put("is_rumor", if (rumor) 1 else 0); put("source_event_id", eventId)
         })
     }

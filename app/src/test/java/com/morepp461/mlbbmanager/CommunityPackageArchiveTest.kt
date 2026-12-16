@@ -46,6 +46,28 @@ class CommunityPackageArchiveTest {
         }
     }
 
+    @Test fun rejectsTamperedAssetWhenChecksumManifestExists() {
+        val packageJson = """{"manifest":{"package_id":"community.assets","version":"1.0.0"}}"""
+        val originalAsset = byteArrayOf(1, 2, 3)
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        digest.update(packageJson.toByteArray())
+        digest.update(0.toByte())
+        digest.update("assets/logo.png".toByteArray())
+        digest.update(0.toByte())
+        digest.update(originalAsset)
+        val checksum = digest.digest().joinToString("") { "%02x".format(it) }
+        val manifest = """{"format":"MLBBM-PACKAGE-1","package_id":"community.assets","version":"1.0.0","checksum_sha256":"$checksum"}"""
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            zip.putNextEntry(ZipEntry("manifest.json")); zip.write(manifest.toByteArray()); zip.closeEntry()
+            zip.putNextEntry(ZipEntry("package.json")); zip.write(packageJson.toByteArray()); zip.closeEntry()
+            zip.putNextEntry(ZipEntry("assets/logo.png")); zip.write(byteArrayOf(9, 9, 9)); zip.closeEntry()
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CommunityPackageArchiveReader.read(ByteArrayInputStream(bytes.toByteArray()))
+        }
+    }
+
     @Test fun rejectsZipPathTraversal() {
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->

@@ -561,4 +561,29 @@ class Stage7SystemsStoreTest {
         ).use { assertTrue(it.moveToFirst()); it.getInt(0) })
         store.close()
     }
+
+    @Test
+    fun recoveryFallsBackToPreviousChecksumVerifiedSnapshot() {
+        val context = context()
+        val (careerId, organizationId) = createCareer(context)
+        val store = Stage7SystemsStore(context)
+        val saveId = "recovery-$careerId"
+        store.registerSaveSlot(saveId, careerId, "Recovery QA", "bundled", "stage7-world-v1", "baseline", "2026-12-16", 1)
+        store.postFinanceTransaction(careerId, organizationId, "RECOVERY-1", "SPONSORSHIP", 100_000, "INCOME", "Known-good balance")
+        val first = store.createSaveSnapshot(careerId, true)
+        store.postFinanceTransaction(careerId, organizationId, "RECOVERY-2", "SPONSORSHIP", 50_000, "INCOME", "Uncommitted later balance")
+        val second = store.createSaveSnapshot(careerId, true)
+        val db = GameDatabase(context).writableDatabase
+        val latestPath = db.rawQuery(
+            "SELECT snapshot_path FROM save_snapshots WHERE id=?", arrayOf(second.snapshotId)
+        ).use { assertTrue(it.moveToFirst()); it.getString(0) }
+        java.io.File(latestPath).writeText("corrupted snapshot payload")
+        val recovered = store.recoverLatestKnownGoodSnapshot(careerId)
+        assertEquals(saveId, recovered.saveId)
+        assertEquals(100_000L, store.financeSummary(careerId, organizationId).incomeUsd)
+        assertTrue(recovered.checksumSha256.matches(Regex("^[0-9a-f]{64}$")))
+        assertTrue(store.verifyDatabaseIntegrity().isEmpty())
+        assertNotEquals(first.snapshotId, recovered.snapshotId)
+        store.close()
+    }
 }

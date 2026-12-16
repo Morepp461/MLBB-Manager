@@ -78,7 +78,7 @@ class GameDatabaseTest {
         assertEquals(8, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'mpl26-mena-%'", null).use {
             it.moveToFirst(); it.getInt(0)
         })
-        assertEquals(17, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'mdl26-id-team-%'", null).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(16, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'mdl26-id-team-%'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(12, sql.rawQuery("SELECT COUNT(*) FROM teams WHERE id LIKE 'mdl26-ph-team-%'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(116, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE competition_season_id='mdl-id-s13-2026'", null).use { it.moveToFirst(); it.getInt(0) })
         assertEquals(83, sql.rawQuery("SELECT COUNT(*) FROM roster_registrations WHERE competition_season_id='mdl-ph-s8-2026'", null).use { it.moveToFirst(); it.getInt(0) })

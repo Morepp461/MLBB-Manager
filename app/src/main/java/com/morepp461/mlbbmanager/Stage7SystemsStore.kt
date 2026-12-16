@@ -599,6 +599,18 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                    )""",
                 arrayOf(moraleDelta, motivationDelta, fatigueDelta, burnoutDelta, occurredAt, organizationId)
             )
+            val staffPerformanceDelta = when {
+                split.second < 5 -> -2
+                split.second > 40 -> 2
+                else -> 1
+            }
+            val staffWorkloadDelta = if (split.second > 40) 3 else 0
+            db.execSQL(
+                """UPDATE staff_contract_terms
+                   SET performance=MAX(1,MIN(100,performance+?)), workload=MAX(0,MIN(100,workload+?))
+                   WHERE organization_id=? AND starts_at<=? AND ends_at>=?""",
+                arrayOf(staffPerformanceDelta, staffWorkloadDelta, organizationId, occurredAt, occurredAt)
+            )
             db.insertOrThrow("world_history_events", null, ContentValues().apply {
                 put("id", UUID.randomUUID().toString()); put("career_id", careerId)
                 put("event_type", "PRIZE_DISTRIBUTION"); put("entity_type", "ORGANIZATION"); put("entity_id", organizationId)

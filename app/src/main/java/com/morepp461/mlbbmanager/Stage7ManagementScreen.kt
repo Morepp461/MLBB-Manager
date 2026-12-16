@@ -314,7 +314,7 @@ fun Stage7ManagementScreen(
                     OutlinedButton(enabled = !busy && organizationId != null, onClick = { showSponsorDialog = true }) { Text("NEW SPONSOR") }
                 }
                 Text("TOURNAMENT PRIZE DISTRIBUTION • SEASON ${prizeSplit?.seasonNumber ?: 1}", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                Text("Current season: ${prizeSplit?.lockedPlayerPercent?.let { "Players $it% / Staff ${prizeSplit.lockedStaffPercent}% (locked)" } ?: "not locked yet"}. Profile changes apply to future season locks.", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                Text("Current season: ${prizeSplit?.lockedPlayerPercent?.let { "Players $it% / Staff ${prizeSplit?.lockedStaffPercent}% (locked)" } ?: "not locked yet"}. Profile changes apply to future season locks.", color = Color(0xFF9A9EAA), fontSize = 10.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(playerPrizePercent, { playerPrizePercent = it.filter(Char::isDigit).take(3) }, label = { Text("Players %") }, modifier = Modifier.weight(1f), singleLine = true)
                     OutlinedTextField(staffPrizePercent, { staffPrizePercent = it.filter(Char::isDigit).take(3) }, label = { Text("Staff %") }, modifier = Modifier.weight(1f), singleLine = true)

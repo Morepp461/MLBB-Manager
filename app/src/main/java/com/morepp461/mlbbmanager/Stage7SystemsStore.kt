@@ -183,7 +183,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             root.put(key, array)
         }
         fun inClause(values: List<String>): Pair<String, Array<String>> =
-            if (values.isEmpty()) "1=0" to emptyArray() else "IN (${values.joinToString(",") { "?" }})" to values.toTypedArray()
+            if (values.isEmpty()) "IN (NULL)" to emptyArray() else "IN (${values.joinToString(",") { "?" }})" to values.toTypedArray()
         addRows("organizations", "organizations", "package_id=?", arrayOf(packageId))
         addRows("owners", "owners", "package_id=?", arrayOf(packageId))
         val organizationIds = ids("organizations")
@@ -221,7 +221,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
     }
 
     fun currentGameDate(careerId: Long): String =
-        helper.readableDatabase.rawQuery("SELECT current_date FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+        helper.readableDatabase.rawQuery("SELECT "current_date" FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
             if (it.moveToFirst() && !it.isNull(0)) runCatching { java.time.LocalDate.parse(it.getString(0)).toString() }.getOrElse { java.time.LocalDate.now().toString() }
             else java.time.LocalDate.now().toString()
         }
@@ -402,7 +402,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val simulatedAt = parsedDate.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
         val simulationDate = parsedDate.toString()
         val db = helper.writableDatabase
-        val careerSave = db.rawQuery("SELECT season_number,archive_status,current_date FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+        val careerSave = db.rawQuery("SELECT season_number,archive_status,"current_date" FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
             if (it.moveToFirst()) Triple(it.getInt(0), it.getString(1), if (it.isNull(2)) "" else it.getString(2)) else null
         }
         require(careerSave == null || (careerSave.first <= 60 && careerSave.second != "ARCHIVED")) { "This career has reached its final season and is archived." }
@@ -685,6 +685,17 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                     "LA" -> listOf("Bounmy Phommasone","Kham Sisoulath","Thavone Keobounphanh","Vong Chanthavong")
                     "BN" -> listOf("Haziq Hassan","Afiq Ali","Faris Bakar","Danial Abdulrahman")
                     "TL" -> listOf("Joao Soares","Mateus Guterres","Domingos Ximenes","Afonso Belo")
+                    "BR" -> listOf("Lucas Silva","Gabriel Santos","Pedro Oliveira","Matheus Costa","Rafael Souza")
+                    "US" -> listOf("James Miller","Michael Johnson","Ethan Wilson","Daniel Brown","Noah Davis")
+                    "DE" -> listOf("Lukas Mueller","Leon Schneider","Finn Fischer","Paul Weber","Jonas Meyer")
+                    "FR" -> listOf("Lucas Martin","Hugo Bernard","Nathan Dubois","Enzo Thomas","Louis Robert")
+                    "TR" -> listOf("Emir Yilmaz","Kerem Kaya","Arda Demir","Efe Sahin","Mert Celik")
+                    "EG" -> listOf("Omar Hassan","Youssef Ahmed","Mahmoud Ali","Karim Ibrahim","Amir Mostafa")
+                    "SA" -> listOf("Faisal Alharbi","Omar Alqahtani","Khalid Almutairi","Nasser Alzahrani","Rayan Alotaibi")
+                    "IN" -> listOf("Aarav Sharma","Arjun Patel","Vihaan Singh","Aditya Kumar","Reyansh Gupta")
+                    "JP" -> listOf("Haruto Sato","Yuto Suzuki","Sota Takahashi","Ren Tanaka","Minato Watanabe")
+                    "KR" -> listOf("Minjun Kim","Seojun Lee","Dohyun Park","Jihoon Choi","Hyunwoo Jung")
+                    "CN" -> listOf("Wei Zhang","Ming Li","Jun Wang","Hao Chen","Lei Liu")
                     else -> emptyList()
                 }
                 val usable = if (samples.isNotEmpty()) samples else fallback
@@ -853,13 +864,22 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
     fun registerSaveSlot(saveId: String, careerId: Long, displayName: String, packageVersion: String, engine: String, rulesetVersion: String, currentDate: String?, season: Int) {
         require(saveId.isNotBlank() && displayName.isNotBlank() && season in 1..60)
         val db = helper.writableDatabase
-        db.insertOrThrow("save_slots", null, ContentValues().apply {
+        val existingSaveId = db.rawQuery("SELECT save_id FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+        if (existingSaveId != null && existingSaveId != saveId) {
+            val existingSnapshots = db.rawQuery("SELECT COUNT(*) FROM save_snapshots WHERE save_id=?", arrayOf(existingSaveId)).use { it.moveToFirst(); it.getInt(0) }
+            require(existingSnapshots == 0) { "A save ID cannot change after snapshots have been created." }
+        }
+        val values = ContentValues().apply {
             put("save_id", saveId); put("career_id", careerId); put("display_name", displayName)
             put("database_package_version", packageVersion); put("engine_version", engine)
             put("ruleset_snapshot_version", rulesetVersion); put("current_date", currentDate)
             put("season_number", season); put("last_saved_at", System.currentTimeMillis())
             put("archive_status", "ACTIVE")
-        })
+        }
+        if (existingSaveId == null) db.insertOrThrow("save_slots", null, values)
+        else db.update("save_slots", values, "career_id=?", arrayOf(careerId.toString()))
         syncSaveCatalog(db, careerId)
     }
 
@@ -876,7 +896,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
     fun createSaveSnapshot(careerId: Long, knownGood: Boolean = true): SaveSnapshotResult {
         val db = helper.writableDatabase
         requireCareer(db, careerId)
-        val save = db.rawQuery("SELECT save_id,season_number,current_date FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+        val save = db.rawQuery("SELECT save_id,season_number,"current_date" FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
             require(it.moveToFirst()) { "Save slot is not registered for this career" }
             Triple(it.getString(0), it.getInt(1), if (it.isNull(2)) "" else it.getString(2))
         }
@@ -1378,7 +1398,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
     private fun syncSaveCatalog(db: SQLiteDatabase, careerId: Long, savedAt: Long = System.currentTimeMillis()) {
         val values = db.rawQuery(
             """SELECT ss.save_id,ss.display_name,COALESCE(mp.display_name,''),
-                      COALESCE(o.name,c.organization_name,'Unemployed'),COALESCE(ss.current_date,''),
+                      COALESCE(o.name,c.organization_name,'Unemployed'),COALESCE(ss."current_date",''),
                       ss.season_number,ss.archive_status
                FROM save_slots ss JOIN careers c ON c.id=ss.career_id
                LEFT JOIN career_context cc ON cc.career_id=ss.career_id
@@ -1396,7 +1416,8 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 put("archive_status", cursor.getString(6))
             }
         }
-        db.insertWithOnConflict("save_catalog", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+        val updated = db.update("save_catalog", values, "career_id=?", arrayOf(careerId.toString()))
+        if (updated == 0) db.insertOrThrow("save_catalog", null, values)
     }
 
     private fun careerScopedTables(db: SQLiteDatabase): List<String> {

@@ -1249,6 +1249,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         aggressiveness: Int, youthPreference: Int, patience: Int, cashBalance: Long, simulatedAt: Long
     ): Int {
         val now = simulatedAt
+        val simulationDate = java.time.Instant.ofEpochMilli(simulatedAt).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
         var actions = 0
         val expired = mutableListOf<Pair<String, String>>()
         db.rawQuery(
@@ -1406,6 +1407,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         academyInvestment: Int, cashBalance: Long, simulatedAt: Long
     ): Int {
         if (academyInvestment < 20 || cashBalance < 50_000L) return 0
+        val simulationDate = java.time.Instant.ofEpochMilli(simulatedAt).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
         val academyTeam = db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='ACADEMY' AND is_active=1 ORDER BY id LIMIT 1", arrayOf(organizationId)).use {
             if (it.moveToFirst()) it.getString(0) else return 0
         }

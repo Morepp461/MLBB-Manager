@@ -83,6 +83,12 @@ fun Stage7ManagementScreen(
     var playerPrizePercent by remember(careerId) { mutableStateOf("50") }
     var staffPrizePercent by remember(careerId) { mutableStateOf("10") }
     var showPrizeDialog by remember { mutableStateOf(false) }
+    var showFinanceEntryDialog by remember { mutableStateOf(false) }
+    var financeEntryType by remember { mutableStateOf("MERCHANDISE_SALES") }
+    var financeEntryCategory by remember { mutableStateOf("MERCHANDISE") }
+    var financeEntryAmount by remember { mutableStateOf("") }
+    var financeEntryDirection by remember { mutableStateOf("INCOME") }
+    var financeEntryDescription by remember { mutableStateOf("") }
     var prizeSource by remember { mutableStateOf("") }
     var prizeAmount by remember { mutableStateOf("") }
     var showLoanDialog by remember { mutableStateOf(false) }
@@ -345,7 +351,11 @@ fun Stage7ManagementScreen(
                         }
                     }) { Text("LOCK SEASON") }
                 }
-                OutlinedButton(enabled = !busy && organizationId != null, onClick = { showPrizeDialog = true }) { Text("RECORD TOURNAMENT PRIZE") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = !busy && organizationId != null, onClick = { showPrizeDialog = true }) { Text("RECORD TOURNAMENT PRIZE") }
+                    OutlinedButton(enabled = !busy && organizationId != null, onClick = { showFinanceEntryDialog = true }) { Text("POST FINANCE ENTRY") }
+                }
+                Text("Use finance entries for merchandise sales, facility or academy costs, and other verified transactions.", color = Color(0xFF9A9EAA), fontSize = 10.sp)
                 Text("LOANS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 11.sp)
                 if (debts.isEmpty()) Text("No outstanding loans.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
                 debts.forEach { debt ->
@@ -515,6 +525,48 @@ fun Stage7ManagementScreen(
                     Text("${item.teamAId} vs ${item.teamBId} • Intensity ${item.intensity} • ${item.meetings} meetings / ${item.finals} finals • ${item.teamAWins}-${item.teamBWins}", color = Color.White, fontSize = 11.sp)
                 }
             }
+        }
+        if (showFinanceEntryDialog) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showFinanceEntryDialog = false },
+                title = { Text("Post finance ledger entry") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(financeEntryType, { financeEntryType = it.uppercase() }, label = { Text("Transaction type") }, singleLine = true)
+                        OutlinedTextField(financeEntryCategory, { financeEntryCategory = it.uppercase() }, label = { Text("Category") }, singleLine = true)
+                        OutlinedTextField(financeEntryAmount, { financeEntryAmount = it.filter(Char::isDigit) }, label = { Text("Amount USD") }, singleLine = true)
+                        OutlinedTextField(financeEntryDirection, { financeEntryDirection = it.uppercase() }, label = { Text("Direction (INCOME / EXPENSE)") }, singleLine = true)
+                        OutlinedTextField(financeEntryDescription, { financeEntryDescription = it }, label = { Text("Description / reference") }, singleLine = true)
+                    }
+                },
+                confirmButton = {
+                    Button(enabled = !busy, onClick = {
+                        val amount = financeEntryAmount.toLongOrNull()
+                        val direction = financeEntryDirection.trim()
+                        if (organizationId == null || financeEntryType.isBlank() || financeEntryCategory.isBlank() ||
+                            amount == null || amount <= 0 || direction !in setOf("INCOME", "EXPENSE") || financeEntryDescription.isBlank()) {
+                            onError("Enter a valid type, category, positive amount, direction and description.")
+                        } else {
+                            busy = true
+                            scope.launch {
+                                runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        store.postFinanceTransaction(careerId, organizationId!!, financeEntryType.trim(),
+                                            financeEntryCategory.trim(), amount, direction, financeEntryDescription.trim())
+                                    }
+                                }.onSuccess {
+                                    showFinanceEntryDialog = false
+                                    financeEntryAmount = ""; financeEntryDescription = ""
+                                    onMessage("Finance ledger entry posted.")
+                                    refresh()
+                                }.onFailure { onError(it.message ?: "Finance entry failed.") }
+                                busy = false
+                            }
+                        }
+                    }) { Text("POST ENTRY") }
+                },
+                dismissButton = { OutlinedButton(onClick = { showFinanceEntryDialog = false }) { Text("CANCEL") } }
+            )
         }
         if (showPrizeDialog) {
             androidx.compose.material3.AlertDialog(

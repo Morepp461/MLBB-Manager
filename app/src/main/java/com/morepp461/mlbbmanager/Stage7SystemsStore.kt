@@ -840,7 +840,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         }
         require(save.second in 1..60)
         val tables = careerScopedTables(db)
-        val payload = org.json.JSONObject().put("schema_version", 13).put("career_id", careerId)
+        val payload = org.json.JSONObject().put("schema_version", 14).put("career_id", careerId)
         val tableData = org.json.JSONObject()
         tables.forEach { table ->
             val rows = org.json.JSONArray()
@@ -878,7 +878,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         try {
             db.insertOrThrow("save_snapshots", null, ContentValues().apply {
                 put("id", snapshotId); put("save_id", save.first); put("snapshot_path", destination.absolutePath)
-                put("checksum_sha256", checksum); put("schema_version", 13); put("created_at", now)
+                put("checksum_sha256", checksum); put("schema_version", 14); put("created_at", now)
                 put("is_known_good", if (knownGood) 1 else 0)
             })
             db.update("save_slots", ContentValues().apply {
@@ -902,7 +902,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         require(sha256(bytes) == snapshot.checksumSha256) { "Stored save snapshot checksum mismatch" }
         val manifest = org.json.JSONObject().put("format", "MLBBM-SAVE-1")
             .put("save_id", snapshot.saveId).put("career_id", careerId)
-            .put("schema_version", 13).put("checksum_sha256", snapshot.checksumSha256)
+            .put("schema_version", 14).put("checksum_sha256", snapshot.checksumSha256)
             .put("created_at", snapshot.createdAt)
         ZipOutputStream(output).use { zip ->
             zip.putNextEntry(ZipEntry("manifest.json")); zip.write(manifest.toString().toByteArray(Charsets.UTF_8)); zip.closeEntry()
@@ -938,13 +938,13 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         }
         val manifest = org.json.JSONObject(requireNotNull(manifestBytes) { "Save manifest is missing" }.toString(Charsets.UTF_8))
         require(manifest.optString("format") == "MLBBM-SAVE-1") { "Unsupported save archive format" }
-        require(manifest.optInt("schema_version") == 13) { "Save schema version is not compatible" }
+        require(manifest.optInt("schema_version") == 14) { "Save schema version is not compatible" }
         val bytes = requireNotNull(saveBytes) { "Save data is missing" }
         val checksum = sha256(bytes)
         require(checksum == manifest.getString("checksum_sha256")) { "Save archive checksum verification failed" }
         val payload = org.json.JSONObject(bytes.toString(Charsets.UTF_8))
         val careerId = manifest.getLong("career_id")
-        require(payload.getLong("career_id") == careerId && payload.getInt("schema_version") == 13) { "Save payload identity mismatch" }
+        require(payload.getLong("career_id") == careerId && payload.getInt("schema_version") == 14) { "Save payload identity mismatch" }
         val tableData = payload.getJSONObject("tables")
         val db = helper.writableDatabase
         requireCareer(db, careerId)

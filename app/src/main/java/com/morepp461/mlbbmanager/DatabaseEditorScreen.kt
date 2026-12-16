@@ -92,6 +92,7 @@ fun DatabaseEditorScreen(
                 }.onSuccess { archive ->
                     packageJson = archive.json
                     packageAssets = archive.assets
+                    replaceExisting = false
                     onMessage("Package loaded into the Android editor. Review and edit its JSON before importing.")
                 }.onFailure { onError(it.message ?: "Package could not be opened.") }
                 busy = false

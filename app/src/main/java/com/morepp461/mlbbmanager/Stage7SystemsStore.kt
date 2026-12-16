@@ -180,7 +180,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             try {
                 db.endTransaction()
             } catch (failure: Throwable) {
-                if (movedAssets) destination.deleteRecursively()
+                if (movedPackageFiles) destination.deleteRecursively()
                 throw failure
             } finally {
                 if (staging.exists()) staging.deleteRecursively()

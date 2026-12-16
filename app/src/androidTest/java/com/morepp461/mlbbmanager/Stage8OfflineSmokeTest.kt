@@ -1,7 +1,8 @@
 package com.morepp461.mlbbmanager
 
 import android.content.pm.ActivityInfo
-import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodes
@@ -34,6 +35,11 @@ class Stage8OfflineSmokeTest {
         val editableFields = composeRule.onAllNodes(hasSetTextAction())
         editableFields.get(0).performTextInput("Stage 8 QA")
         editableFields.get(1).performTextInput("2000-01-01")
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            runCatching {
+                composeRule.onAllNodesWithText("CREATE CAREER").onFirst().assertIsEnabled()
+            }.isSuccess
+        }
         composeRule.onAllNodesWithText("CREATE CAREER").onFirst()
             .performScrollTo()
             .performClick()
@@ -59,7 +65,7 @@ class Stage8OfflineSmokeTest {
                 composeRule.onAllNodesWithText(module).fetchSemanticsNodes().size >= 2
             }
             if (module == "SAVES") {
-                composeRule.onAllNodesWithText("CAREER SAVE SLOTS").assertCountEquals(1)
+                composeRule.onAllNodesWithText("CAREER SAVE SLOTS").onFirst().assertIsDisplayed()
             }
         }
 

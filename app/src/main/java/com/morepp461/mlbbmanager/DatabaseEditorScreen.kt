@@ -253,6 +253,18 @@ fun DatabaseEditorScreen(
                             duplicateDialog = true
                         }) { Text("DUPLICATE") }
                     }
+                    if (packageAssets.isNotEmpty()) {
+                        Text("ATTACHED IMAGE ASSETS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold)
+                        packageAssets.keys.sorted().forEach { path ->
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(path, color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                                OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+                                    packageAssets = packageAssets - path
+                                    onMessage("Removed $path from the package draft.")
+                                }) { Text("REMOVE ASSET") }
+                            }
+                        }
+                    }
                     OutlinedButton(enabled = !busy, onClick = { validateEditedPackage() }) {
                         Text("VALIDATE WITHOUT IMPORTING")
                     }

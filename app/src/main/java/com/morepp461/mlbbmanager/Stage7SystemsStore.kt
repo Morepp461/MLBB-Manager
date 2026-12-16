@@ -752,6 +752,16 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         })
     }
 
+    fun autosaveAllActiveSaves(): Int {
+        val ids = mutableListOf<Long>()
+        helper.readableDatabase.rawQuery("SELECT career_id FROM save_slots WHERE archive_status='ACTIVE' ORDER BY last_saved_at DESC", null).use { cur ->
+            while (cur.moveToNext()) ids += cur.getLong(0)
+        }
+        var saved = 0
+        ids.forEach { careerId -> runCatching { createSaveSnapshot(careerId, true); saved++ } }
+        return saved
+    }
+
     fun createSaveSnapshot(careerId: Long, knownGood: Boolean = true): SaveSnapshotResult {
         val db = helper.writableDatabase
         requireCareer(db, careerId)

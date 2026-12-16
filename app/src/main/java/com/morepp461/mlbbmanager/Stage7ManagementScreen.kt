@@ -54,6 +54,23 @@ fun Stage7ManagementScreen(
     var organizationId by remember(careerId) { mutableStateOf<String?>(null) }
     var summary by remember(careerId) { mutableStateOf<Stage7FinanceSummary?>(null) }
     var news by remember(careerId) { mutableStateOf(emptyList<Stage7NewsItem>()) }
+    var debts by remember(careerId) { mutableStateOf(emptyList<Stage7DebtSummary>()) }
+    var sponsors by remember(careerId) { mutableStateOf(emptyList<Stage7SponsorSummary>()) }
+    var ledger by remember(careerId) { mutableStateOf(emptyList<Stage7LedgerItem>()) }
+    var showLoanDialog by remember { mutableStateOf(false) }
+    var showSponsorDialog by remember { mutableStateOf(false) }
+    var loanLender by remember { mutableStateOf("") }
+    var loanPrincipal by remember { mutableStateOf("") }
+    var loanInterestBps by remember { mutableStateOf("1200") }
+    var loanPayment by remember { mutableStateOf("") }
+    var loanMaturityDays by remember { mutableStateOf("365") }
+    var sponsorName by remember { mutableStateOf("") }
+    var sponsorAnnualValue by remember { mutableStateOf("") }
+    var sponsorBonus by remember { mutableStateOf("0") }
+    var sponsorTargetType by remember { mutableStateOf("NONE") }
+    var sponsorTargetValue by remember { mutableStateOf("0") }
+    var sponsorPenalty by remember { mutableStateOf("0") }
+    var sponsorDurationDays by remember { mutableStateOf("365") }
     var busy by remember { mutableStateOf(false) }
     var tickDate by remember { mutableStateOf(LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)) }
 
@@ -89,18 +106,39 @@ fun Stage7ManagementScreen(
         }
     }
 
+    fun settleSponsor(deal: Stage7SponsorSummary, targetAchieved: Boolean) {
+        val gameDate = runCatching { LocalDate.parse(tickDate) }.getOrNull()
+        if (gameDate == null) { onError("Invalid game date."); return }
+        val periodStart = maxOf(deal.startsAt, gameDate.withDayOfMonth(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli())
+        val periodEnd = minOf(deal.endsAt, gameDate.withDayOfMonth(gameDate.lengthOfMonth()).atTime(23, 59, 59).toInstant(java.time.ZoneOffset.UTC).toEpochMilli())
+        if (periodStart > periodEnd) { onError("This sponsor has no settlement period in the selected game month."); return }
+        busy = true
+        scope.launch {
+            runCatching { withContext(Dispatchers.IO) { store.settleSponsorPeriod(careerId, deal.id, periodStart, periodEnd, targetAchieved) } }
+                .onSuccess { onMessage("Sponsor settlement recorded.") ; refresh() }
+                .onFailure { onError(it.message ?: "Sponsor settlement failed.") }
+            busy = false
+        }
+    }
+
     fun refresh() {
         scope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
                     val org = store.careerOrganizationId(careerId)
                     val dashboard = Triple(org, org?.let { store.financeSummary(careerId, it) }, store.latestNews(careerId))
-                    dashboard to store.autosaveFrequency(careerId)
+                    val finance = if (org == null) Triple(emptyList(), emptyList(), emptyList())
+                        else Triple(store.debtSummaries(careerId, org), store.sponsorSummaries(careerId, org), store.recentLedger(careerId, org))
+                    Pair(dashboard, finance) to store.autosaveFrequency(careerId)
                 }
             }.onSuccess {
-                organizationId = it.first.first
-                summary = it.first.second
-                news = it.first.third
+                val dashboard = it.first.first
+                organizationId = dashboard.first
+                summary = dashboard.second
+                news = dashboard.third
+                debts = it.first.second.first
+                sponsors = it.first.second.second
+                ledger = it.first.second.third
                 autosaveFrequency = it.second
             }.onFailure { onError(it.message ?: "World data could not be loaded.") }
         }
@@ -222,6 +260,139 @@ fun Stage7ManagementScreen(
                     Text("Outstanding debt: ${summary?.debtUsd ?: 0L} USD   •   Status: ${summary?.status ?: "UNKNOWN"}", color = Color(0xFF9A9EAA), fontSize = 11.sp)
                 }
             }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("FINANCE OPERATIONS", color = Color.White, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = !busy && organizationId != null, onClick = { showLoanDialog = true }) { Text("NEW LOAN") }
+                    OutlinedButton(enabled = !busy && organizationId != null, onClick = { showSponsorDialog = true }) { Text("NEW SPONSOR") }
+                }
+                Text("LOANS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                if (debts.isEmpty()) Text("No outstanding loans.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                debts.forEach { debt ->
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(debt.lender, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        Text("Outstanding $@@{debt.outstandingUsd} + interest $@@{debt.interestUsd} • $@@{debt.paymentUsd}/period • @@{debt.status}", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                        Button(enabled = !busy && debt.outstandingUsd + debt.interestUsd > 0, onClick = {
+                            val amount = if (debt.paymentUsd > 0) minOf(debt.paymentUsd, debt.outstandingUsd + debt.interestUsd) else debt.outstandingUsd + debt.interestUsd
+                            busy = true
+                            scope.launch {
+                                runCatching { withContext(Dispatchers.IO) { store.payDebt(careerId, debt.id, amount) } }
+                                    .onSuccess { onMessage("Loan payment posted: $@@{it} USD.") ; refresh() }
+                                    .onFailure { onError(it.message ?: "Loan payment failed.") }
+                                busy = false
+                            }
+                        }) { Text("PAY NEXT INSTALLMENT") }
+                    }
+                }
+                Text("SPONSOR DEALS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                if (sponsors.isEmpty()) Text("No sponsor deals registered.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                sponsors.forEach { deal ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(deal.sponsorName, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        Text("$@@{deal.annualValueUsd} USD/year • @@{deal.targetType} @@{deal.targetValue} • @@{deal.status}", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                        if (deal.status == "ACTIVE") {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Button(enabled = !busy, onClick = { settleSponsor(deal, true) }) { Text("TARGET MET") }
+                                OutlinedButton(enabled = !busy, onClick = { settleSponsor(deal, false) }) { Text("TARGET MISSED") }
+                                OutlinedButton(enabled = !busy, onClick = {
+                                    busy = true
+                                    scope.launch {
+                                        runCatching { withContext(Dispatchers.IO) { store.terminateSponsorDeal(careerId, deal.id, false) } }
+                                            .onSuccess { onMessage("Sponsor deal terminated."); refresh() }
+                                            .onFailure { onError(it.message ?: "Sponsor termination failed.") }
+                                        busy = false
+                                    }
+                                }) { Text("END DEAL") }
+                            }
+                        }
+                    }
+                }
+                Text("RECENT LEDGER", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                if (ledger.isEmpty()) Text("No ledger entries yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                ledger.forEach { entry ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("@@{entry.direction} • @@{entry.category} • @@{entry.amountUsd} USD", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text(entry.description, color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+        if (showLoanDialog) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showLoanDialog = false },
+                title = { Text("Create organization loan") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedTextField(loanLender, { loanLender = it }, label = { Text("Lender") }, singleLine = true)
+                        OutlinedTextField(loanPrincipal, { loanPrincipal = it }, label = { Text("Principal USD") }, singleLine = true)
+                        OutlinedTextField(loanInterestBps, { loanInterestBps = it }, label = { Text("Annual interest (basis points)") }, singleLine = true)
+                        OutlinedTextField(loanPayment, { loanPayment = it }, label = { Text("Payment per month USD") }, singleLine = true)
+                        OutlinedTextField(loanMaturityDays, { loanMaturityDays = it }, label = { Text("Maturity days") }, singleLine = true)
+                    }
+                },
+                confirmButton = {
+                    Button(enabled = !busy, onClick = {
+                        val principal = loanPrincipal.toLongOrNull()
+                        val interest = loanInterestBps.toIntOrNull()
+                        val payment = loanPayment.toLongOrNull() ?: 0L
+                        val days = loanMaturityDays.toLongOrNull()
+                        val start = runCatching { LocalDate.parse(tickDate).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrNull()
+                        if (organizationId == null || loanLender.isBlank() || principal == null || principal <= 0 || interest == null || payment < 0 || days == null || days <= 0 || start == null) {
+                            onError("Complete the loan fields with valid positive amounts.")
+                        } else {
+                            busy = true
+                            scope.launch {
+                                runCatching { withContext(Dispatchers.IO) { store.createDebt(careerId, organizationId!!, loanLender, principal, interest, payment, start, start + days * 86_400_000L) } }
+                                    .onSuccess { showLoanDialog = false; onMessage("Loan registered."); refresh() }
+                                    .onFailure { onError(it.message ?: "Loan creation failed.") }
+                                busy = false
+                            }
+                        }
+                    }) { Text("CREATE LOAN") }
+                },
+                dismissButton = { OutlinedButton(onClick = { showLoanDialog = false }) { Text("CANCEL") }
+            )
+        }
+        if (showSponsorDialog) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showSponsorDialog = false },
+                title = { Text("Create sponsor deal") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedTextField(sponsorName, { sponsorName = it }, label = { Text("Sponsor name") }, singleLine = true)
+                        OutlinedTextField(sponsorAnnualValue, { sponsorAnnualValue = it }, label = { Text("Annual value USD") }, singleLine = true)
+                        OutlinedTextField(sponsorBonus, { sponsorBonus = it }, label = { Text("Signing bonus USD") }, singleLine = true)
+                        OutlinedTextField(sponsorTargetType, { sponsorTargetType = it }, label = { Text("Target (NONE, TOP_FOUR, PLAYOFFS, CHAMPION)") }, singleLine = true)
+                        OutlinedTextField(sponsorTargetValue, { sponsorTargetValue = it }, label = { Text("Target value") }, singleLine = true)
+                        OutlinedTextField(sponsorPenalty, { sponsorPenalty = it }, label = { Text("Penalty USD") }, singleLine = true)
+                        OutlinedTextField(sponsorDurationDays, { sponsorDurationDays = it }, label = { Text("Duration days") }, singleLine = true)
+                    }
+                },
+                confirmButton = {
+                    Button(enabled = !busy, onClick = {
+                        val annual = sponsorAnnualValue.toLongOrNull()
+                        val bonus = sponsorBonus.toLongOrNull() ?: 0L
+                        val target = sponsorTargetValue.toIntOrNull() ?: 0
+                        val penalty = sponsorPenalty.toLongOrNull() ?: 0L
+                        val days = sponsorDurationDays.toLongOrNull()
+                        val start = runCatching { LocalDate.parse(tickDate).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrNull()
+                        if (organizationId == null || sponsorName.isBlank() || annual == null || annual < 0 || bonus < 0 || target < 0 || penalty < 0 || days == null || days <= 0 || start == null || sponsorTargetType.isBlank()) {
+                            onError("Complete the sponsor fields with valid values.")
+                        } else {
+                            busy = true
+                            scope.launch {
+                                runCatching { withContext(Dispatchers.IO) { store.addSponsorDeal(careerId, organizationId!!, sponsorName, annual, bonus, sponsorTargetType.uppercase(), target, start, start + days * 86_400_000L, penalty) } }
+                                    .onSuccess { showSponsorDialog = false; onMessage("Sponsor deal registered."); refresh() }
+                                    .onFailure { onError(it.message ?: "Sponsor creation failed.") }
+                                busy = false
+                            }
+                        }
+                    }) { Text("CREATE DEAL") }
+                },
+                dismissButton = { OutlinedButton(onClick = { showSponsorDialog = false }) { Text("CANCEL") }
+            )
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

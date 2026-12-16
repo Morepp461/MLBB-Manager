@@ -947,25 +947,11 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         require(payload.getLong("career_id") == careerId && payload.getInt("schema_version") == 14) { "Save payload identity mismatch" }
         val tableData = payload.getJSONObject("tables")
         val db = helper.writableDatabase
-        val careerExists = db.rawQuery("SELECT 1 FROM careers WHERE id=?", arrayOf(careerId.toString())).use { it.moveToFirst() }
-        val existingSaveId = if (careerExists) db.rawQuery(
+        requireCareer(db, careerId)
+        val existingSaveId = db.rawQuery(
             "SELECT save_id FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())
-        ).use { if (it.moveToFirst()) it.getString(0) else null } else null
-        if (careerExists) {
-            require(existingSaveId == manifest.getString("save_id")) { "Archive belongs to a different save slot" }
-        } else {
-            val careerRows = tableData.optJSONArray("careers")
-                ?: throw IllegalArgumentException("Archive does not contain its career record")
-            require((0 until careerRows.length()).any { careerRows.getJSONObject(it).optLong("id", -1L) == careerId }) {
-                "Archive career identity is missing"
-            }
-            val slotRows = tableData.optJSONArray("save_slots")
-                ?: throw IllegalArgumentException("Archive does not contain save slot metadata")
-            require((0 until slotRows.length()).any {
-                val row = slotRows.getJSONObject(it)
-                row.optLong("career_id", -1L) == careerId && row.optString("save_id") == manifest.getString("save_id")
-            }) { "Archive save slot metadata does not match its manifest" }
-        }
+        ).use { if (it.moveToFirst()) it.getString(0) else null }
+        require(existingSaveId == manifest.getString("save_id")) { "Archive belongs to a different save slot or installation" }
         val tables = careerScopedTables(db)
         val incoming = tableData.keys().asSequence().toSet()
         require(incoming.all { it in tables }) { "Save contains an unsupported or protected table" }

@@ -176,6 +176,12 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         }
     }
 
+    fun currentGameDate(careerId: Long): String =
+        helper.readableDatabase.rawQuery("SELECT current_date FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+            if (it.moveToFirst() && !it.isNull(0)) runCatching { java.time.LocalDate.parse(it.getString(0)).toString() }.getOrElse { java.time.LocalDate.now().toString() }
+            else java.time.LocalDate.now().toString()
+        }
+
     fun careerOrganizationId(careerId: Long): String? =
         helper.readableDatabase.rawQuery("SELECT current_organization_id FROM career_context WHERE career_id=?", arrayOf(careerId.toString())).use {
             if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null
@@ -322,8 +328,14 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val parsedDate = runCatching { java.time.LocalDate.parse(tickDate) }.getOrNull()
             ?: throw IllegalArgumentException("Date must be a valid ISO calendar date")
         val db = helper.writableDatabase
-        val careerSave = db.rawQuery("SELECT season_number,archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use { if (it.moveToFirst()) it.getInt(0) to it.getString(1) else null }
+        val careerSave = db.rawQuery("SELECT season_number,archive_status,current_date FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+            if (it.moveToFirst()) Triple(it.getInt(0), it.getString(1), if (it.isNull(2)) "" else it.getString(2)) else null
+        }
         require(careerSave == null || (careerSave.first <= 60 && careerSave.second != "ARCHIVED")) { "This career has reached its final season and is archived." }
+        if (careerSave != null && careerSave.third.isNotBlank()) {
+            val nextDate = runCatching { java.time.LocalDate.parse(careerSave.third) }.getOrNull()
+            require(nextDate == null || !parsedDate.isBefore(nextDate)) { "World calendar cannot move backwards from the save date." }
+        }
         val existing = db.rawQuery("SELECT id,seed,event_count FROM world_ticks WHERE career_id=? AND tick_date=? AND status='COMPLETED' LIMIT 1", arrayOf(careerId.toString(), parsedDate.toString())).use {
             if (it.moveToFirst()) Triple(it.getString(0), it.getLong(1), it.getInt(2)) else null
         }
@@ -391,7 +403,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 if (profile[0] < 0) error("Unreachable profile state")
             }
             db.update("save_slots", ContentValues().apply {
-                put("current_date", parsedDate.toString())
+                put("current_date", parsedDate.plusDays(1).toString())
                 put("last_saved_at", System.currentTimeMillis())
             }, "career_id=?", arrayOf(careerId.toString()))
             db.update("world_ticks", ContentValues().apply {

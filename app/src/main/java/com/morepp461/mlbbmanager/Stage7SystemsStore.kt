@@ -19,7 +19,7 @@ import kotlin.math.max
 
 data class Stage7FinanceSummary(val balanceUsd: Long, val incomeUsd: Long, val expenseUsd: Long, val debtUsd: Long, val status: String)
 data class Stage7DebtSummary(val id: String, val lender: String, val outstandingUsd: Long, val interestUsd: Long, val paymentUsd: Long, val status: String, val maturityAt: Long)
-data class Stage7SponsorSummary(val id: String, val sponsorName: String, val annualValueUsd: Long, val targetType: String, val targetValue: Int, val endsAt: Long, val status: String)
+data class Stage7SponsorSummary(val id: String, val sponsorName: String, val annualValueUsd: Long, val targetType: String, val targetValue: Int, val startsAt: Long, val endsAt: Long, val status: String)
 data class Stage7LedgerItem(val type: String, val category: String, val amountUsd: Long, val direction: String, val description: String, val occurredAt: Long)
 data class Stage7TickResult(val tickId: String, val processedOrganizations: Int, val eventsCreated: Int, val seed: Long)
 data class Stage7NewsItem(val headline: String, val body: String, val category: String, val occurredAt: Long)
@@ -225,9 +225,9 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
     fun sponsorSummaries(careerId: Long, organizationId: String): List<Stage7SponsorSummary> {
         val result = mutableListOf<Stage7SponsorSummary>()
         helper.readableDatabase.rawQuery(
-            "SELECT id,sponsor_name,annual_value_usd,target_type,target_value,ends_at,status FROM sponsor_deals WHERE career_id=? AND organization_id=? ORDER BY starts_at DESC,id",
+            "SELECT id,sponsor_name,annual_value_usd,target_type,target_value,starts_at,ends_at,status FROM sponsor_deals WHERE career_id=? AND organization_id=? ORDER BY starts_at DESC,id",
             arrayOf(careerId.toString(), organizationId)
-        ).use { cur -> while (cur.moveToNext()) result += Stage7SponsorSummary(cur.getString(0),cur.getString(1),cur.getLong(2),cur.getString(3),cur.getInt(4),cur.getLong(5),cur.getString(6)) }
+        ).use { cur -> while (cur.moveToNext()) result += Stage7SponsorSummary(cur.getString(0),cur.getString(1),cur.getLong(2),cur.getString(3),cur.getInt(4),cur.getLong(5),cur.getLong(6),cur.getString(7)) }
         return result
     }
 

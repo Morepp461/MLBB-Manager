@@ -208,8 +208,15 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         addRows("sponsors", "sponsors", "package_id=?", arrayOf(packageId))
         addRows("competitions", "competitions", "package_id=?", arrayOf(packageId))
         val json = root.toString()
+        val jsonBytes = json.toByteArray(Charsets.UTF_8)
+        val archiveManifest = org.json.JSONObject()
+            .put("format", "MLBBM-PACKAGE-1")
+            .put("package_id", packageId)
+            .put("version", manifest.getString("version"))
+            .put("checksum_sha256", sha256(jsonBytes))
         ZipOutputStream(output).use { zip ->
-            zip.putNextEntry(ZipEntry("package.json")); zip.write(json.toByteArray(Charsets.UTF_8)); zip.closeEntry()
+            zip.putNextEntry(ZipEntry("manifest.json")); zip.write(archiveManifest.toString().toByteArray(Charsets.UTF_8)); zip.closeEntry()
+            zip.putNextEntry(ZipEntry("package.json")); zip.write(jsonBytes); zip.closeEntry()
             val assetRoot = File(appContext.filesDir, "community-packages/$packageId/assets")
             if (assetRoot.isDirectory) assetRoot.walkTopDown().filter { it.isFile }.forEach { file ->
                 val relative = file.relativeTo(File(appContext.filesDir, "community-packages/$packageId")).invariantSeparatorsPath

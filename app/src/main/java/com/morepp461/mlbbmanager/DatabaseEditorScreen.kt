@@ -238,10 +238,10 @@ fun DatabaseEditorScreen(
                     OutlinedButton(enabled = !busy, onClick = { draftPicker.launch("mlbb-community-package.json") }) {
                         Text("SAVE JSON DRAFT")
                     }
-                    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(enabled = !busy, onClick = { assetPicker.launch(arrayOf("image/png", "image/jpeg", "image/webp")) }) { Text("ADD IMAGE ASSET") }
-                        OutlinedButton(enabled = !busy, onClick = { comparePicker.launch(arrayOf("application/zip", "application/x-zip-compressed")) }) { Text("COMPARE ZIP") }
-                        OutlinedButton(enabled = !busy, onClick = {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { assetPicker.launch(arrayOf("image/png", "image/jpeg", "image/webp")) }) { Text("ADD IMAGE ASSET") }
+                        OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { comparePicker.launch(arrayOf("application/zip", "application/x-zip-compressed")) }) { Text("COMPARE ZIP") }
+                        OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                             duplicateId = runCatching { org.json.JSONObject(packageJson).getJSONObject("manifest").getString("package_id") + ".copy" }.getOrDefault("community.copy")
                             duplicateDialog = true
                         }) { Text("DUPLICATE") }

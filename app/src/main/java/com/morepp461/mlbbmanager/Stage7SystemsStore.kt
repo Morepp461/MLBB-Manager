@@ -1368,7 +1368,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val bytes = file.readBytes()
         require(sha256(bytes) == baseline[1]) { "The original-world baseline checksum is invalid" }
         val payload = org.json.JSONObject(bytes.toString(Charsets.UTF_8))
-        require(payload.optInt("schema_version") == baseline[2].toInt() && payload.optInt("schema_version") == 16) {
+        require(payload.optInt("schema_version") == baseline[2].toInt() && baseline[2].toInt() in 15..16) {
             "The original-world baseline schema is not compatible"
         }
         val tableData = payload.getJSONObject("tables")

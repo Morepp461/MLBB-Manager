@@ -1514,10 +1514,6 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             }
             arrayOf(cursor.getString(0), cursor.getString(1), cursor.getInt(2).toString(), cursor.getString(3))
         }
-        val currentPackageVersion = db.rawQuery(
-            "SELECT version FROM database_packages WHERE is_active=1 ORDER BY created_at DESC LIMIT 1", null
-        ).use { if (it.moveToFirst()) it.getString(0) else "bundled" }
-        require(currentPackageVersion == baseline[3]) { "The active database package differs from the saved world baseline; refresh the baseline before starting another career." }
         val file = File(baseline[0])
         require(file.isFile) { "The original-world baseline file is missing" }
         val bytes = file.readBytes()
@@ -1529,6 +1525,29 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val tableData = payload.getJSONObject("tables")
         val globalTables = globalWorldTables(db)
         require(tableData.keys().asSequence().all { it in globalTables }) { "Baseline contains unsupported world tables" }
+        val packageRoot = File(appContext.filesDir, "community-packages")
+        val packageSnapshots = mutableListOf<Pair<String, String>>()
+        db.rawQuery("SELECT package_id FROM database_packages ORDER BY package_id", null).use { cursor ->
+            while (cursor.moveToNext()) {
+                val packageId = cursor.getString(0)
+                val packageDirectory = File(packageRoot, packageId)
+                val packageJsonFile = File(packageDirectory, "package.json")
+                val savedJson = runCatching {
+                    packageJsonFile.takeIf { it.isFile }?.readText(Charsets.UTF_8)?.also { raw ->
+                        require(org.json.JSONObject(raw).getJSONObject("manifest").getString("package_id") == packageId)
+                    }
+                }.getOrNull()
+                val packageJson = savedJson ?: run {
+                    val exported = java.io.ByteArrayOutputStream()
+                    exportCommunityPackage(packageId, exported)
+                    val reconstructed = CommunityPackageArchiveReader.read(java.io.ByteArrayInputStream(exported.toByteArray())).json
+                    require(packageDirectory.mkdirs() || packageDirectory.isDirectory) { "Cannot restore package source directory" }
+                    packageJsonFile.writeText(reconstructed, Charsets.UTF_8)
+                    reconstructed
+                }
+                packageSnapshots += packageId to packageJson
+            }
+        }
         db.beginTransaction()
         try {
             db.execSQL("PRAGMA defer_foreign_keys=ON")
@@ -1556,6 +1575,16 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                     db.insertOrThrow(table, null, values)
                 }
             }
+            packageSnapshots.forEach { (packageId, packageJson) ->
+                val restored = DatabasePackageImporter(db).importJson(packageJson, replaceExisting = true)
+                require(restored.packageId == packageId) { "Restored package identity mismatch" }
+            }
+            val activePackageVersion = db.rawQuery(
+                "SELECT version FROM database_packages WHERE is_active=1 ORDER BY created_at DESC LIMIT 1", null
+            ).use { if (it.moveToFirst()) it.getString(0) else "bundled" }
+            db.update("world_baselines", ContentValues().apply {
+                put("database_package_version", activePackageVersion)
+            }, "id=1", null)
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
         return true

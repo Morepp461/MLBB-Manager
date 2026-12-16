@@ -17,6 +17,7 @@ This file tracks evidence for the final project stage. A checklist item is not c
 | Requirement | Evidence / status |
 |---|---|
 | Release variant configured and versioned | Implemented; CI result pending |
+| Repository-supplied `MLBB_Manager_Logo.png` is used as launcher and in-app brand asset | Gradle copies the repository PNG into generated Android resources; manifest launcher icon and main navigation reference the packaged resource; CI verification pending |
 | Rust formatting, tests and warnings-as-errors lint | Included in Stage 8 workflow; CI result pending |
 | Android debug/release build and JVM tests | Included in Stage 8 workflow; CI result pending |
 | Android instrumentation smoke test | Added `Stage8OfflineSmokeTest`; emulator result pending |

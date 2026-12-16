@@ -332,16 +332,16 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             if (it.moveToFirst()) Triple(it.getInt(0), it.getString(1), if (it.isNull(2)) "" else it.getString(2)) else null
         }
         require(careerSave == null || (careerSave.first <= 60 && careerSave.second != "ARCHIVED")) { "This career has reached its final season and is archived." }
-        if (careerSave != null && careerSave.third.isNotBlank()) {
-            val nextDate = runCatching { java.time.LocalDate.parse(careerSave.third) }.getOrNull()
-            require(nextDate == null || !parsedDate.isBefore(nextDate)) { "World calendar cannot move backwards from the save date." }
-        }
         val existing = db.rawQuery("SELECT id,seed,event_count FROM world_ticks WHERE career_id=? AND tick_date=? AND status='COMPLETED' LIMIT 1", arrayOf(careerId.toString(), parsedDate.toString())).use {
             if (it.moveToFirst()) Triple(it.getString(0), it.getLong(1), it.getInt(2)) else null
         }
         if (existing != null) {
             val count = db.rawQuery("SELECT COUNT(DISTINCT o.id) FROM organizations o JOIN teams t ON t.organization_id=o.id WHERE t.is_active=1", null).use { it.moveToFirst(); it.getInt(0) }
             return Stage7TickResult(existing.first, count, existing.third, existing.second)
+        }
+        if (careerSave != null && careerSave.third.isNotBlank()) {
+            val nextDate = runCatching { java.time.LocalDate.parse(careerSave.third) }.getOrNull()
+            require(nextDate == null || !parsedDate.isBefore(nextDate)) { "World calendar cannot move backwards from the save date." }
         }
         val tickId = UUID.randomUUID().toString()
         var organizations = 0

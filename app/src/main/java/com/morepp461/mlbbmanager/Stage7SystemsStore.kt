@@ -154,11 +154,12 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val destination = java.io.File(packageRoot, packageId)
         require(!destination.exists()) { "Package asset directory already exists; use a new package id for a new package version" }
         val staging = java.io.File(packageRoot, ".$packageId-staging-${UUID.randomUUID()}")
-        if (archive.assets.isNotEmpty()) require(staging.mkdirs()) { "Cannot create package staging directory" }
-        var movedAssets = false
+        require(staging.mkdirs()) { "Cannot create package staging directory" }
+        var movedPackageFiles = false
         var result: PackageImportResult? = null
         db.beginTransaction()
         try {
+            java.io.File(staging, "package.json").writeText(archive.json, Charsets.UTF_8)
             if (archive.assets.isNotEmpty()) {
                 archive.assets.forEach { (path, bytes) ->
                     val relative = path.removePrefix("assets/")
@@ -169,13 +170,11 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 }
             }
             result = DatabasePackageImporter(db).importJson(archive.json)
-            if (archive.assets.isNotEmpty()) {
-                require(staging.renameTo(destination)) { "Cannot atomically commit package assets" }
-                movedAssets = true
-            }
+            require(staging.renameTo(destination)) { "Cannot atomically commit package files" }
+            movedPackageFiles = true
             db.setTransactionSuccessful()
         } catch (failure: Throwable) {
-            if (movedAssets) destination.deleteRecursively()
+            if (movedPackageFiles) destination.deleteRecursively()
             throw failure
         } finally {
             try {

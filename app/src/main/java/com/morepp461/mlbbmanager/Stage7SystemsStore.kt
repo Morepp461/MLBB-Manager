@@ -212,8 +212,12 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 val profile = db.rawQuery("SELECT financial_conservatism,academy_investment,board_patience FROM organization_ai_profiles WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use {
                     if (it.moveToFirst()) Triple(it.getInt(0), it.getInt(1), it.getInt(2)) else Triple(50, 50, 50)
                 }
-                val dailyCost = 100L + ((state ushr 8) % 5000L) + (profile.second * 10L)
-                insertLedger(db, careerId, orgId, tickId, "WORLD_OPERATIONS", "OPERATING", dailyCost, "EXPENSE", "Daily AI organization operating costs", System.currentTimeMillis(), seed)
+                val userOrganization = db.rawQuery("SELECT 1 FROM career_context WHERE career_id=? AND current_organization_id=? AND employment_status='EMPLOYED' LIMIT 1", arrayOf(careerId.toString(), orgId)).use { it.moveToFirst() }
+                val aiSignings = if (userOrganization) 0 else runAiOrganizationOperations(db, careerId, orgId, state, profile.first, profile.second, profile.third, cash)
+                if (aiSignings > 0) events += aiSignings
+                val payrollDaily = db.rawQuery("SELECT COALESCE(SUM(c.salary_usd),0)/365 FROM contracts c WHERE c.organization_id=? AND c.ends_at>=?", arrayOf(orgId, System.currentTimeMillis().toString())).use { it.moveToFirst(); it.getLong(0) }
+                val dailyCost = 100L + ((state ushr 8) % 5000L) + (profile.second * 10L) + payrollDaily
+                insertLedger(db, careerId, orgId, tickId, "WORLD_OPERATIONS", "OPERATING", dailyCost, "EXPENSE", "Daily AI organization operating costs and payroll", System.currentTimeMillis(), seed)
                 val nextCash = cash - dailyCost
                 val insolvencyDays = if (nextCash < 0) {
                     db.rawQuery("SELECT insolvency_days FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use { if (it.moveToFirst()) it.getInt(0) + 1 else 1 }
@@ -645,6 +649,326 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         } finally { db.endTransaction() }
     }
 
+    private fun runAiOrganizationOperations(
+        db: SQLiteDatabase, careerId: Long, organizationId: String, seed: Long,
+        aggressiveness: Int, youthPreference: Int, patience: Int, cashBalance: Long
+    ): Int {
+        if (cashBalance <= 0 || aggressiveness < 15) return 0
+        val teamId = db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1 ORDER BY id LIMIT 1", arrayOf(organizationId)).use {
+            if (it.moveToFirst()) it.getString(0) else return 0
+        }
+        val rosterSize = db.rawQuery("SELECT COUNT(*) FROM team_roster_memberships WHERE team_id=? AND left_at IS NULL", arrayOf(teamId)).use { it.moveToFirst(); it.getInt(0) }
+        if (rosterSize >= 8) return 0
+        val reservedCash = (cashBalance * (patience.coerceIn(0, 100).toLong() + 20L) / 100L).coerceAtMost(cashBalance)
+        val transferBudget = (cashBalance - reservedCash).coerceAtLeast(0L)
+        if (transferBudget < 75_000L) return 0
+        val localCountry = db.rawQuery("SELECT country_id FROM organizations WHERE id=?", arrayOf(organizationId)).use { if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else "" }
+        val roleCounts = mutableMapOf<String, Int>()
+        db.rawQuery("SELECT p.primary_role_id,COUNT(*) FROM team_roster_memberships rm JOIN players p ON p.id=rm.player_id WHERE rm.team_id=? AND rm.left_at IS NULL GROUP BY p.primary_role_id", arrayOf(teamId)).use { cur ->
+            while (cur.moveToNext()) roleCounts[cur.getString(0)] = cur.getInt(1)
+        }
+        val neededRole = db.rawQuery("SELECT id FROM game_roles ORDER BY sort_order", null).use { cur ->
+            var selected = ""; var minCount = Int.MAX_VALUE
+            while (cur.moveToNext()) { val role = cur.getString(0); val count = roleCounts[role] ?: 0; if (count < minCount) { minCount = count; selected = role } }
+            selected
+        }
+        val now = System.currentTimeMillis()
+        data class Candidate(val id: String, val ability: Int, val age: Int, val salary: Long, val local: Boolean)
+        val candidates = mutableListOf<Candidate>()
+        db.rawQuery("""SELECT p.id,p.primary_role_id,p.nationality_country_id,
+                COALESCE((SELECT AVG(value) FROM player_attributes a WHERE a.player_id=p.id),0),
+                CAST((julianday('now')-julianday(p.birth_date))/365.25 AS INTEGER)
+            FROM players p WHERE p.is_active=1 AND p.birth_date IS NOT NULL
+              AND NOT EXISTS(SELECT 1 FROM team_roster_memberships rm WHERE rm.player_id=p.id AND rm.left_at IS NULL)
+              AND NOT EXISTS(SELECT 1 FROM contracts c WHERE c.player_id=p.id AND c.ends_at>?)
+              AND EXISTS(SELECT 1 FROM player_attributes a WHERE a.player_id=p.id)
+            ORDER BY p.id LIMIT 500""", arrayOf(now.toString())).use { cur ->
+            while (cur.moveToNext()) {
+                val role = cur.getString(1); val ability = cur.getInt(3); val age = cur.getInt(4)
+                if (role != neededRole || ability < 40 || age !in 16..28) continue
+                val salary = ability.toLong() * 1_500L
+                if (salary > transferBudget) continue
+                val local = !cur.isNull(2) && cur.getString(2) == localCountry
+                candidates += Candidate(cur.getString(0), ability, age, salary, local)
+            }
+        }
+        if (candidates.isEmpty()) return 0
+        val chosen = candidates.sortedWith(compareByDescending<Candidate> {
+            it.ability * 4 + (if (it.local) 20 else 0) + (if (it.age <= 20) youthPreference.coerceIn(0, 100) / 2 else 0) +
+                aggressiveness.coerceIn(0, 100) - (it.salary * 100 / transferBudget.coerceAtLeast(1)).toInt()
+        }.thenBy { (seed xor it.id.hashCode().toLong()).ushr(1) }.thenBy { it.id }).first()
+        val contractId = "ai-contract:$careerId:$organizationId:${'db: SQLiteDatabase, careerId: Long, organizationId: String, at: Long, eventId: String) {
+        val activeTeams = mutableListOf<String>()
+        db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND is_active=1", arrayOf(organizationId)).use { c -> while (c.moveToNext()) activeTeams += c.getString(0) }
+        db.execSQL("UPDATE player_contract_terms SET status='TERMINATED' WHERE contract_id IN (SELECT id FROM contracts WHERE organization_id=?) AND status='ACTIVE'", arrayOf(organizationId))
+        db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE left_at IS NULL AND team_id IN (SELECT id FROM teams WHERE organization_id=?)", arrayOf(at, organizationId))
+        db.execSQL("DELETE FROM team_lineup_members WHERE team_id IN (SELECT id FROM teams WHERE organization_id=?)", arrayOf(organizationId))
+        db.execSQL("UPDATE team_staff SET ends_at=? WHERE ends_at IS NULL AND team_id IN (SELECT id FROM teams WHERE organization_id=?)", arrayOf(at, organizationId))
+        db.execSQL("UPDATE staff_contract_terms SET terminated_at=? WHERE organization_id=? AND terminated_at IS NULL", arrayOf(at, organizationId))
+        db.execSQL("UPDATE teams SET is_active=0 WHERE organization_id=?", arrayOf(organizationId))
+        db.execSQL("UPDATE career_context SET current_organization_id=NULL,employment_status='UNEMPLOYED' WHERE current_organization_id=?", arrayOf(organizationId))
+        db.insertOrThrow("world_history_events", null, ContentValues().apply {
+            put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("event_type", "ORGANIZATION_BANKRUPTCY")
+            put("entity_type", "ORGANIZATION"); put("entity_id", organizationId); put("occurred_at", at)
+            put("title", "Organization enters bankruptcy"); put("payload_json", "{\"teamCount\":${activeTeams.size},\"releasedRoster\":true}")
+            put("seed", 0); put("engine_version", engineVersion); put("created_at", at)
+        })
+        insertNews(db, careerId, organizationId, "FINANCE", "Organization enters bankruptcy proceedings", "Active player and staff contracts were terminated and the professional slot remains vacant pending eligibility-safe replacement.", 100, false, eventId)
+    }
+
+    fun recordWorldAward(careerId: Long, season: Int, awardKey: String, recipientType: String, recipientId: String, score: Double, rationale: String): String {
+        require(season in 1..60 && awardKey.isNotBlank() && recipientType.isNotBlank() && recipientId.isNotBlank())
+        require(score.isFinite() && rationale.isNotBlank())
+        val id = UUID.randomUUID().toString()
+        helper.writableDatabase.insertOrThrow("world_awards", null, ContentValues().apply {
+            put("id", id); put("career_id", careerId); put("season_number", season); put("award_key", awardKey)
+            put("recipient_type", recipientType); put("recipient_id", recipientId); put("score", score)
+            put("rationale", rationale); put("created_at", System.currentTimeMillis())
+        })
+        return id
+    }
+
+    fun recordWorldRecord(careerId: Long, recordKey: String, entityType: String, entityId: String, value: Double, season: Int, evidenceEventId: String?): String {
+        require(recordKey.isNotBlank() && entityType.isNotBlank() && entityId.isNotBlank() && value.isFinite())
+        require(season in 1..60)
+        val id = UUID.randomUUID().toString()
+        helper.writableDatabase.insertOrThrow("world_records", null, ContentValues().apply {
+            put("id", id); put("career_id", careerId); put("record_key", recordKey); put("entity_type", entityType)
+            put("entity_id", entityId); put("value", value); put("achieved_at", System.currentTimeMillis())
+            put("season_number", season); put("evidence_event_id", evidenceEventId)
+        })
+        return id
+    }
+
+    fun inductHallOfFame(careerId: Long, entityType: String, entityId: String, score: Double, criteriaJson: String, rationale: String): String {
+        require(entityType.isNotBlank() && entityId.isNotBlank() && score.isFinite())
+        require(criteriaJson.startsWith("{") && criteriaJson.endsWith("}") && rationale.isNotBlank())
+        val id = UUID.randomUUID().toString()
+        helper.writableDatabase.insertOrThrow("world_hall_of_fame", null, ContentValues().apply {
+            put("id", id); put("career_id", careerId); put("entity_type", entityType); put("entity_id", entityId)
+            put("inducted_at", System.currentTimeMillis()); put("score", score); put("criteria_json", criteriaJson); put("rationale", rationale)
+        })
+        return id
+    }
+
+    fun validateEditorRecords(records: List<Map<String, String?>>): List<Stage7ValidationIssue> {
+        val issues = mutableListOf<Stage7ValidationIssue>()
+        val ids = mutableSetOf<String>()
+        records.forEachIndexed { index, row ->
+            val id = row["id"].orEmpty()
+            if (id.isBlank()) issues += Stage7ValidationIssue("records[$index].id", "Stable id is required")
+            else if (!ids.add(id)) issues += Stage7ValidationIssue("records[$index].id", "Duplicate id: $id")
+            row.forEach { (key, value) ->
+                if (key.isBlank()) issues += Stage7ValidationIssue("records[$index]", "Blank field name")
+                if (value != null && value.length > 10000) issues += Stage7ValidationIssue("records[$index].$key", "Field exceeds 10000 characters")
+            }
+            if (row.keys.any { it.contains("competition_rule", true) || it.contains("slot_count", true) || it.contains("qualification_slot", true) }) {
+                issues += Stage7ValidationIssue("records[$index]", "Competition rules and official slot counts are immutable")
+            }
+        }
+        return issues
+    }
+
+    fun verifyDatabaseIntegrity(): List<String> = helper.verifyIntegrity()
+
+    private fun requireCareerOrganization(db: SQLiteDatabase, careerId: Long, organizationId: String) {
+        requireCareer(db, careerId); requireOrganization(db, organizationId)
+    }
+    private fun requireCareer(db: SQLiteDatabase, careerId: Long) {
+        require(db.rawQuery("SELECT 1 FROM careers WHERE id=?", arrayOf(careerId.toString())).use { it.moveToFirst() }) { "Career not found" }
+    }
+    private fun requireOrganization(db: SQLiteDatabase, organizationId: String) {
+        require(db.rawQuery("SELECT 1 FROM organizations WHERE id=?", arrayOf(organizationId)).use { it.moveToFirst() }) { "Organization not found" }
+    }
+    private fun insertLedger(db: SQLiteDatabase, careerId: Long, orgId: String, ref: String, type: String, category: String, amount: Long, direction: String, description: String, at: Long, seed: Long? = null, affectsCash: Boolean = true) {
+        require(amount > 0)
+        db.insertOrThrow("finance_ledger", null, ContentValues().apply {
+            put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("organization_id", orgId)
+            put("transaction_type", type); put("category", category); put("amount_usd", amount)
+            put("direction", direction); put("occurred_at", at); put("description", description)
+            put("reference_type", "WORLD_EVENT"); put("reference_id", ref); if (seed != null) put("event_seed", seed)
+        })
+        if (affectsCash) updateCashBalance(db, careerId, orgId, amount, direction, at)
+    }
+
+    private fun updateCashBalance(db: SQLiteDatabase, careerId: Long, orgId: String, amount: Long, direction: String, at: Long) {
+        val current = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use {
+            if (it.moveToFirst()) it.getLong(0) else db.rawQuery("SELECT COALESCE(SUM(balance_usd),0) FROM finance_accounts WHERE organization_id=?", arrayOf(orgId)).use { accounts -> accounts.moveToFirst(); accounts.getLong(0) }
+        }
+        val next = if (direction == "INCOME") Math.addExact(current, amount) else Math.subtractExact(current, amount)
+        val old = db.rawQuery("SELECT insolvency_days,status FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use {
+            if (it.moveToFirst()) it.getInt(0) to it.getString(1) else 0 to "ACTIVE"
+        }
+        val nextStatus = when { old.second == "BANKRUPT" || old.second == "DISSOLVED" -> old.second; next < 0 -> "WARNING"; else -> "ACTIVE" }
+        db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
+            put("career_id", careerId); put("organization_id", orgId); put("cash_balance_usd", next); put("insolvency_days", old.first)
+            put("status", nextStatus); put("last_review_at", at); put("updated_at", at)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    private fun insertNews(db: SQLiteDatabase, careerId: Long, orgId: String, category: String, headline: String, body: String, confidence: Int, rumor: Boolean, eventId: String) {
+        db.insertOrThrow("world_news", null, ContentValues().apply {
+            put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("organization_id", orgId)
+            put("category", category); put("headline", headline); put("body", body); put("occurred_at", System.currentTimeMillis())
+            put("confidence", confidence); put("is_rumor", if (rumor) 1 else 0); put("source_event_id", eventId)
+        })
+    }
+    private fun mixSeed(seed: Long, careerId: Long, date: String): Long {
+        var value = seed xor (careerId * -7046029254386353131L)
+        date.forEach { value = (value xor it.code.toLong()) * -4658895280553007687L }
+        return if (value == 0L) 1L else value
+    }
+    private fun nextRandom(value: Long): Long = value * 6364136223846793005L + 1442695040888963407L
+
+    override fun close() = helper.close()
+}
+}{chosen.id}:$now"
+        val contractEnd = now + 730L * 86_400_000L
+        db.insertOrThrow("contracts", null, ContentValues().apply {
+            put("id", contractId); put("player_id", chosen.id); put("organization_id", organizationId)
+            put("starts_at", now); put("ends_at", contractEnd); put("salary_usd", chosen.salary); put("buyout_usd", 0)
+        })
+        db.insertOrThrow("player_contract_terms", null, ContentValues().apply { put("contract_id", contractId); put("contract_seasons", 2); put("status", "ACTIVE"); put("signed_at", now) })
+        db.insertOrThrow("team_roster_memberships", null, ContentValues().apply {
+            put("id", "ai-roster:$careerId:$organizationId:${'db: SQLiteDatabase, careerId: Long, organizationId: String, at: Long, eventId: String) {
+        val activeTeams = mutableListOf<String>()
+        db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND is_active=1", arrayOf(organizationId)).use { c -> while (c.moveToNext()) activeTeams += c.getString(0) }
+        db.execSQL("UPDATE player_contract_terms SET status='TERMINATED' WHERE contract_id IN (SELECT id FROM contracts WHERE organization_id=?) AND status='ACTIVE'", arrayOf(organizationId))
+        db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE left_at IS NULL AND team_id IN (SELECT id FROM teams WHERE organization_id=?)", arrayOf(at, organizationId))
+        db.execSQL("DELETE FROM team_lineup_members WHERE team_id IN (SELECT id FROM teams WHERE organization_id=?)", arrayOf(organizationId))
+        db.execSQL("UPDATE team_staff SET ends_at=? WHERE ends_at IS NULL AND team_id IN (SELECT id FROM teams WHERE organization_id=?)", arrayOf(at, organizationId))
+        db.execSQL("UPDATE staff_contract_terms SET terminated_at=? WHERE organization_id=? AND terminated_at IS NULL", arrayOf(at, organizationId))
+        db.execSQL("UPDATE teams SET is_active=0 WHERE organization_id=?", arrayOf(organizationId))
+        db.execSQL("UPDATE career_context SET current_organization_id=NULL,employment_status='UNEMPLOYED' WHERE current_organization_id=?", arrayOf(organizationId))
+        db.insertOrThrow("world_history_events", null, ContentValues().apply {
+            put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("event_type", "ORGANIZATION_BANKRUPTCY")
+            put("entity_type", "ORGANIZATION"); put("entity_id", organizationId); put("occurred_at", at)
+            put("title", "Organization enters bankruptcy"); put("payload_json", "{\"teamCount\":${activeTeams.size},\"releasedRoster\":true}")
+            put("seed", 0); put("engine_version", engineVersion); put("created_at", at)
+        })
+        insertNews(db, careerId, organizationId, "FINANCE", "Organization enters bankruptcy proceedings", "Active player and staff contracts were terminated and the professional slot remains vacant pending eligibility-safe replacement.", 100, false, eventId)
+    }
+
+    fun recordWorldAward(careerId: Long, season: Int, awardKey: String, recipientType: String, recipientId: String, score: Double, rationale: String): String {
+        require(season in 1..60 && awardKey.isNotBlank() && recipientType.isNotBlank() && recipientId.isNotBlank())
+        require(score.isFinite() && rationale.isNotBlank())
+        val id = UUID.randomUUID().toString()
+        helper.writableDatabase.insertOrThrow("world_awards", null, ContentValues().apply {
+            put("id", id); put("career_id", careerId); put("season_number", season); put("award_key", awardKey)
+            put("recipient_type", recipientType); put("recipient_id", recipientId); put("score", score)
+            put("rationale", rationale); put("created_at", System.currentTimeMillis())
+        })
+        return id
+    }
+
+    fun recordWorldRecord(careerId: Long, recordKey: String, entityType: String, entityId: String, value: Double, season: Int, evidenceEventId: String?): String {
+        require(recordKey.isNotBlank() && entityType.isNotBlank() && entityId.isNotBlank() && value.isFinite())
+        require(season in 1..60)
+        val id = UUID.randomUUID().toString()
+        helper.writableDatabase.insertOrThrow("world_records", null, ContentValues().apply {
+            put("id", id); put("career_id", careerId); put("record_key", recordKey); put("entity_type", entityType)
+            put("entity_id", entityId); put("value", value); put("achieved_at", System.currentTimeMillis())
+            put("season_number", season); put("evidence_event_id", evidenceEventId)
+        })
+        return id
+    }
+
+    fun inductHallOfFame(careerId: Long, entityType: String, entityId: String, score: Double, criteriaJson: String, rationale: String): String {
+        require(entityType.isNotBlank() && entityId.isNotBlank() && score.isFinite())
+        require(criteriaJson.startsWith("{") && criteriaJson.endsWith("}") && rationale.isNotBlank())
+        val id = UUID.randomUUID().toString()
+        helper.writableDatabase.insertOrThrow("world_hall_of_fame", null, ContentValues().apply {
+            put("id", id); put("career_id", careerId); put("entity_type", entityType); put("entity_id", entityId)
+            put("inducted_at", System.currentTimeMillis()); put("score", score); put("criteria_json", criteriaJson); put("rationale", rationale)
+        })
+        return id
+    }
+
+    fun validateEditorRecords(records: List<Map<String, String?>>): List<Stage7ValidationIssue> {
+        val issues = mutableListOf<Stage7ValidationIssue>()
+        val ids = mutableSetOf<String>()
+        records.forEachIndexed { index, row ->
+            val id = row["id"].orEmpty()
+            if (id.isBlank()) issues += Stage7ValidationIssue("records[$index].id", "Stable id is required")
+            else if (!ids.add(id)) issues += Stage7ValidationIssue("records[$index].id", "Duplicate id: $id")
+            row.forEach { (key, value) ->
+                if (key.isBlank()) issues += Stage7ValidationIssue("records[$index]", "Blank field name")
+                if (value != null && value.length > 10000) issues += Stage7ValidationIssue("records[$index].$key", "Field exceeds 10000 characters")
+            }
+            if (row.keys.any { it.contains("competition_rule", true) || it.contains("slot_count", true) || it.contains("qualification_slot", true) }) {
+                issues += Stage7ValidationIssue("records[$index]", "Competition rules and official slot counts are immutable")
+            }
+        }
+        return issues
+    }
+
+    fun verifyDatabaseIntegrity(): List<String> = helper.verifyIntegrity()
+
+    private fun requireCareerOrganization(db: SQLiteDatabase, careerId: Long, organizationId: String) {
+        requireCareer(db, careerId); requireOrganization(db, organizationId)
+    }
+    private fun requireCareer(db: SQLiteDatabase, careerId: Long) {
+        require(db.rawQuery("SELECT 1 FROM careers WHERE id=?", arrayOf(careerId.toString())).use { it.moveToFirst() }) { "Career not found" }
+    }
+    private fun requireOrganization(db: SQLiteDatabase, organizationId: String) {
+        require(db.rawQuery("SELECT 1 FROM organizations WHERE id=?", arrayOf(organizationId)).use { it.moveToFirst() }) { "Organization not found" }
+    }
+    private fun insertLedger(db: SQLiteDatabase, careerId: Long, orgId: String, ref: String, type: String, category: String, amount: Long, direction: String, description: String, at: Long, seed: Long? = null, affectsCash: Boolean = true) {
+        require(amount > 0)
+        db.insertOrThrow("finance_ledger", null, ContentValues().apply {
+            put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("organization_id", orgId)
+            put("transaction_type", type); put("category", category); put("amount_usd", amount)
+            put("direction", direction); put("occurred_at", at); put("description", description)
+            put("reference_type", "WORLD_EVENT"); put("reference_id", ref); if (seed != null) put("event_seed", seed)
+        })
+        if (affectsCash) updateCashBalance(db, careerId, orgId, amount, direction, at)
+    }
+
+    private fun updateCashBalance(db: SQLiteDatabase, careerId: Long, orgId: String, amount: Long, direction: String, at: Long) {
+        val current = db.rawQuery("SELECT cash_balance_usd FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use {
+            if (it.moveToFirst()) it.getLong(0) else db.rawQuery("SELECT COALESCE(SUM(balance_usd),0) FROM finance_accounts WHERE organization_id=?", arrayOf(orgId)).use { accounts -> accounts.moveToFirst(); accounts.getLong(0) }
+        }
+        val next = if (direction == "INCOME") Math.addExact(current, amount) else Math.subtractExact(current, amount)
+        val old = db.rawQuery("SELECT insolvency_days,status FROM organization_financial_status WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use {
+            if (it.moveToFirst()) it.getInt(0) to it.getString(1) else 0 to "ACTIVE"
+        }
+        val nextStatus = when { old.second == "BANKRUPT" || old.second == "DISSOLVED" -> old.second; next < 0 -> "WARNING"; else -> "ACTIVE" }
+        db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
+            put("career_id", careerId); put("organization_id", orgId); put("cash_balance_usd", next); put("insolvency_days", old.first)
+            put("status", nextStatus); put("last_review_at", at); put("updated_at", at)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    private fun insertNews(db: SQLiteDatabase, careerId: Long, orgId: String, category: String, headline: String, body: String, confidence: Int, rumor: Boolean, eventId: String) {
+        db.insertOrThrow("world_news", null, ContentValues().apply {
+            put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("organization_id", orgId)
+            put("category", category); put("headline", headline); put("body", body); put("occurred_at", System.currentTimeMillis())
+            put("confidence", confidence); put("is_rumor", if (rumor) 1 else 0); put("source_event_id", eventId)
+        })
+    }
+    private fun mixSeed(seed: Long, careerId: Long, date: String): Long {
+        var value = seed xor (careerId * -7046029254386353131L)
+        date.forEach { value = (value xor it.code.toLong()) * -4658895280553007687L }
+        return if (value == 0L) 1L else value
+    }
+    private fun nextRandom(value: Long): Long = value * 6364136223846793005L + 1442695040888963407L
+
+    override fun close() = helper.close()
+}
+}{chosen.id}"); put("team_id", teamId); put("player_id", chosen.id)
+            put("joined_at", now); putNull("left_at"); put("membership_type", "PERMANENT"); put("source", "AI_WORLD")
+        })
+        db.insertOrThrow("transfers", null, ContentValues().apply { put("id", UUID.randomUUID().toString()); put("player_id", chosen.id); putNull("from_organization_id"); put("to_organization_id", organizationId); put("fee_usd", 0); put("completed_at", now) })
+        val eventId = UUID.randomUUID().toString()
+        db.insertOrThrow("world_history_events", null, ContentValues().apply {
+            put("id", eventId); put("career_id", careerId); put("event_type", "AI_PLAYER_SIGNED"); put("entity_type", "PLAYER"); put("entity_id", chosen.id)
+            put("occurred_at", now); put("title", "AI organization signed a free agent")
+            put("payload_json", org.json.JSONObject().put("organizationId", organizationId).put("teamId", teamId).put("salaryUsd", chosen.salary).put("role", neededRole).put("ability", chosen.ability).toString())
+            put("seed", seed); put("engine_version", engineVersion); put("created_at", now)
+        })
+        insertNews(db, careerId, organizationId, "TRANSFER", "AI organization signs a free agent", "A $" + chosen.salary + " annual contract was agreed for a role-gap signing.", 100, false, eventId)
+        return 1
+    }
     private fun resolveBankruptcy(db: SQLiteDatabase, careerId: Long, organizationId: String, at: Long, eventId: String) {
         val activeTeams = mutableListOf<String>()
         db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND is_active=1", arrayOf(organizationId)).use { c -> while (c.moveToNext()) activeTeams += c.getString(0) }

@@ -136,7 +136,7 @@ class Stage7SystemsStoreTest {
         val context = context()
         val (careerId, _) = createCareer(context)
         val db = GameDatabase(context).writableDatabase
-        val target = Triple("qa-ai-org", "qa-ai-first", "qa-ai-academy")
+        val target = Triple("000qa-ai-org", "000qa-ai-first", "000qa-ai-academy")
         db.insertOrThrow("organizations", null, ContentValues().apply {
             put("id", target.first); put("name", "QA AI Organization"); put("is_fictional", 1)
         })
@@ -156,7 +156,7 @@ class Stage7SystemsStoreTest {
             put("coach_stability", 80); put("board_patience", 50); put("transfer_aggressiveness", 10)
             put("updated_at", now)
         }, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
-        listOf("qa-ai-head-coach-a", "qa-ai-head-coach-b").forEachIndexed { index, id ->
+        listOf("000qa-ai-head-coach-a", "000qa-ai-head-coach-b").forEachIndexed { index, id ->
             db.insertOrThrow("staff", null, ContentValues().apply {
                 put("id", id); put("display_name", "QA AI Coach $index"); put("specialization", "HEAD_COACH"); put("is_fictional", 1)
             })

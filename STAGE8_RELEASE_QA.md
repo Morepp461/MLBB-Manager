@@ -27,7 +27,7 @@ This file tracks evidence for the final project stage. A checklist item is not c
 | Physical-device install, touch/layout and upgrade QA | NOT VERIFIED; requires a real Android device and operator evidence |
 | Indonesian/English UI localization | Code-level mapping now covers the Stage 8 screens, navigation, common dynamic labels and operation feedback; automated bilingual unit tests cover representative prefixes and values. Full visual/terminology review on-device remains NOT VERIFIED. |
 | Low/mid/high device performance and memory profile | NOT VERIFIED; requires representative physical devices and measurements |
-| Long-horizon simulation/balance run through season 60 | Existing domain regression coverage is not equivalent to a full end-to-end 60-season QA run; NOT VERIFIED |
+| 60-season world/finance integration smoke | Added a deterministic regression that runs one real world tick in each of 60 seasons, checks 60 completed ticks, 59 season advances, final archive, ledger/integrity and post-archive rejection; CI result pending. This is not a full daily calendar/fixture simulation for all 30 years, which remains broader balance QA. |
 | Save migration, restore and recovery regression | Stage 7 migration/save suites passed; Stage 8 rerun pending |
 | Third-party data and asset redistribution review | NOT VERIFIED; factual dataset provenance does not itself establish redistribution permission |
 | Final persistent release signing key | NOT CONFIGURED unless the four keystore secrets are supplied by the repository owner |

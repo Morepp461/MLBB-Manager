@@ -1594,13 +1594,112 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.execSQL("UPDATE staff_contract_terms SET terminated_at=? WHERE organization_id=? AND terminated_at IS NULL", arrayOf(at, organizationId))
         db.execSQL("UPDATE teams SET is_active=0 WHERE organization_id=?", arrayOf(organizationId))
         db.execSQL("UPDATE career_context SET current_organization_id=NULL,employment_status='UNEMPLOYED' WHERE current_organization_id=?", arrayOf(organizationId))
+
+        // Keep official slot definitions immutable. Replace only the career's effective slot owner,
+        // and only with a team that passes the same verified roster/country/region gates as registration.
+        val affectedSlots = mutableListOf<Triple<String, String, String>>()
+        db.rawQuery(
+            """SELECT s.id,s.competition_id,s.eligibility_json
+               FROM official_competition_slots s
+               WHERE s.is_active=1 AND COALESCE(
+                 (SELECT csr.new_organization_id FROM career_slot_replacements csr
+                  WHERE csr.career_id=? AND csr.slot_id=s.id LIMIT 1),s.organization_id)=?
+               ORDER BY s.competition_id,s.slot_key""",
+            arrayOf(careerId.toString(), organizationId)
+        ).use { c -> while (c.moveToNext()) affectedSlots += Triple(c.getString(0), c.getString(1), c.getString(2)) }
+
+        var replacementCount = 0
+        affectedSlots.forEach { (slotId, competitionId, eligibilityJson) ->
+            val seasonId = db.rawQuery(
+                """SELECT cs.id FROM competition_seasons cs
+                   JOIN competitions comp ON comp.id=cs.competition_id
+                   JOIN competition_format_profiles profile ON profile.competition_id=comp.id AND profile.verified=1
+                   JOIN competition_rules rules ON rules.id=cs.rule_snapshot_id AND rules.is_official=1
+                     AND rules.rules_version=profile.rules_version
+                   WHERE cs.competition_id=? ORDER BY COALESCE(cs.starts_at,'') DESC,cs.id DESC LIMIT 1""",
+                arrayOf(competitionId)
+            ).use { if (it.moveToFirst()) it.getString(0) else null } ?: return@forEach
+            val eligibility = runCatching { org.json.JSONObject(eligibilityJson) }.getOrNull() ?: return@forEach
+            val requiredCountry = eligibility.optString("country_id").takeIf { it.isNotBlank() && it != "null" }
+            val requiredRegion = eligibility.optString("region_id").takeIf { it.isNotBlank() && it != "null" }
+            val candidates = mutableListOf<Triple<String, String, String>>()
+            db.rawQuery(
+                """SELECT t.id,o.id,COALESCE(t.country_id,o.country_id)
+                   FROM teams t JOIN organizations o ON o.id=t.organization_id
+                   LEFT JOIN team_roster_memberships m ON m.team_id=t.id AND m.left_at IS NULL
+                   WHERE t.is_active=1 AND t.team_type='FIRST' AND o.id<>?
+                     AND NOT EXISTS(SELECT 1 FROM organization_financial_status fs
+                       WHERE fs.career_id=? AND fs.organization_id=o.id AND fs.status IN ('BANKRUPT','DISSOLVED'))
+                     AND NOT EXISTS(SELECT 1 FROM competition_entries ce
+                       WHERE ce.season_id=? AND ce.team_id=t.id)
+                     AND NOT EXISTS(SELECT 1 FROM official_competition_slots other
+                       WHERE other.competition_id=? AND other.is_active=1
+                         AND COALESCE((SELECT csr.new_organization_id FROM career_slot_replacements csr
+                           WHERE csr.career_id=? AND csr.slot_id=other.id LIMIT 1),other.organization_id)=o.id)
+                   GROUP BY t.id,o.id,COALESCE(t.country_id,o.country_id)
+                   HAVING COUNT(m.player_id) BETWEEN 5 AND 10
+                   ORDER BY o.id,t.id""",
+                arrayOf(organizationId, careerId.toString(), seasonId, competitionId, careerId.toString())
+            ).use { c ->
+                while (c.moveToNext()) {
+                    val teamId = c.getString(0)
+                    val candidateOrg = c.getString(1)
+                    val country = if (c.isNull(2)) "" else c.getString(2)
+                    val eligible = when {
+                        requiredCountry != null -> country == requiredCountry
+                        requiredRegion != null -> db.rawQuery("SELECT region_id FROM countries WHERE id=?", arrayOf(country)).use { region ->
+                            region.moveToFirst() && region.getString(0) == requiredRegion
+                        }
+                        else -> true
+                    }
+                    if (eligible) candidates += Triple(teamId, candidateOrg, country)
+                }
+            }
+            val selected = candidates.firstOrNull() ?: return@forEach
+            val replacementValues = ContentValues().apply {
+                put("new_organization_id", selected.second)
+                put("replaced_organization_id", organizationId)
+                put("replaced_at", at)
+            }
+            val existingReplacement = db.rawQuery(
+                "SELECT 1 FROM career_slot_replacements WHERE career_id=? AND slot_id=?",
+                arrayOf(careerId.toString(), slotId)
+            ).use { it.moveToFirst() }
+            if (existingReplacement) {
+                db.update("career_slot_replacements", replacementValues, "career_id=? AND slot_id=?", arrayOf(careerId.toString(), slotId))
+            } else {
+                replacementValues.put("id", "bankruptcy-slot:$careerId:$slotId")
+                replacementValues.put("career_id", careerId)
+                replacementValues.put("slot_id", slotId)
+                replacementValues.put("competition_id", competitionId)
+                db.insertOrThrow("career_slot_replacements", null, replacementValues)
+            }
+            replacementCount++
+            val replacementEventId = UUID.randomUUID().toString()
+            db.insertOrThrow("world_history_events", null, ContentValues().apply {
+                put("id", replacementEventId); put("career_id", careerId); put("event_type", "ORGANIZATION_SLOT_REPLACED")
+                put("entity_type", "ORGANIZATION"); put("entity_id", selected.second); put("occurred_at", at)
+                put("title", "Professional slot assigned to an eligible replacement")
+                put("payload_json", org.json.JSONObject().put("slotId", slotId).put("competitionId", competitionId)
+                    .put("formerOrganizationId", organizationId).put("replacementOrganizationId", selected.second)
+                    .put("replacementTeamId", selected.first).put("seasonId", seasonId).toString())
+                put("seed", 0); put("engine_version", engineVersion); put("created_at", at)
+            })
+            insertNews(db, careerId, selected.second, "COMPETITION", "A vacant professional slot receives an eligible replacement",
+                "The slot was reassigned within this career after the former organization entered bankruptcy.", 100, false, replacementEventId)
+        }
+
         db.insertOrThrow("world_history_events", null, ContentValues().apply {
             put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("event_type", "ORGANIZATION_BANKRUPTCY")
             put("entity_type", "ORGANIZATION"); put("entity_id", organizationId); put("occurred_at", at)
-            put("title", "Organization enters bankruptcy"); put("payload_json", "{\"teamCount\":${activeTeams.size},\"releasedRoster\":true}")
+            put("title", "Organization enters bankruptcy")
+            put("payload_json", org.json.JSONObject().put("teamCount", activeTeams.size).put("releasedRoster", true)
+                .put("replacementSlots", replacementCount).toString())
             put("seed", 0); put("engine_version", engineVersion); put("created_at", at)
         })
-        insertNews(db, careerId, organizationId, "FINANCE", "Organization enters bankruptcy proceedings", "Active player and staff contracts were terminated and the professional slot remains vacant pending eligibility-safe replacement.", 100, false, eventId)
+        val slotMessage = if (replacementCount > 0) "$replacementCount professional slot(s) received an eligibility-checked replacement." else "No eligible replacement was available; affected official slots remain vacant."
+        insertNews(db, careerId, organizationId, "FINANCE", "Organization enters bankruptcy proceedings",
+            "Active player and staff contracts were terminated. $slotMessage Official slot definitions were not modified.", 100, false, eventId)
     }
 
     fun recordWorldAward(careerId: Long, season: Int, awardKey: String, recipientType: String, recipientId: String, score: Double, rationale: String): String {

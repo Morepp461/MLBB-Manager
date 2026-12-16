@@ -83,6 +83,7 @@ data class CareerHome(
 )
 
 class CareerManagementStore(context: Context) : GameDatabase(context) {
+    private val appContext = context.applicationContext
     init { Stage3Schema.ensure(writableDatabase) }
 
     fun organizations(): List<CareerOrganizationOption> {
@@ -371,6 +372,17 @@ class CareerManagementStore(context: Context) : GameDatabase(context) {
         require(exists(readableDatabase, "SELECT 1 FROM career_context WHERE career_id=?", arrayOf(careerId.toString()))) {
             "Career save was not found."
         }
+        val snapshotCount = readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM save_snapshots WHERE save_id=(SELECT save_id FROM save_slots WHERE career_id=?)",
+            arrayOf(careerId.toString())
+        ).use { it.moveToFirst(); it.getInt(0) }
+        if (snapshotCount > 0) {
+            Stage7SystemsStore(appContext).use { it.recoverLatestKnownGoodSnapshot(careerId) }
+        }
+        writableDatabase.update(
+            "save_slots", ContentValues().apply { put("last_saved_at", System.currentTimeMillis()) },
+            "career_id=?", arrayOf(careerId.toString())
+        )
         return home(readableDatabase, careerId)
     }
 

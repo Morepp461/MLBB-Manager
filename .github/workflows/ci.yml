@@ -79,7 +79,7 @@ jobs:
           grep -Fx "lib/x86_64/libmlbb_core.so" "$RUNNER_TEMP/apk-files.txt"
           nm -D app/src/main/jniLibs/x86_64/libmlbb_core.so > "$RUNNER_TEMP/native-symbols.txt"
           grep -F "Java_com_morepp461_mlbbmanager_NativeBridge_simulateMatch" "$RUNNER_TEMP/native-symbols.txt"
-          grep -F "Java_com_morepp461_mlbbmanager_NativeBridge_simulateSeries" "$RUNNER_TEMP/native-symbols.txt"
+          grep -F "Java_com_morepp461_mlbbmanager_NativeBridge_simulateSeries Java_com_morepp461_mlbbmanager_NativeBridge_generateRegenOrigins" "$RUNNER_TEMP/native-symbols.txt"
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         if: success()

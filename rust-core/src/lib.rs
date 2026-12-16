@@ -6,7 +6,7 @@ pub mod world;
 pub mod world_simulation;
 
 use jni::objects::{JClass, JIntArray, JString};
-use jni::sys::{jboolean, jint, jlong, jstring};
+use jni::sys::{jboolean, jint, jintArray, jlong, jstring};
 use jni::JNIEnv;
 
 /// Deterministic legacy smoke-test model retained for backward compatibility.
@@ -406,6 +406,30 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_simulateSerie
     env.new_string(json)
         .map(|value| value.into_raw())
         .unwrap_or(std::ptr::null_mut())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_generateRegenOrigins(
+    mut env: JNIEnv,
+    _class: JClass,
+    count: jint,
+    seed: jlong,
+) -> jintArray {
+    let count = count.clamp(0, 100_000) as usize;
+    let origins = world_simulation::generate_regen_origins(count, seed as u64);
+    let values = origins.iter().map(|origin| match origin {
+        world_simulation::RegenOrigin::Local => 0,
+        world_simulation::RegenOrigin::ProfessionalCountry => 1,
+        world_simulation::RegenOrigin::NoProfessionalLeague => 2,
+    }).collect::<Vec<jint>>();
+    let output = match env.new_int_array(count as jint) {
+        Ok(value) => value,
+        Err(_) => return std::ptr::null_mut(),
+    };
+    if env.set_int_array_region(&output, 0, &values).is_err() {
+        return std::ptr::null_mut();
+    }
+    output.into_raw()
 }
 
 #[cfg(test)]

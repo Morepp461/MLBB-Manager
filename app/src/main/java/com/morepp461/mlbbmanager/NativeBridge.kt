@@ -11,6 +11,7 @@ object NativeBridge {
     }.getOrDefault(false)
 
     external fun simulateMatch(homeStrength: Int, awayStrength: Int, seed: Long): Int
+    external fun generateRegenOrigins(count: Int, seed: Long): IntArray
     external fun simulateSeries(
         homeName: String, awayName: String,
         homePlayers: IntArray, awayPlayers: IntArray,

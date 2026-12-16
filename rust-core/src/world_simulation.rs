@@ -138,19 +138,25 @@ pub fn generate_regen_origins(count: usize, seed: u64) -> Vec<RegenOrigin> {
         return Vec::new();
     }
 
-    let local = count * 90 / 100;
-    let professional = count * 7 / 100;
-    let no_league = count - local - professional;
+    let weights = [90_u128, 7_u128, 3_u128];
+    let mut counts = [0_usize; 3];
+    let mut remainders = [0_u128; 3];
+    for (index, weight) in weights.iter().enumerate() {
+        let numerator = count as u128 * weight;
+        counts[index] = (numerator / 100) as usize;
+        remainders[index] = numerator % 100;
+    }
+    let unassigned = count - counts.iter().sum::<usize>();
+    let mut order = [0_usize, 1, 2];
+    order.sort_by(|left, right| remainders[*right].cmp(&remainders[*left]).then_with(|| left.cmp(right)));
+    for index in order.into_iter().take(unassigned) {
+        counts[index] += 1;
+    }
+    let [local, professional, no_league] = counts;
     let mut origins = Vec::with_capacity(count);
     origins.extend(std::iter::repeat_n(RegenOrigin::Local, local));
-    origins.extend(std::iter::repeat_n(
-        RegenOrigin::ProfessionalCountry,
-        professional,
-    ));
-    origins.extend(std::iter::repeat_n(
-        RegenOrigin::NoProfessionalLeague,
-        no_league,
-    ));
+    origins.extend(std::iter::repeat_n(RegenOrigin::ProfessionalCountry, professional));
+    origins.extend(std::iter::repeat_n(RegenOrigin::NoProfessionalLeague, no_league));
 
     let mut state = if seed == 0 { 1 } else { seed };
     for index in (1..origins.len()).rev() {
@@ -260,6 +266,12 @@ mod tests {
     #[test]
     fn regen_handles_small_and_empty_batches() {
         assert!(generate_regen_origins(0, 9).is_empty());
-        assert_eq!(generate_regen_origins(3, 1).len(), 3);
+        let three = generate_regen_origins(3, 1);
+        assert_eq!(three.iter().filter(|v| **v == RegenOrigin::Local).count(), 3);
+        let ten = generate_regen_origins(10, 1);
+        assert_eq!(ten.iter().filter(|v| **v == RegenOrigin::Local).count(), 9);
+        assert_eq!(ten.iter().filter(|v| **v == RegenOrigin::ProfessionalCountry).count(), 1);
+        assert_eq!(ten.iter().filter(|v| **v == RegenOrigin::NoProfessionalLeague).count(), 0);
+        assert_eq!(generate_regen_origins(1, 9), vec![RegenOrigin::Local]);
     }
 }

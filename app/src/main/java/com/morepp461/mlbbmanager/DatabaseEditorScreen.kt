@@ -10,6 +10,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +28,10 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 @Composable
 fun DatabaseEditorScreen(
@@ -39,6 +45,8 @@ fun DatabaseEditorScreen(
     var lastResult by remember { mutableStateOf<PackageImportResult?>(null) }
     var packages by remember { mutableStateOf(emptyList<Stage7PackageSummary>()) }
     var exportPackageId by remember { mutableStateOf<String?>(null) }
+    var packageJson by remember { mutableStateOf("") }
+    var packageAssets by remember { mutableStateOf<Map<String, ByteArray>>(emptyMap()) }
     fun refreshPackages() {
         scope.launch {
             runCatching { withContext(Dispatchers.IO) { store.availableCommunityPackages() } }
@@ -71,15 +79,53 @@ fun DatabaseEditorScreen(
                     withContext(Dispatchers.IO) {
                         val input = context.contentResolver.openInputStream(uri)
                             ?: error("Cannot open selected package")
-                        input.use { store.importCommunityPackage(it) }
+                        input.use { CommunityPackageArchiveReader.read(it) }
                     }
-                }.onSuccess {
-                    lastResult = it
-                    onMessage("Imported ${it.packageId} v${it.version} successfully.")
-                    refreshPackages()
-                }.onFailure { onError(it.message ?: "Package import failed.") }
+                }.onSuccess { archive ->
+                    packageJson = archive.json
+                    packageAssets = archive.assets
+                    onMessage("Package loaded into the Android editor. Review and edit its JSON before importing.")
+                }.onFailure { onError(it.message ?: "Package could not be opened.") }
                 busy = false
             }
+        }
+    }
+    val draftPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(packageJson.toByteArray(Charsets.UTF_8)) }
+                        ?: error("Cannot save package draft")
+                }
+            }.onSuccess { onMessage("Package JSON draft saved.") }
+                .onFailure { onError(it.message ?: "Draft save failed.") }
+        }
+    }
+    fun importEditedPackage() {
+        if (packageJson.isBlank()) { onError("Open a package ZIP before editing."); return }
+        busy = true
+        scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val buffer = ByteArrayOutputStream()
+                    ZipOutputStream(buffer).use { zip ->
+                        zip.putNextEntry(ZipEntry("package.json"))
+                        zip.write(packageJson.toByteArray(Charsets.UTF_8))
+                        zip.closeEntry()
+                        packageAssets.toSortedMap().forEach { (path, bytes) ->
+                            zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry()
+                        }
+                    }
+                    store.importCommunityPackage(ByteArrayInputStream(buffer.toByteArray()))
+                }
+            }.onSuccess {
+                lastResult = it
+                onMessage("Validated and imported ${it.packageId} v${it.version}.")
+                packageJson = ""
+                packageAssets = emptyMap()
+                refreshPackages()
+            }.onFailure { onError(it.message ?: "Edited package validation/import failed.") }
+            busy = false
         }
     }
 
@@ -89,9 +135,27 @@ fun DatabaseEditorScreen(
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("IMPORT COMMUNITY PACKAGE", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("Choose a ZIP exported by the desktop editor. The package manifest, schema, license, provenance, IDs, roster constraints and protected competition fields are validated before the database transaction commits.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
+                Text("Open a community ZIP, edit its package JSON on Android, then validate and import. Assets and provenance are preserved.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
                 Button(enabled = !busy, onClick = { picker.launch(arrayOf("application/zip", "application/x-zip-compressed")) }) {
-                    Text(if (busy) "IMPORTING..." else "OPEN PACKAGE ZIP")
+                    Text(if (busy) "LOADING..." else "OPEN PACKAGE IN EDITOR")
+                }
+                if (packageJson.isNotBlank()) {
+                    Text("PACKAGE JSON • ${packageAssets.size} ASSETS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = packageJson,
+                        onValueChange = { packageJson = it },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 8,
+                        maxLines = 16,
+                        label = { Text("Editable package.json") }
+                    )
+                    OutlinedButton(enabled = !busy, onClick = { draftPicker.launch("mlbb-community-package.json") }) {
+                        Text("SAVE JSON DRAFT")
+                    }
+                    Button(enabled = !busy, onClick = { importEditedPackage() }) {
+                        Text(if (busy) "VALIDATING..." else "VALIDATE & IMPORT EDITED PACKAGE")
+                    }
                 }
             }
         }

@@ -739,6 +739,9 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
+            val organizationId = db.rawQuery("SELECT current_organization_id FROM career_context WHERE career_id=?", arrayOf(careerId.toString())).use {
+                if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null
+            }
             val player = db.rawQuery("SELECT display_name,nationality_country_id,is_fictional FROM players WHERE id=? AND is_active=1", arrayOf(playerId)).use {
                 require(it.moveToFirst()) { "Active player not found" }
                 arrayOf(it.getString(0), if (it.isNull(1)) "" else it.getString(1), it.getInt(2).toString())
@@ -748,10 +751,17 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 put("player_id", playerId); put("career_id", careerId); put("retired_at", now)
                 put("age_at_retirement", age); put("reason", reason.trim()); put("post_retirement_path", postRetirementPath)
             })
-            db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE player_id=? AND left_at IS NULL", arrayOf(now, playerId))
-            db.execSQL("DELETE FROM team_lineup_members WHERE player_id=?", arrayOf(playerId))
-            db.execSQL("UPDATE player_training_plans SET is_active=0,updated_at=? WHERE player_id=? AND is_active=1", arrayOf(now, playerId))
-            db.execSQL("UPDATE player_contract_terms SET status='TERMINATED' WHERE contract_id IN (SELECT id FROM contracts WHERE player_id=?) AND status='ACTIVE'", arrayOf(playerId))
+            if (organizationId != null) {
+                db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE player_id=? AND left_at IS NULL AND team_id IN (SELECT id FROM teams WHERE organization_id=?)", arrayOf(now, playerId, organizationId))
+                db.execSQL("DELETE FROM team_lineup_members WHERE player_id=? AND team_id IN (SELECT id FROM teams WHERE organization_id=?)", arrayOf(playerId, organizationId))
+                db.execSQL("UPDATE player_training_plans SET is_active=0,updated_at=? WHERE player_id=? AND team_id IN (SELECT id FROM teams WHERE organization_id=?) AND is_active=1", arrayOf(now, playerId, organizationId))
+                db.execSQL("UPDATE player_contract_terms SET status='TERMINATED' WHERE contract_id IN (SELECT id FROM contracts WHERE player_id=? AND organization_id=?) AND status='ACTIVE'", arrayOf(playerId, organizationId))
+            } else {
+                db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE player_id=? AND left_at IS NULL", arrayOf(now, playerId))
+                db.execSQL("DELETE FROM team_lineup_members WHERE player_id=?", arrayOf(playerId))
+                db.execSQL("UPDATE player_training_plans SET is_active=0,updated_at=? WHERE player_id=? AND is_active=1", arrayOf(now, playerId))
+                db.execSQL("UPDATE player_contract_terms SET status='TERMINATED' WHERE contract_id IN (SELECT id FROM contracts WHERE player_id=?) AND status='ACTIVE'", arrayOf(playerId))
+            }
             if (postRetirementPath == "STAFF") {
                 val staffId = "retired-staff:$careerId:$playerId"
                 db.insertOrThrow("staff", null, ContentValues().apply {
@@ -782,7 +792,8 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                     put("popularity", 50); put("created_at", now)
                 })
             }
-            db.update("players", ContentValues().apply { put("is_active", 0) }, "id=?", arrayOf(playerId))
+            val stillRostered = db.rawQuery("SELECT 1 FROM team_roster_memberships WHERE player_id=? AND left_at IS NULL LIMIT 1", arrayOf(playerId)).use { it.moveToFirst() }
+            if (!stillRostered) db.update("players", ContentValues().apply { put("is_active", 0) }, "id=?", arrayOf(playerId))
             db.insertOrThrow("world_history_events", null, ContentValues().apply {
                 put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("event_type", "PLAYER_RETIRED")
                 put("entity_type", "PLAYER"); put("entity_id", playerId); put("occurred_at", now)

@@ -21,6 +21,7 @@ fun PlayerManagementScreen(home:CareerHome,store:PlayerManagementStore) {
  var staff by remember{mutableStateOf(emptyList<SquadStaff>())};var staffCandidates by remember{mutableStateOf(emptyList<SquadStaff>())};var reports by remember{mutableStateOf(emptyList<String>())};var offers by remember{mutableStateOf(emptyList<SquadContractOffer>())};var market by remember{mutableStateOf(emptyList<SquadPlayer>())};var loans by remember{mutableStateOf(emptyList<SquadLoan>())};var starters by remember{mutableStateOf(emptyMap<String,String>())};var substitutes by remember{mutableStateOf(emptyMap<String,String>())}
  var tab by remember{mutableStateOf("ROSTER")};var error by remember{mutableStateOf<String?>(null)};var note by remember{mutableStateOf<String?>(null)}
  var create by remember{mutableStateOf(false)};var hire by remember{mutableStateOf(false)};var scrim by remember{mutableStateOf(false)};var secondaryTarget by remember{mutableStateOf<SquadPlayer?>(null)};var secondaryRole by remember{mutableStateOf("jungle")}
+ var retirementTarget by remember{mutableStateOf<SquadPlayer?>(null)};var retirementReason by remember{mutableStateOf("")};var retirementPath by remember{mutableStateOf("RETIRED")}
  var name by remember{mutableStateOf("")};var dob by remember{mutableStateOf("2005-01-01")};var role by remember{mutableStateOf("mid")};var country by remember{mutableStateOf("ID")}
  var salary by remember{mutableStateOf("1000")};var duration by remember{mutableStateOf("2")};var buyout by remember{mutableStateOf("0")};var loanOption by remember{mutableStateOf("0")};var staffSalary by remember{mutableStateOf("0")};var staffSeasons by remember{mutableStateOf("2")};var scrimGames by remember{mutableStateOf("5")};var scrimFocus by remember{mutableStateOf("GENERAL")};var transferFee by remember{mutableStateOf("0")};var loanFee by remember{mutableStateOf("0")};var wageShare by remember{mutableStateOf("50")};var loanDuration by remember{mutableStateOf("1")};var staffName by remember{mutableStateOf("")};var staffRole by remember{mutableStateOf("HEAD_COACH")};var opponent by remember{mutableStateOf("")}
  fun refresh(){scope.launch{runCatching{withContext(Dispatchers.IO){val t=store.teams(home.careerId);val chosen=t.firstOrNull{it.id==team?.id}?:t.firstOrNull();SquadScreenData(t,chosen,chosen?.let{store.roster(it.id)}?:emptyList(),store.availablePlayers(),store.staff(home.careerId),store.availableStaff(),store.reports(home.careerId),store.externalPlayers(home.careerId),store.activeLoans(home.careerId),chosen?.let{store.lineup(it.id)}?:emptyList(),store.contractOffers(home.careerId))}}.onSuccess{v->teams=v.teams;team=v.selected;players=v.roster;free=v.freeAgents;staff=v.staff;staffCandidates=v.staffCandidates;reports=v.reports;market=v.market;loans=v.loans;offers=v.contractOffers;starters=v.lineup.filter{it.type=="STARTER"}.associate{it.role to it.playerId};substitutes=v.lineup.filter{it.type=="SUBSTITUTE"}.associate{it.role to it.playerId}}.onFailure{error=it.message}}}
@@ -41,6 +42,7 @@ fun PlayerManagementScreen(home:CareerHome,store:PlayerManagementStore) {
      TextButton(onClick={scope.launch{withContext(Dispatchers.IO){store.recover(home.careerId,team!!.id,p.id)};note="Recovery applied.";refresh()}}){Text("RECOVER")}
      TextButton(onClick={secondaryTarget=p}){Text("SECONDARY ROLE")}
      TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.release(home.careerId,team!!.id,p.id)}}.onSuccess{note="Player released.";refresh()}.onFailure{error=it.message}}}){Text("RELEASE")}
+     TextButton(onClick={retirementTarget=p;retirementReason="";retirementPath="RETIRED"}){Text("RETIRE")}
      TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.renewPlayerContract(home.careerId,p.id,salary.toLongOrNull()?:0,duration.toIntOrNull()?:1,buyout.toLongOrNull())}}.onSuccess{note="Contract renewed.";refresh()}.onFailure{error=it.message}}}){Text("RENEW")}
      if(team?.type=="ACADEMY")TextButton(onClick={scope.launch{val first=teams.firstOrNull{it.type=="FIRST"};runCatching{withContext(Dispatchers.IO){require(first!=null){"First team not found."};store.promote(home.careerId,p.id,first.id)}}.onSuccess{note="Player promoted.";refresh()}.onFailure{error=it.message}}}){Text("PROMOTE")}
     }}}
@@ -103,6 +105,29 @@ fun PlayerManagementScreen(home:CareerHome,store:PlayerManagementStore) {
  if(create)AlertDialog(onDismissRequest={create=false},title={Text("Create original player")},text={Column{OutlinedTextField(name,{name=it},label={Text("Name")});OutlinedTextField(dob,{dob=it},label={Text("Birth date YYYY-MM-DD")});OutlinedTextField(role,{role=it},label={Text("Role id: exp/jungle/mid/gold/roam")});OutlinedTextField(country,{country=it},label={Text("Country code")});OutlinedTextField(buyout,{buyout=it},label={Text("Buyout clause USD")})}},confirmButton={TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){val id=store.createPlayer(name,dob,country,role);store.signPlayer(home.careerId,team!!.id,id,salary.toLongOrNull()?:0,duration.toIntOrNull()?:1,buyout.toLongOrNull())}}.onSuccess{create=false;name="";note="Player created and signed.";refresh()}.onFailure{error=it.message}}}){Text("CREATE & SIGN")}},dismissButton={TextButton(onClick={create=false}){Text("CANCEL")}})
  if(hire)AlertDialog(onDismissRequest={hire=false},title={Text("Hire staff")},text={Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)){Text("Available fictional staff",color=Color(0xFFE34B4B),fontWeight=FontWeight.Bold);if(staffCandidates.isEmpty())Text("No free staff candidates available.",color=Color.LightGray);staffCandidates.forEach{candidate->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(candidate.name+" • "+candidate.specialization+" • "+(candidate.country?: "—"),color=Color.White,modifier=Modifier.weight(1f));TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.hireExistingStaff(home.careerId,candidate.id,team!!.id,staffSalary.toLongOrNull()?:0,staffSeasons.toIntOrNull()?:2)}}.onSuccess{hire=false;note=candidate.name+" hired.";refresh()}.onFailure{error=it.message}}}){Text("HIRE")}}};Divider();Text("Or create a new fictional staff member",color=Color.LightGray);OutlinedTextField(staffName,{staffName=it},label={Text("Name")});OutlinedTextField(staffRole,{staffRole=it},label={Text("HEAD_COACH / ASSISTANT_COACH / ANALYST / SCOUT / PERFORMANCE_COACH / TEAM_MANAGER")});OutlinedTextField(staffSalary,{staffSalary=it},label={Text("Annual salary USD")});OutlinedTextField(staffSeasons,{staffSeasons=it},label={Text("Contract seasons 1–6")})}},confirmButton={TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.hireStaff(home.careerId,staffName,staffRole,team!!.id,staffSalary.toLongOrNull()?:0,staffSeasons.toIntOrNull()?:2)}}.onSuccess{hire=false;staffName="";note="Staff hired.";refresh()}.onFailure{error=it.message}}}){Text("CREATE & HIRE")}},dismissButton={TextButton(onClick={hire=false}){Text("CANCEL")}})
  if(scrim)AlertDialog(onDismissRequest={scrim=false},title={Text("Schedule scrim")},text={Column{OutlinedTextField(opponent,{opponent=it},label={Text("Opponent")});OutlinedTextField(scrimGames,{scrimGames=it},label={Text("Games 1–10")});OutlinedTextField(scrimFocus,{scrimFocus=it},label={Text("Focus")})}},confirmButton={TextButton(onClick={scope.launch{runCatching{withContext(Dispatchers.IO){store.scrim(home.careerId,team!!.id,opponent,scrimGames.toIntOrNull()?:5,scrimFocus)}}.onSuccess{scrim=false;opponent="";note="Scrim scheduled.";refresh()}.onFailure{error=it.message}}}){Text("SCHEDULE")}},dismissButton={TextButton(onClick={scrim=false}){Text("CANCEL")}})
+ if(retirementTarget!=null)AlertDialog(
+  onDismissRequest={retirementTarget=null},
+  title={Text("Retire player")},
+  text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+   Text("Retire ${retirementTarget!!.name} from this career. Age is calculated from the in-game date and verified birth date.")
+   OutlinedTextField(retirementReason,{retirementReason=it},label={Text("Retirement reason")},modifier=Modifier.fillMaxWidth())
+   Text("Post-retirement path",color=Color.LightGray)
+   Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+    listOf("RETIRED","STAFF","MEDIA").forEach{path->FilterChip(selected=retirementPath==path,onClick={retirementPath=path},label={Text(path)})}
+   }
+  }},
+  confirmButton={TextButton(enabled=retirementReason.isNotBlank(),onClick={
+   val target=retirementTarget
+   val teamId=team?.id
+   if(target==null||teamId==null){error="Active team or player is unavailable."}
+   else scope.launch{
+    runCatching{withContext(Dispatchers.IO){store.retirePlayer(home.careerId,teamId,target.id,retirementReason.trim(),retirementPath)}}
+     .onSuccess{note="${target.name} retired. Post-career path: $retirementPath.";retirementTarget=null;refresh()}
+     .onFailure{error=it.message}
+   }
+  }){Text("CONFIRM RETIREMENT")}},
+  dismissButton={TextButton(onClick={retirementTarget=null}){Text("CANCEL")}}
+ )
 }
 
 @Composable

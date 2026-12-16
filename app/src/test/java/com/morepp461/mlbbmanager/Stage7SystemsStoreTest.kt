@@ -398,4 +398,59 @@ class Stage7SystemsStoreTest {
         store.close()
     }
 
+
+    @Test
+    fun aiCanCompleteBudgetedBuyoutTransferFromAnotherOrganization() {
+        val context = context()
+        val (careerId, destinationOrg) = createCareer(context)
+        val db = GameDatabase(context).writableDatabase
+        val sourceOrg = db.rawQuery("SELECT id FROM organizations WHERE id<>? ORDER BY id LIMIT 1", arrayOf(destinationOrg)).use {
+            assertTrue(it.moveToFirst()); it.getString(0)
+        }
+        val destinationTeam = db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1", arrayOf(destinationOrg)).use {
+            assertTrue(it.moveToFirst()); it.getString(0)
+        }
+        val sourceTeam = db.rawQuery("SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1", arrayOf(sourceOrg)).use {
+            assertTrue(it.moveToFirst()); it.getString(0)
+        }
+        val roleId = db.rawQuery("SELECT id FROM game_roles ORDER BY sort_order LIMIT 1", null).use { assertTrue(it.moveToFirst()); it.getString(0) }
+        val countryId = db.rawQuery("SELECT country_id FROM organizations WHERE id=?", arrayOf(sourceOrg)).use { assertTrue(it.moveToFirst()); it.getString(0) }
+        db.delete("team_roster_memberships", "team_id=?", arrayOf(destinationTeam))
+        db.insertOrThrow("players", null, ContentValues().apply {
+            put("id", "ai-buyout-player"); put("display_name", "AI Buyout Player"); put("birth_date", "2004-01-01")
+            put("nationality_country_id", countryId); put("primary_role_id", roleId); put("is_active", 1); put("is_fictional", 1)
+        })
+        listOf("mechanics", "game_sense", "communication", "decision_making").forEach { key ->
+            db.insertOrThrow("player_attributes", null, ContentValues().apply { put("player_id", "ai-buyout-player"); put("attribute_key", key); put("value", 85) })
+        }
+        db.insertOrThrow("team_roster_memberships", null, ContentValues().apply {
+            put("id", "ai-buyout-source-roster"); put("team_id", sourceTeam); put("player_id", "ai-buyout-player")
+            put("joined_at", 1_700_000_000_000L); putNull("left_at"); put("membership_type", "PERMANENT"); put("source", "QA")
+        })
+        db.insertOrThrow("contracts", null, ContentValues().apply {
+            put("id", "ai-buyout-source-contract"); put("player_id", "ai-buyout-player"); put("organization_id", sourceOrg)
+            put("starts_at", 1_700_000_000_000L); put("ends_at", System.currentTimeMillis() + 365L * 86_400_000L)
+            put("salary_usd", 100_000); put("buyout_usd", 100_000)
+        })
+        db.insertOrThrow("player_contract_terms", null, ContentValues().apply {
+            put("contract_id", "ai-buyout-source-contract"); put("contract_seasons", 1); put("status", "ACTIVE"); put("signed_at", 1_700_000_000_000L)
+        })
+        val now = System.currentTimeMillis()
+        db.insertWithOnConflict("organization_financial_status", null, ContentValues().apply {
+            put("career_id", careerId); put("organization_id", destinationOrg); put("cash_balance_usd", 10_000_000)
+            put("insolvency_days", 0); put("status", "ACTIVE"); put("last_review_at", now); put("updated_at", now)
+        }, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
+        db.insertWithOnConflict("organization_ai_profiles", null, ContentValues().apply {
+            put("career_id", careerId); put("organization_id", destinationOrg); put("transfer_aggressiveness", 100)
+            put("youth_preference", 100); put("board_patience", 20); put("updated_at", now)
+        }, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
+        val store = Stage7SystemsStore(context)
+        store.registerSaveSlot("buyout-$careerId", careerId, "Buyout QA", "bundled", "stage7-world-v1", "baseline", "2026-12-16", 1)
+        store.advanceWorldTick(careerId, "2026-12-16", 445566L)
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM transfers WHERE player_id='ai-buyout-player' AND from_organization_id=? AND to_organization_id=? AND fee_usd=100000", arrayOf(sourceOrg, destinationOrg)).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM team_roster_memberships WHERE player_id='ai-buyout-player' AND team_id=? AND left_at IS NULL", arrayOf(destinationTeam)).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals("TERMINATED", db.rawQuery("SELECT status FROM player_contract_terms WHERE contract_id='ai-buyout-source-contract'", null).use { it.moveToFirst(); it.getString(0) })
+        store.close()
+    }
+
 }

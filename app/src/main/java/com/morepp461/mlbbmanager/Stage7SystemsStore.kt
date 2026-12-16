@@ -221,7 +221,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
     }
 
     fun currentGameDate(careerId: Long): String =
-        helper.readableDatabase.rawQuery("SELECT "current_date" FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+        helper.readableDatabase.rawQuery("SELECT \"current_date\" FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
             if (it.moveToFirst() && !it.isNull(0)) runCatching { java.time.LocalDate.parse(it.getString(0)).toString() }.getOrElse { java.time.LocalDate.now().toString() }
             else java.time.LocalDate.now().toString()
         }
@@ -402,7 +402,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val simulatedAt = parsedDate.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
         val simulationDate = parsedDate.toString()
         val db = helper.writableDatabase
-        val careerSave = db.rawQuery("SELECT season_number,archive_status,"current_date" FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+        val careerSave = db.rawQuery("SELECT season_number,archive_status,\"current_date\" FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
             if (it.moveToFirst()) Triple(it.getInt(0), it.getString(1), if (it.isNull(2)) "" else it.getString(2)) else null
         }
         require(careerSave == null || (careerSave.first <= 60 && careerSave.second != "ARCHIVED")) { "This career has reached its final season and is archived." }
@@ -646,7 +646,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         db.beginTransaction()
         try {
             requireCareer(db, careerId)
-            val save = db.rawQuery("SELECT season_number,current_date,archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+            val save = db.rawQuery("SELECT season_number,"current_date",archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
                 if (it.moveToFirst()) Triple(it.getInt(0), it.getString(1), it.getString(2)) else Triple(1, java.time.LocalDate.now().toString(), "ACTIVE")
             }
             require(save.third != "ARCHIVED") { "Youth intake is unavailable after the final season is archived" }
@@ -896,7 +896,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
     fun createSaveSnapshot(careerId: Long, knownGood: Boolean = true): SaveSnapshotResult {
         val db = helper.writableDatabase
         requireCareer(db, careerId)
-        val save = db.rawQuery("SELECT save_id,season_number,"current_date" FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+        val save = db.rawQuery("SELECT save_id,season_number,\"current_date\" FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
             require(it.moveToFirst()) { "Save slot is not registered for this career" }
             Triple(it.getString(0), it.getInt(1), if (it.isNull(2)) "" else it.getString(2))
         }
@@ -983,8 +983,8 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val candidates = mutableListOf<Candidate>()
         db.rawQuery(
             """SELECT save_id,snapshot_path,checksum_sha256,schema_version,created_at
-               FROM save_snapshots WHERE is_known_good=1 ORDER BY created_at DESC""",
-            null
+               FROM save_snapshots WHERE is_known_good=1 AND save_id IN (SELECT save_id FROM save_catalog WHERE career_id=?) ORDER BY created_at DESC""",
+            arrayOf(careerId.toString())
         ).use { cur ->
             while (cur.moveToNext()) candidates += Candidate(cur.getString(0), cur.getString(1), cur.getString(2), cur.getInt(3), cur.getLong(4))
         }
@@ -1188,7 +1188,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
 
     private fun autoSaveIfRegistered(careerId: Long, force: Boolean = false) {
         val db = helper.readableDatabase
-        val slot = db.rawQuery("SELECT save_id,autosave_frequency,current_date FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+        val slot = db.rawQuery("SELECT save_id,autosave_frequency,"current_date" FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
             if (it.moveToFirst()) Triple(it.getString(0), it.getString(1), if (it.isNull(2)) "" else it.getString(2)) else null
         } ?: return
         if (slot.second == "OFF" && !force) return

@@ -80,7 +80,7 @@ class Stage5MigrationTest {
 
         val upgraded=GameDatabase(context)
         val db=upgraded.writableDatabase
-        assertEquals(13,db.version)
+        assertEquals(15,db.version)
         assertEquals(1,db.rawQuery(
             "SELECT 1 FROM careers WHERE id=? AND manager_name='Stage 5 Migration QA'",
             arrayOf(careerId.toString())

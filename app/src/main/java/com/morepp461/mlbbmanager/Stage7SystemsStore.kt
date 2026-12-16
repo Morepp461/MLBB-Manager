@@ -37,6 +37,19 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
     private val helper = GameDatabase(context.applicationContext)
     private val engineVersion = "world-1"
 
+    fun validateCommunityPackage(input: java.io.InputStream): PackageImportResult {
+        val archive = CommunityPackageArchiveReader.read(input)
+        val db = helper.writableDatabase
+        // The importer performs the same schema, reference, roster and protected-field checks.
+        // Deliberately leave the outer transaction unsuccessful so preview never mutates the database.
+        db.beginTransaction()
+        return try {
+            DatabasePackageImporter(db).importJson(archive.json)
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun importCommunityPackage(input: java.io.InputStream): PackageImportResult {
         val archive = CommunityPackageArchiveReader.read(input)
         val result = DatabasePackageImporter(helper.writableDatabase).importJson(archive.json)

@@ -24,6 +24,11 @@ data class Stage7SponsorSummary(val id: String, val sponsorName: String, val ann
 data class Stage7LedgerItem(val type: String, val category: String, val amountUsd: Long, val direction: String, val description: String, val occurredAt: Long)
 data class Stage7TickResult(val tickId: String, val processedOrganizations: Int, val eventsCreated: Int, val seed: Long)
 data class Stage7NewsItem(val headline: String, val body: String, val category: String, val occurredAt: Long)
+data class Stage7HistoryItem(val title: String, val eventType: String, val entityType: String, val entityId: String, val occurredAt: Long)
+data class Stage7AwardItem(val awardKey: String, val recipientType: String, val recipientId: String, val season: Int, val score: Double, val rationale: String)
+data class Stage7RecordItem(val recordKey: String, val entityType: String, val entityId: String, val value: Double, val season: Int?, val achievedAt: Long)
+data class Stage7HallOfFameItem(val entityType: String, val entityId: String, val score: Double, val inductedAt: Long, val rationale: String)
+data class Stage7RivalryItem(val teamAId: String, val teamBId: String, val intensity: Int, val meetings: Int, val finals: Int, val teamAWins: Int, val teamBWins: Int)
 data class Stage7ValidationIssue(val path: String, val message: String)
 data class Stage7RegenResult(val total: Int, val local: Int, val professionalCountry: Int, val noProfessionalLeague: Int, val seasonNumber: Int, val seed: Long)
 data class SaveSnapshotResult(val saveId: String, val snapshotId: String, val checksumSha256: String, val createdAt: Long)
@@ -256,6 +261,66 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             arrayOf(careerId.toString(), limit.toString())
         ).use { c -> while (c.moveToNext()) items += Stage7NewsItem(c.getString(0),c.getString(1),c.getString(2),c.getLong(3)) }
         return items
+    }
+
+    fun recentHistory(careerId: Long, limit: Int = 20): List<Stage7HistoryItem> {
+        require(limit in 1..100)
+        val result = mutableListOf<Stage7HistoryItem>()
+        helper.readableDatabase.rawQuery(
+            "SELECT title,event_type,entity_type,entity_id,occurred_at FROM world_history_events WHERE career_id=? ORDER BY occurred_at DESC,created_at DESC LIMIT ?",
+            arrayOf(careerId.toString(), limit.toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += Stage7HistoryItem(cursor.getString(0), cursor.getString(1), cursor.getString(2), cursor.getString(3), cursor.getLong(4))
+        }
+        return result
+    }
+
+    fun seasonAwards(careerId: Long, limit: Int = 30): List<Stage7AwardItem> {
+        require(limit in 1..100)
+        val result = mutableListOf<Stage7AwardItem>()
+        helper.readableDatabase.rawQuery(
+            "SELECT award_key,recipient_type,recipient_id,season_number,score,rationale FROM world_awards WHERE career_id=? ORDER BY season_number DESC,created_at DESC LIMIT ?",
+            arrayOf(careerId.toString(), limit.toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += Stage7AwardItem(cursor.getString(0), cursor.getString(1), cursor.getString(2), cursor.getInt(3), cursor.getDouble(4), cursor.getString(5))
+        }
+        return result
+    }
+
+    fun careerRecords(careerId: Long, limit: Int = 30): List<Stage7RecordItem> {
+        require(limit in 1..100)
+        val result = mutableListOf<Stage7RecordItem>()
+        helper.readableDatabase.rawQuery(
+            "SELECT record_key,entity_type,entity_id,value,season_number,achieved_at FROM world_records WHERE career_id=? ORDER BY value DESC,achieved_at DESC LIMIT ?",
+            arrayOf(careerId.toString(), limit.toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += Stage7RecordItem(cursor.getString(0), cursor.getString(1), cursor.getString(2), cursor.getDouble(3), if (cursor.isNull(4)) null else cursor.getInt(4), cursor.getLong(5))
+        }
+        return result
+    }
+
+    fun hallOfFame(careerId: Long, limit: Int = 30): List<Stage7HallOfFameItem> {
+        require(limit in 1..100)
+        val result = mutableListOf<Stage7HallOfFameItem>()
+        helper.readableDatabase.rawQuery(
+            "SELECT entity_type,entity_id,score,inducted_at,rationale FROM world_hall_of_fame WHERE career_id=? ORDER BY score DESC,inducted_at DESC LIMIT ?",
+            arrayOf(careerId.toString(), limit.toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += Stage7HallOfFameItem(cursor.getString(0), cursor.getString(1), cursor.getDouble(2), cursor.getLong(3), cursor.getString(4))
+        }
+        return result
+    }
+
+    fun careerRivalries(careerId: Long, limit: Int = 30): List<Stage7RivalryItem> {
+        require(limit in 1..100)
+        val result = mutableListOf<Stage7RivalryItem>()
+        helper.readableDatabase.rawQuery(
+            "SELECT team_a_id,team_b_id,intensity,meetings,finals,team_a_wins,team_b_wins FROM world_rivalries WHERE career_id=? ORDER BY intensity DESC,meetings DESC LIMIT ?",
+            arrayOf(careerId.toString(), limit.toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += Stage7RivalryItem(cursor.getString(0), cursor.getString(1), cursor.getInt(2), cursor.getInt(3), cursor.getInt(4), cursor.getInt(5), cursor.getInt(6))
+        }
+        return result
     }
 
     fun financeSummary(careerId: Long, organizationId: String): Stage7FinanceSummary {

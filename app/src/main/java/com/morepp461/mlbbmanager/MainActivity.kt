@@ -76,7 +76,7 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
             runCatching { withContext(Dispatchers.IO) {
                 Pair(Triple(store.home(),store.organizations(),store.competitions()),store.careerSaves()) to store.countries() to store.languages()
             } }.onSuccess { data ->
-                home=data.first.first.first; organizations=data.first.first.second; competitions=data.first.first.third; careerSaves=data.first.second; countries=data.second.first; languages=data.second.second
+                val main=data.first.first; home=main.first.first; organizations=main.first.second; competitions=main.first.third; careerSaves=main.second; countries=data.first.second; languages=data.second
                 offers=home?.let { selected -> withContext(Dispatchers.IO){store.pendingJobOffers(selected.careerId)} } ?: emptyList()
                 boardDirectives=home?.let { selected -> withContext(Dispatchers.IO){store.boardDirectives(selected.careerId)} } ?: emptyList()
             }.onFailure { error=it.message ?: "Local career data could not be loaded." }

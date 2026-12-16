@@ -100,14 +100,14 @@ fun MatchCenterScreen(
     Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Card(colors=CardDefaults.cardColors(containerColor=MatchPanel),shape=RoundedCornerShape(12.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                Text("MATCH CENTER",color=MatchGold,fontSize=19.sp,fontWeight=FontWeight.Black)
-                Text("AI vs AI match simulation, coach draft, match timeline and player statistics.",
+                UiText("MATCH CENTER",color=MatchGold,fontSize=19.sp,fontWeight=FontWeight.Black)
+                UiText("AI vs AI match simulation, coach draft, match timeline and player statistics.",
                     color=MatchMuted,fontSize=11.sp)
                 if(!NativeBridge.isAvailable) {
-                    Text("Native Rust engine is unavailable for this device ABI.",color=MatchRed,fontSize=11.sp)
+                    UiText("Native Rust engine is unavailable for this device ABI.",color=MatchRed,fontSize=11.sp)
                 }
                 if(userTeam!=null) {
-                    Text("TEAM PHILOSOPHY",color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                    UiText("TEAM PHILOSOPHY",color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
                     Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.fillMaxWidth()) {
                         listOf(
                             "EARLY_AGGRESSION" to "Early",
@@ -127,7 +127,7 @@ fun MatchCenterScreen(
                                             .onFailure { onError(it.message ?: "Gagal menyimpan filosofi tim.") }
                                     }
                                 },
-                                label={Text(label,fontSize=10.sp)},
+                                label={UiText(label,fontSize=10.sp)},
                                 colors=FilterChipDefaults.filterChipColors(
                                     selectedContainerColor=MatchRed,selectedLabelColor=Color.White
                                 )
@@ -136,17 +136,17 @@ fun MatchCenterScreen(
                     }
                 }
                 if(userTeam!=null) {
-                    Text("PLAYER HERO MASTERY",color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                    UiText("PLAYER HERO MASTERY",color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
                     val selectedPlayer=rosterPlayers.firstOrNull{it.id==selectedPlayerId}
                     val selectedHero=heroOptions.firstOrNull{it.id==selectedHeroId}
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
                         Box(Modifier.weight(1f)) {
                             OutlinedButton(onClick={playerMenu=true},modifier=Modifier.fillMaxWidth()) {
-                                Text(selectedPlayer?.name ?: "Select player",fontSize=9.sp,maxLines=1)
+                                UiText(selectedPlayer?.name ?: "Select player",fontSize=9.sp,maxLines=1)
                             }
                             DropdownMenu(expanded=playerMenu,onDismissRequest={playerMenu=false}) {
                                 rosterPlayers.forEach { player->
-                                    DropdownMenuItem(text={Text(player.name)},onClick={
+                                    DropdownMenuItem(text={UiText(player.name)},onClick={
                                         selectedPlayerId=player.id;playerMenu=false
                                         scope.launch { heroMastery=withContext(Dispatchers.IO){store.heroProficiency(player.id,selectedHeroId)}.toFloat() }
                                     })
@@ -155,11 +155,11 @@ fun MatchCenterScreen(
                         }
                         Box(Modifier.weight(1f)) {
                             OutlinedButton(onClick={heroMenu=true},modifier=Modifier.fillMaxWidth()) {
-                                Text(selectedHero?.name ?: "Select hero",fontSize=9.sp,maxLines=1)
+                                UiText(selectedHero?.name ?: "Select hero",fontSize=9.sp,maxLines=1)
                             }
                             DropdownMenu(expanded=heroMenu,onDismissRequest={heroMenu=false}) {
                                 heroOptions.forEach { hero->
-                                    DropdownMenuItem(text={Text(hero.name+" • "+hero.role)},onClick={
+                                    DropdownMenuItem(text={UiText(hero.name+" • "+hero.role)},onClick={
                                         selectedHeroId=hero.id;heroMenu=false
                                         scope.launch { heroMastery=withContext(Dispatchers.IO){store.heroProficiency(selectedPlayerId,hero.id)}.toFloat() }
                                     })
@@ -168,8 +168,8 @@ fun MatchCenterScreen(
                         }
                     }
                     Row(verticalAlignment=Alignment.CenterVertically) {
-                        Text("Proficiency",color=MatchMuted,fontSize=10.sp,modifier=Modifier.weight(1f))
-                        Text(heroMastery.roundToInt().toString()+"/100",color=MatchGold,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                        UiText("Proficiency",color=MatchMuted,fontSize=10.sp,modifier=Modifier.weight(1f))
+                        UiText(heroMastery.roundToInt().toString()+"/100",color=MatchGold,fontSize=11.sp,fontWeight=FontWeight.Bold)
                     }
                     Slider(value=heroMastery,onValueChange={heroMastery=it},valueRange=1f..100f,steps=98)
                     Button(
@@ -184,29 +184,29 @@ fun MatchCenterScreen(
                         },
                         colors=ButtonDefaults.buttonColors(containerColor=MatchGold,contentColor=Color.Black),
                         modifier=Modifier.fillMaxWidth()
-                    ) { Text("SAVE HERO PROFICIENCY",fontSize=10.sp,fontWeight=FontWeight.Bold) }
+                    ) { UiText("SAVE HERO PROFICIENCY",fontSize=10.sp,fontWeight=FontWeight.Bold) }
                 }
-                Text("SIMULATION PLAYBACK",color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                UiText("SIMULATION PLAYBACK",color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
                 Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                     listOf("1×","2×","5×","10×","Instant").forEachIndexed { index,label->
                         FilterChip(
                             selected=speedMode==index,
                             onClick={speedMode=index},
-                            label={Text(label,fontSize=10.sp)},
+                            label={UiText(label,fontSize=10.sp)},
                             colors=FilterChipDefaults.filterChipColors(
                                 selectedContainerColor=MatchGold,selectedLabelColor=Color.Black
                             )
                         )
                     }
                 }
-                Text("Speed only changes timeline playback. Match outcomes remain deterministic for the same seed.",
+                UiText("Speed only changes timeline playback. Match outcomes remain deterministic for the same seed.",
                     color=MatchMuted,fontSize=10.sp)
             }
         }
 
         Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("FIXTURES",color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp,modifier=Modifier.weight(1f))
-            TextButton(onClick={refresh()}) { Text("REFRESH",color=MatchGold,fontSize=10.sp) }
+            UiText("FIXTURES",color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp,modifier=Modifier.weight(1f))
+            TextButton(onClick={refresh()}) { UiText("REFRESH",color=MatchGold,fontSize=10.sp) }
         }
         if(fixtures.isEmpty()) {
             MatchInfoCard("No fixtures available","Initialize a competition season and register teams in Competition Hub first.")
@@ -215,17 +215,17 @@ fun MatchCenterScreen(
                 Card(colors=CardDefaults.cardColors(containerColor=MatchPanel),shape=RoundedCornerShape(10.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Text(fixture.competitionName,color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
-                            Text(fixture.status,color=if(fixture.status=="SCHEDULED") MatchGold else MatchMuted,fontSize=9.sp)
+                            UiText(fixture.competitionName,color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                            UiText(fixture.status,color=if(fixture.status=="SCHEDULED") MatchGold else MatchMuted,fontSize=9.sp)
                         }
-                        Text(fixture.roundLabel+" • BO"+fixture.bestOf,color=MatchMuted,fontSize=10.sp)
+                        UiText(fixture.roundLabel+" • BO"+fixture.bestOf,color=MatchMuted,fontSize=10.sp)
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Text(fixture.homeTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp,modifier=Modifier.weight(1f))
-                            Text(
+                            UiText(fixture.homeTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp,modifier=Modifier.weight(1f))
+                            UiText(
                                 if(fixture.homeWins!=null) fixture.homeWins.toString()+" : "+fixture.awayWins else "VS",
                                 color=MatchGold,fontWeight=FontWeight.Black,fontSize=14.sp
                             )
-                            Text(fixture.awayTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp,
+                            UiText(fixture.awayTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp,
                                 modifier=Modifier.weight(1f),textAlign=androidx.compose.ui.text.style.TextAlign.End)
                         }
                         if(fixture.status=="SCHEDULED") {
@@ -248,7 +248,7 @@ fun MatchCenterScreen(
                                 modifier=Modifier.fillMaxWidth()
                             ) {
                                 if(loading) CircularProgressIndicator(modifier=Modifier.size(16.dp),strokeWidth=2.dp,color=Color.White)
-                                else Text("SIMULATE MATCH",fontWeight=FontWeight.Bold,fontSize=11.sp)
+                                else UiText("SIMULATE MATCH",fontWeight=FontWeight.Bold,fontSize=11.sp)
                             }
                         }
                         else if(fixture.status=="COMPLETED") {
@@ -261,14 +261,14 @@ fun MatchCenterScreen(
                                     }
                                 },
                                 modifier=Modifier.fillMaxWidth()
-                            ) { Text("VIEW MATCH HISTORY",fontSize=10.sp,color=MatchGold) }
+                            ) { UiText("VIEW MATCH HISTORY",fontSize=10.sp,color=MatchGold) }
                         }
                     }
                 }
             }
         }
 
-        Text("PLAYOFF BRACKET",color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp)
+        UiText("PLAYOFF BRACKET",color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp)
         if(bracketMatches.isEmpty()) {
             MatchInfoCard("No playoff matches ready","Playoff matches appear here after a competition bracket has been generated.")
         } else {
@@ -276,14 +276,14 @@ fun MatchCenterScreen(
                 Card(colors=CardDefaults.cardColors(containerColor=MatchPanel),shape=RoundedCornerShape(10.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Text(bracket.competitionName,color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
-                            Text(bracket.status,color=MatchMuted,fontSize=9.sp)
+                            UiText(bracket.competitionName,color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                            UiText(bracket.status,color=MatchMuted,fontSize=9.sp)
                         }
-                        Text(bracket.roundLabel+" • BO"+bracket.bestOf,color=MatchMuted,fontSize=10.sp)
+                        UiText(bracket.roundLabel+" • BO"+bracket.bestOf,color=MatchMuted,fontSize=10.sp)
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Text(bracket.homeTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,modifier=Modifier.weight(1f))
-                            Text("VS",color=MatchGold,fontWeight=FontWeight.Black,fontSize=13.sp)
-                            Text(bracket.awayTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,
+                            UiText(bracket.homeTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,modifier=Modifier.weight(1f))
+                            UiText("VS",color=MatchGold,fontWeight=FontWeight.Black,fontSize=13.sp)
+                            UiText(bracket.awayTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,
                                 modifier=Modifier.weight(1f),textAlign=androidx.compose.ui.text.style.TextAlign.End)
                         }
                         if(bracket.status=="READY") {
@@ -304,7 +304,7 @@ fun MatchCenterScreen(
                                 },
                                 colors=ButtonDefaults.buttonColors(containerColor=MatchRed),
                                 modifier=Modifier.fillMaxWidth()
-                            ) { Text("SIMULATE PLAYOFF",fontSize=11.sp,fontWeight=FontWeight.Bold) }
+                            ) { UiText("SIMULATE PLAYOFF",fontSize=11.sp,fontWeight=FontWeight.Bold) }
                         } else if(bracket.status=="COMPLETED") {
                             OutlinedButton(onClick={
                                 scope.launch {
@@ -313,7 +313,7 @@ fun MatchCenterScreen(
                                         .onFailure { onError(it.message ?: "Gagal memuat playoff history.") }
                                 }
                             },modifier=Modifier.fillMaxWidth()) {
-                                Text("VIEW PLAYOFF HISTORY",fontSize=10.sp,color=MatchGold)
+                                UiText("VIEW PLAYOFF HISTORY",fontSize=10.sp,color=MatchGold)
                             }
                         }
                     }
@@ -321,7 +321,7 @@ fun MatchCenterScreen(
             }
         }
 
-        Text("NATIONAL EVENTS",color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp)
+        UiText("NATIONAL EVENTS",color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp)
         if(nationalMatches.isEmpty()) {
             MatchInfoCard("No national event matches","Create and schedule a national-team event in Competition Hub to populate this section.")
         } else {
@@ -329,14 +329,14 @@ fun MatchCenterScreen(
                 Card(colors=CardDefaults.cardColors(containerColor=MatchPanel),shape=RoundedCornerShape(10.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Text(match.eventName,color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
-                            Text(match.status,color=MatchMuted,fontSize=9.sp)
+                            UiText(match.eventName,color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                            UiText(match.status,color=MatchMuted,fontSize=9.sp)
                         }
-                        Text("BO"+match.bestOf,color=MatchMuted,fontSize=10.sp)
+                        UiText("BO"+match.bestOf,color=MatchMuted,fontSize=10.sp)
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Text(match.homeTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,modifier=Modifier.weight(1f))
-                            Text("VS",color=MatchGold,fontWeight=FontWeight.Black,fontSize=13.sp)
-                            Text(match.awayTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,
+                            UiText(match.homeTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,modifier=Modifier.weight(1f))
+                            UiText("VS",color=MatchGold,fontWeight=FontWeight.Black,fontSize=13.sp)
+                            UiText(match.awayTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,
                                 modifier=Modifier.weight(1f),textAlign=androidx.compose.ui.text.style.TextAlign.End)
                         }
                         if(match.status=="SCHEDULED") {
@@ -350,7 +350,7 @@ fun MatchCenterScreen(
                                     loading=false
                                 }
                             },colors=ButtonDefaults.buttonColors(containerColor=MatchRed),modifier=Modifier.fillMaxWidth()) {
-                                Text("SIMULATE NATIONAL MATCH",fontSize=10.sp,fontWeight=FontWeight.Bold)
+                                UiText("SIMULATE NATIONAL MATCH",fontSize=10.sp,fontWeight=FontWeight.Bold)
                             }
                         } else if(match.status=="COMPLETED") {
                             OutlinedButton(onClick={
@@ -359,14 +359,14 @@ fun MatchCenterScreen(
                                         .onSuccess { saved->if(saved!=null)summary=saved else onError("No saved national match replay.") }
                                         .onFailure { onError(it.message ?: "Gagal memuat national match history.") }
                                 }
-                            },modifier=Modifier.fillMaxWidth()) { Text("VIEW NATIONAL HISTORY",fontSize=10.sp,color=MatchGold) }
+                            },modifier=Modifier.fillMaxWidth()) { UiText("VIEW NATIONAL HISTORY",fontSize=10.sp,color=MatchGold) }
                         }
                     }
                 }
             }
         }
 
-        Text("NATIONAL PLAYOFFS",color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp)
+        UiText("NATIONAL PLAYOFFS",color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp)
         if(nationalBracketMatches.isEmpty()) {
             MatchInfoCard("No national playoff matches","National knockout nodes appear after the event playoff bracket is generated.")
         } else {
@@ -374,14 +374,14 @@ fun MatchCenterScreen(
                 Card(colors=CardDefaults.cardColors(containerColor=MatchPanel),shape=RoundedCornerShape(10.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Text(match.eventName,color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
-                            Text(match.status,color=MatchMuted,fontSize=9.sp)
+                            UiText(match.eventName,color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                            UiText(match.status,color=MatchMuted,fontSize=9.sp)
                         }
-                        Text(match.roundLabel+" • BO"+match.bestOf,color=MatchMuted,fontSize=10.sp)
+                        UiText(match.roundLabel+" • BO"+match.bestOf,color=MatchMuted,fontSize=10.sp)
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Text(match.homeTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,modifier=Modifier.weight(1f))
-                            Text("VS",color=MatchGold,fontWeight=FontWeight.Black,fontSize=13.sp)
-                            Text(match.awayTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,
+                            UiText(match.homeTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,modifier=Modifier.weight(1f))
+                            UiText("VS",color=MatchGold,fontWeight=FontWeight.Black,fontSize=13.sp)
+                            UiText(match.awayTeamName,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,
                                 modifier=Modifier.weight(1f),textAlign=androidx.compose.ui.text.style.TextAlign.End)
                         }
                         if(match.status=="READY") {
@@ -395,7 +395,7 @@ fun MatchCenterScreen(
                                     loading=false
                                 }
                             },colors=ButtonDefaults.buttonColors(containerColor=MatchRed),modifier=Modifier.fillMaxWidth()) {
-                                Text("SIMULATE NATIONAL PLAYOFF",fontSize=10.sp,fontWeight=FontWeight.Bold)
+                                UiText("SIMULATE NATIONAL PLAYOFF",fontSize=10.sp,fontWeight=FontWeight.Bold)
                             }
                         } else if(match.status=="COMPLETED") {
                             OutlinedButton(onClick={
@@ -404,7 +404,7 @@ fun MatchCenterScreen(
                                         .onSuccess { saved->if(saved!=null)summary=saved else onError("No saved national playoff replay.") }
                                         .onFailure { onError(it.message ?: "Gagal memuat national playoff history.") }
                                 }
-                            },modifier=Modifier.fillMaxWidth()) { Text("VIEW NATIONAL PLAYOFF HISTORY",fontSize=10.sp,color=MatchGold) }
+                            },modifier=Modifier.fillMaxWidth()) { UiText("VIEW NATIONAL PLAYOFF HISTORY",fontSize=10.sp,color=MatchGold) }
                         }
                     }
                 }
@@ -414,41 +414,41 @@ fun MatchCenterScreen(
         summary?.let { result->
             Card(colors=CardDefaults.cardColors(containerColor=MatchPanel),shape=RoundedCornerShape(12.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Text("LATEST RESULT",color=MatchGold,fontSize=12.sp,fontWeight=FontWeight.Bold)
-                    Text(result.winnerName.uppercase(),color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black)
-                    Text(result.homeName+"  "+result.homeWins+" : "+result.awayWins+"  "+result.awayName,
+                    UiText("LATEST RESULT",color=MatchGold,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                    UiText(result.winnerName.uppercase(),color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black)
+                    UiText(result.homeName+"  "+result.homeWins+" : "+result.awayWins+"  "+result.awayName,
                         color=MatchMuted,fontSize=12.sp)
-                    Text(result.engineVersion+" • "+if(result.isDraw) "League draw" else "Series completed",
+                    UiText(result.engineVersion+" • "+if(result.isDraw) "League draw" else "Series completed",
                         color=MatchMuted,fontSize=9.sp)
                     MatchMapMvp(result,visibleEvents)
-                    Text("FINAL GAME TEAM STATS",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp)
+                    UiText("FINAL GAME TEAM STATS",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp)
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         MatchTeamStatsCard(result.homeName,result.homeStats,MatchRed,Modifier.weight(1f))
                         MatchTeamStatsCard(result.awayName,result.awayStats,MatchGold,Modifier.weight(1f))
                     }
-                    Text("AI DRAFT • BANS & PICKS",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp)
+                    UiText("AI DRAFT • BANS & PICKS",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp)
                     result.draft.groupBy{it.game}.forEach { (gameNumber,actions)->
-                        Text("GAME "+gameNumber,color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                        UiText("GAME "+gameNumber,color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold)
                         actions.forEach { action->
                             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-                                Text(action.action,color=if(action.action=="BAN")MatchRed else MatchGold,fontSize=9.sp,fontWeight=FontWeight.Bold)
-                                Text(action.teamName,color=Color.White,fontSize=9.sp,modifier=Modifier.weight(1f))
-                                Text(action.heroName,color=MatchMuted,fontSize=9.sp)
+                                UiText(action.action,color=if(action.action=="BAN")MatchRed else MatchGold,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                                UiText(action.teamName,color=Color.White,fontSize=9.sp,modifier=Modifier.weight(1f))
+                                UiText(action.heroName,color=MatchMuted,fontSize=9.sp)
                             }
                         }
                     }
-                    Text("PLAYER PERFORMANCE",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp)
+                    UiText("PLAYER PERFORMANCE",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp)
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         MatchPlayerList(result.homeName,result.homePlayers,Modifier.weight(1f))
                         MatchPlayerList(result.awayName,result.awayPlayers,Modifier.weight(1f))
                     }
-                    Text("LIVE TIMELINE • "+visibleEvents.size+"/"+result.events.size,color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp)
+                    UiText("LIVE TIMELINE • "+visibleEvents.size+"/"+result.events.size,color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp)
                     visibleEvents.forEach { event->
                         Row(verticalAlignment=Alignment.Top,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                            Text("G"+event.game+"  "+event.minute+"′",color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                            UiText("G"+event.game+"  "+event.minute+"′",color=MatchGold,fontSize=10.sp,fontWeight=FontWeight.Bold)
                             Column(Modifier.weight(1f)) {
-                                Text(event.kind+" • "+event.lane,color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                                Text(event.description,color=MatchMuted,fontSize=10.sp)
+                                UiText(event.kind+" • "+event.lane,color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                                UiText(event.description,color=MatchMuted,fontSize=10.sp)
                             }
                         }
                         HorizontalDivider(color=MatchBg)
@@ -478,7 +478,7 @@ private fun MatchMapMvp(result:MatchSimulationSummary,events:List<MatchTimelineI
     val homeLords=events.count{it.kind=="LORD" && it.description.contains(result.homeName)}
     val awayLords=events.count{it.kind=="LORD" && it.description.contains(result.awayName)}
     Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
-        Text("ANIMATED MAP MVP • THREE LANES + JUNGLE",color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        UiText("ANIMATED MAP MVP • THREE LANES + JUNGLE",color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
         Box(Modifier.fillMaxWidth().height(190.dp).background(Color(0xFF111A1B),RoundedCornerShape(9.dp))) {
             Canvas(Modifier.fillMaxSize().padding(10.dp)) {
                 val w=size.width
@@ -503,18 +503,18 @@ private fun MatchMapMvp(result:MatchSimulationSummary,events:List<MatchTimelineI
                 drawCircle(MatchRed,7f,Offset(w*0.57f,h*0.57f))
             }
             Row(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(8.dp),horizontalArrangement=Arrangement.SpaceBetween) {
-                Text(result.homeName,color=MatchRed,fontSize=9.sp,fontWeight=FontWeight.Bold)
-                Text(result.awayName,color=MatchGold,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                UiText(result.homeName,color=MatchRed,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                UiText(result.awayName,color=MatchGold,fontSize=9.sp,fontWeight=FontWeight.Bold)
             }
             Row(Modifier.align(Alignment.BottomCenter).padding(6.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                Text("TURTLE "+homeTurtles+"/"+awayTurtles,color=MatchGold,fontSize=9.sp)
-                Text("LORD "+homeLords+"/"+awayLords,color=MatchRed,fontSize=9.sp)
+                UiText("TURTLE "+homeTurtles+"/"+awayTurtles,color=MatchGold,fontSize=9.sp)
+                UiText("LORD "+homeLords+"/"+awayLords,color=MatchRed,fontSize=9.sp)
             }
         }
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text("Turrets "+result.homeStats.turrets+" : "+result.awayStats.turrets,color=MatchMuted,fontSize=9.sp)
-            Text("Base HP "+result.homeStats.baseHealth+"% : "+result.awayStats.baseHealth+"%",color=MatchMuted,fontSize=9.sp)
-            Text("Jungle objectives update with timeline",color=MatchMuted,fontSize=9.sp)
+            UiText("Turrets "+result.homeStats.turrets+" : "+result.awayStats.turrets,color=MatchMuted,fontSize=9.sp)
+            UiText("Base HP "+result.homeStats.baseHealth+"% : "+result.awayStats.baseHealth+"%",color=MatchMuted,fontSize=9.sp)
+            UiText("Jungle objectives update with timeline",color=MatchMuted,fontSize=9.sp)
         }
         lanes.forEach { lane->
             val laneEvents=events.filter{it.lane==lane}
@@ -522,13 +522,13 @@ private fun MatchMapMvp(result:MatchSimulationSummary,events:List<MatchTimelineI
             val awayCount=laneEvents.count{it.description.contains(result.awayName)}
             val total=(homeCount+awayCount).coerceAtLeast(1)
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                Text(lane,color=MatchMuted,fontSize=9.sp,modifier=Modifier.width(38.dp))
+                UiText(lane,color=MatchMuted,fontSize=9.sp,modifier=Modifier.width(38.dp))
                 LinearProgressIndicator(
                     progress=homeCount.toFloat()/total.toFloat(),
                     modifier=Modifier.weight(1f).height(7.dp),
                     color=MatchRed,trackColor=MatchGold
                 )
-                Text((homeCount+awayCount).toString(),color=Color.White,fontSize=9.sp)
+                UiText((homeCount+awayCount).toString(),color=Color.White,fontSize=9.sp)
             }
         }
     }
@@ -538,11 +538,11 @@ private fun MatchMapMvp(result:MatchSimulationSummary,events:List<MatchTimelineI
 private fun MatchTeamStatsCard(name:String,stats:MatchTeamSummary,accent:Color,modifier:Modifier=Modifier) {
     Card(modifier=modifier,colors=CardDefaults.cardColors(containerColor=MatchBg),shape=RoundedCornerShape(8.dp)) {
         Column(Modifier.fillMaxWidth().padding(9.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
-            Text(name,color=accent,fontWeight=FontWeight.Bold,fontSize=11.sp)
-            Text("K/D/A  "+stats.kills+"/"+stats.deaths+"/"+stats.assists,color=Color.White,fontSize=10.sp)
-            Text("Gold  "+stats.gold+"  •  Damage  "+stats.damage,color=MatchMuted,fontSize=9.sp)
-            Text("Turrets "+stats.turrets+"  •  Turtle "+stats.turtles+"  •  Lord "+stats.lords,color=MatchMuted,fontSize=9.sp)
-            Text("Base HP "+stats.baseHealth+"%",color=MatchMuted,fontSize=9.sp)
+            UiText(name,color=accent,fontWeight=FontWeight.Bold,fontSize=11.sp)
+            UiText("K/D/A  "+stats.kills+"/"+stats.deaths+"/"+stats.assists,color=Color.White,fontSize=10.sp)
+            UiText("Gold  "+stats.gold+"  •  Damage  "+stats.damage,color=MatchMuted,fontSize=9.sp)
+            UiText("Turrets "+stats.turrets+"  •  Turtle "+stats.turtles+"  •  Lord "+stats.lords,color=MatchMuted,fontSize=9.sp)
+            UiText("Base HP "+stats.baseHealth+"%",color=MatchMuted,fontSize=9.sp)
         }
     }
 }
@@ -550,11 +550,11 @@ private fun MatchTeamStatsCard(name:String,stats:MatchTeamSummary,accent:Color,m
 @Composable
 private fun MatchPlayerList(name:String,players:List<MatchPlayerSummary>,modifier:Modifier=Modifier) {
     Column(modifier,verticalArrangement=Arrangement.spacedBy(5.dp)) {
-        Text(name,color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+        UiText(name,color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
         players.forEach { p->
             Column(Modifier.fillMaxWidth().background(MatchBg,RoundedCornerShape(6.dp)).padding(7.dp)) {
-                Text(p.playerName,color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                Text(p.heroName+" • "+p.kills+"/"+p.deaths+"/"+p.assists+" • "+p.rating,
+                UiText(p.playerName,color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                UiText(p.heroName+" • "+p.kills+"/"+p.deaths+"/"+p.assists+" • "+p.rating,
                     color=MatchMuted,fontSize=9.sp)
             }
         }
@@ -565,8 +565,8 @@ private fun MatchPlayerList(name:String,players:List<MatchPlayerSummary>,modifie
 private fun MatchInfoCard(title:String,description:String) {
     Card(colors=CardDefaults.cardColors(containerColor=MatchPanel),shape=RoundedCornerShape(10.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-            Text(title,color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)
-            Text(description,color=MatchMuted,fontSize=11.sp)
+            UiText(title,color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)
+            UiText(description,color=MatchMuted,fontSize=11.sp)
         }
     }
 }

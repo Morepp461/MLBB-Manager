@@ -218,16 +218,51 @@ object PackageArchiveCodec {
         return collections.associateWith { key -> root.get(key)?.takeIf { it.isJsonArray }?.asJsonArray?.size() ?: 0 } + ("assets" to assets.size)
     }
 
+    fun duplicate(json: String, newPackageId: String): String {
+        require(idPattern.matches(newPackageId)) { "Invalid duplicate package ID" }
+        val root = JsonParser.parseString(json).asJsonObject
+        val manifest = root.getAsJsonObject("manifest") ?: error("manifest is required")
+        manifest.addProperty("package_id", newPackageId)
+        val duplicated = root.toString()
+        val issues = validate(duplicated)
+        require(issues.isEmpty()) { issues.joinToString("\\n") }
+        return duplicated
+    }
+
     fun compare(left: String, right: String): List<String> {
         val a = JsonParser.parseString(left).asJsonObject
         val b = JsonParser.parseString(right).asJsonObject
-        val result = mutableListOf("Package IDs: ${string(a.getAsJsonObject("manifest"), "package_id")} vs ${string(b.getAsJsonObject("manifest"), "package_id")}")
-        collections.forEach { key ->
-            val leftCount = a.get(key)?.takeIf { it.isJsonArray }?.asJsonArray?.size() ?: 0
-            val rightCount = b.get(key)?.takeIf { it.isJsonArray }?.asJsonArray?.size() ?: 0
-            if (leftCount != rightCount) result += "$key: $leftCount vs $rightCount"
+        val leftManifest = a.getAsJsonObject("manifest")
+        val rightManifest = b.getAsJsonObject("manifest")
+        val result = mutableListOf(
+            "Package: ${string(leftManifest, "package_id")} v${string(leftManifest, "version")} vs ${string(rightManifest, "package_id")} v${string(rightManifest, "version")}"
+        )
+        val manifestKeys = (leftManifest.keySet() + rightManifest.keySet()).toSortedSet()
+        manifestKeys.forEach { key ->
+            val before = leftManifest.get(key)
+            val after = rightManifest.get(key)
+            if (before != after) result += "manifest.$key: ${before ?: "<missing>"} -> ${after ?: "<missing>"}"
         }
-        if (result.size == 1) result += "All supported collection counts match."
+        collections.forEach { key ->
+            fun records(root: JsonObject): Map<String, JsonObject> =
+                root.get(key)?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { element ->
+                    element.takeIf { it.isJsonObject }?.asJsonObject
+                }?.associateBy { identity(it) } ?: emptyMap()
+            val before = records(a)
+            val after = records(b)
+            (before.keys - after.keys).sorted().forEach { id -> result += "$key[$id]: removed" }
+            (after.keys - before.keys).sorted().forEach { id -> result += "$key[$id]: added" }
+            (before.keys intersect after.keys).sorted().forEach { id ->
+                val oldRow = before.getValue(id)
+                val newRow = after.getValue(id)
+                (oldRow.keySet() + newRow.keySet()).toSortedSet().forEach { field ->
+                    val oldValue = oldRow.get(field)
+                    val newValue = newRow.get(field)
+                    if (oldValue != newValue) result += "$key[$id].$field: ${oldValue ?: "<missing>"} -> ${newValue ?: "<missing>"}"
+                }
+            }
+        }
+        if (result.size == 1) result += "No manifest or record-level differences found."
         return result
     }
 

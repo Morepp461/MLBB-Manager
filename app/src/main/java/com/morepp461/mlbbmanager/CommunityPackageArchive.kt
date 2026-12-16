@@ -2,6 +2,8 @@ package com.morepp461.mlbbmanager
 
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.security.MessageDigest
+import org.json.JSONObject
 import java.util.zip.ZipInputStream
 
 data class CommunityPackageArchive(val json: String, val assets: Map<String, ByteArray>)
@@ -14,6 +16,7 @@ internal object CommunityPackageArchiveReader {
 
     fun read(input: InputStream): CommunityPackageArchive {
         var json: String? = null
+        var manifest: String? = null
         val assets = linkedMapOf<String, ByteArray>()
         var total = 0
         var count = 0
@@ -30,6 +33,10 @@ internal object CommunityPackageArchiveReader {
                 total += bytes.size
                 require(total <= MAX_TOTAL) { "Expanded package exceeds 50 MiB" }
                 when {
+                    path == "manifest.json" -> {
+                        require(manifest == null) { "Duplicate manifest.json" }
+                        manifest = bytes.toString(Charsets.UTF_8)
+                    }
                     path == "package.json" -> {
                         require(json == null) { "Duplicate package.json" }
                         json = bytes.toString(Charsets.UTF_8)
@@ -43,7 +50,21 @@ internal object CommunityPackageArchiveReader {
                 zip.closeEntry()
             }
         }
-        return CommunityPackageArchive(requireNotNull(json) { "package.json is missing" }, assets)
+        val packageJson = requireNotNull(json) { "package.json is missing" }
+        manifest?.let { raw ->
+            val metadata = JSONObject(raw)
+            require(metadata.optString("format") == "MLBBM-PACKAGE-1") { "Unsupported package archive manifest" }
+            val checksum = MessageDigest.getInstance("SHA-256").digest(packageJson.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+            require(metadata.optString("checksum_sha256") == checksum) { "Package archive checksum verification failed" }
+            val root = JSONObject(packageJson)
+            val packageManifest = root.getJSONObject("manifest")
+            require(metadata.optString("package_id") == packageManifest.optString("package_id") &&
+                metadata.optString("version") == packageManifest.optString("version")) {
+                "Package archive identity does not match package.json"
+            }
+        }
+        return CommunityPackageArchive(packageJson, assets)
     }
 
     private fun safePath(path: String) =

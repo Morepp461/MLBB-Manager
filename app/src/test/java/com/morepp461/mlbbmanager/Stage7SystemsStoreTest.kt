@@ -224,6 +224,9 @@ class Stage7SystemsStoreTest {
         store.exportSaveArchive(careerId, archive)
         store.postFinanceTransaction(careerId, organizationId, "QA-2", "SPONSORSHIP", 50_000, "INCOME", "After snapshot")
         assertEquals(150_000L, store.financeSummary(careerId, organizationId).incomeUsd)
+        // Simulate restoring the archive on a fresh local installation with no matching career slot.
+        db.delete("careers", "id=?", arrayOf(careerId.toString()))
+        assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM careers WHERE id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
         val restored = store.restoreSaveArchive(ByteArrayInputStream(archive.toByteArray()))
         assertEquals("save-$careerId", restored.saveId)
         assertEquals(100_000L, store.financeSummary(careerId, organizationId).incomeUsd)

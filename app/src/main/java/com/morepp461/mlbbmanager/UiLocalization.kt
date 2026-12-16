@@ -358,9 +358,6 @@ private val extraIndonesianUi = mapOf(
     "Select hero" to "Pilih hero",
     "Hero proficiency saved for " to "Penguasaan hero disimpan untuk ",
     "Age unknown" to "Usia tidak diketahui",
-    " • Age " to " • Usia ",
-    " • Fatigue " to " • Kelelahan ",
-    " • Salary USD " to " • Gaji USD ",
     "Cannot create save archive" to "Tidak dapat membuat arsip save",
     "Save export failed." to "Ekspor save gagal.",
     "Cannot open save archive" to "Tidak dapat membuka arsip save",
@@ -374,7 +371,6 @@ private val extraIndonesianUi = mapOf(
     "Custom logo selected" to "Logo kustom dipilih",
     "Top half" to "Separuh atas",
     "Player development" to "Pengembangan pemain",
-    " seasons" to " musim",
     "Package list failed." to "Gagal memuat daftar paket.",
     "Cannot create package ZIP" to "Tidak dapat membuat ZIP paket",
     "Package export failed." to "Ekspor paket gagal.",
@@ -618,6 +614,10 @@ fun localizeUiText(text: String, language: String): String {
         )
         englishPrefixes.firstOrNull { text.startsWith(it.first) }?.let { return it.second + text.removePrefix(it.first) }
         return text
+            .replace(" • Usia ", " • Age ")
+            .replace(" • Kelelahan ", " • Fatigue ")
+            .replace(" • Gaji USD ", " • Salary USD ")
+            .replace(" musim", " seasons")
     }
     indonesianUi[text]?.let { return it }
     extraIndonesianUi[text]?.let { return it }
@@ -661,6 +661,10 @@ fun localizeUiText(text: String, language: String): String {
     )
     prefixes.firstOrNull { text.startsWith(it.first) }?.let { return it.second + text.removePrefix(it.first) }
     return text
+        .replace(" • Age ", " • Usia ")
+        .replace(" • Fatigue ", " • Kelelahan ")
+        .replace(" • Salary USD ", " • Gaji USD ")
+        .replace(" seasons", " musim")
 }
 
 @Composable

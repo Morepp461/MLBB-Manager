@@ -201,4 +201,31 @@ Do not represent placeholder screens or sample values as live game simulation. I
 
 Hosted CI compiles instrumentation tests but does not claim runtime execution on a physical device/emulator. Device runtime QA, full presentation polish and release hardening remain Stage 8. Unsupported/unverified competition formats from Stage 5 remain fail-closed and cannot be simulated.
 
-**Stage 6 acceptance:** complete. **Stage 7 is ready to begin.**
+**Stage 6 acceptance:** complete. **Stage 7 acceptance:** complete and ready for Stage 8 after PR #19 is merged.
+
+
+## Stage 7 — Simulasi dunia, keuangan, sejarah, save dan Database Editor
+
+**Status: SELESAI.** Final hosted CI pada branch head `988aa5b6bb4c99d5443f46bc27d4ff0c35311ea8` lulus: [workflow run 49714767282](https://github.com/Morepp461/MLBB-Manager/actions/runs/49714767282). Branch `feat/stage7-world-finance-history-save-editor`, PR #19. Baseline `main` schema v12; Stage 7 additive schema v13–v17.
+
+### Implementasi terintegrasi
+- World tick deterministik berbasis seed dan tanggal karier, idempotent per tanggal, menolak kalender mundur, menyimpan tanggal permainan, news dan append-only history.
+- Operasi AI organisasi: evaluasi roster/role gap, kontrak berakhir dan renewal, perekrutan free agent, transfer buyout dari organisasi AI, pembatasan salary/fee dengan cash reserve, dan keputusan staf first-team/academy yang terpisah.
+- Finance ledger transactional dan career-scoped; debt principal, bunga, jadwal pembayaran dan restrukturisasi; sponsor signing, settlement, target penalty, termination dan renewal; prize split player/staff yang dikunci per musim.
+- Insolvency warning/restructuring dan bankruptcy setelah 90 hari; pembubaran roster/kontrak organisasi serta penggantian career slot hanya melalui kandidat yang lolos verifikasi format kompetisi, negara/region dan roster. Definisi slot resmi tidak ditulis ulang.
+- Regeneration membuat pemain fiktif aktual, umur sesuai aturan akademi, atribut/profil perkembangan, primary citizenship yang sesuai nationality, nama lokal, seed deterministik, idempotensi per season dan rasio origin 90/7/3 untuk intake 100 pemain.
+- Retirement membersihkan roster, lineup, training dan contract links serta mendukung jalur RETIRED, STAFF dan MEDIA; umur dihitung dari tanggal karier dan kepemilikan tim divalidasi.
+- Season evaluation membaca hasil match nyata untuk awards, rivalries, records, Hall of Fame dan career history.
+- Multi-save career catalog terisolasi; world baseline untuk career baru; snapshot atomik dan deduplikasi checksum; autosave daily/weekly/fortnightly/off berdasarkan kalender in-game, pemicu match/finance/transfer/retirement/world tick/season dan lifecycle aplikasi; ZIP export/restore dengan validasi identitas/schema/checksum; recovery ke snapshot known-good; season 60 read-only/archive.
+- Android dan desktop Database Editor: open/edit JSON draft, validate preview tanpa mutasi, transactional import dan rollback, package CRUD/activate/delete, duplicate dengan ID/reference remapping, compare, ZIP import/export, asset management, provenance dan checksum. Android mendukung replace-existing yang atomik, mempertahankan activation state, dan fail-closed jika data package direferensikan oleh career. Official competition rules serta official team-slot definitions dilindungi.
+
+### Bukti regression test Stage 7
+- Schema/migration idempotency dan upgrade v16→v17 mempertahankan data fasilitas.
+- World tick determinism/idempotency/calendar rewind, AI free-agent dan buyout transfer, first-team/academy staff separation.
+- Finance/debt/sponsor lifecycle, restructuring, 90-day bankruptcy dan eligibility-safe slot replacement.
+- Actual youth player creation, nationality citizenship dan 90/7/3 distribution; retirement age/team validation.
+- Season awards/records/Hall of Fame dari match rows nyata.
+- Save isolation, unchanged snapshot deduplication, weekly in-game cadence, ZIP restore, checksum recovery fallback dan baseline reset tanpa menghapus arsip karier.
+- Android package validation preview, archive export/import, provenance, duplicate/remap, rollback, safe installed-package replacement and career-reference guard; desktop archive/editor tests.
+
+**Verification boundary:** hosted CI membuktikan Rust formatting/tests/Clippy, Android debug build dan JVM/Robolectric tests, Android instrumentation source compilation, desktop build/tests, native ABI/JNI packaging dan debug APK artifact upload. Runtime touch/layout/performance QA pada perangkat fisik, release signing/distribution dan final end-to-end playthrough tetap berada pada Stage 8. Stage 7 berstatus **SELESAI**; PR #19 menunggu integrasi ke main.

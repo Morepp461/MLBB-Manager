@@ -218,4 +218,39 @@ class Stage4ManagementTest {
     }
 
 
+
+    @Test fun playerManagementTransactionsAutosaveRegisteredCareer() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(GameDatabase.DATABASE_NAME)
+        val home=createCareer(context)
+        val saveId="management-autosave-${home.careerId}"
+        Stage7SystemsStore(context).use {
+            it.registerSaveSlot(saveId,home.careerId,"Management Autosave","bundled","stage7-world-v1","baseline",LocalDate.now().toString(),1)
+        }
+        val store=PlayerManagementStore(context)
+        val team=store.teams(home.careerId).first{it.type=="FIRST"}.id
+        val player=store.createPlayer("Autosave Test Player",LocalDate.now().minusYears(20).toString(),"ID","mid",80)
+        store.signPlayer(home.careerId,team,player,25_000,2)
+        val snapshots=store.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM save_snapshots WHERE save_id=?",arrayOf(saveId)
+        ).use{it.moveToFirst();it.getInt(0)}
+        assertTrue("Signing a player must trigger an immediate career snapshot",snapshots>0)
+        val beforeOffer= snapshots
+        store.offerPlayerContract(home.careerId,player,26_000,2)
+        val afterOffer=store.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM save_snapshots WHERE save_id=?",arrayOf(saveId)
+        ).use{it.moveToFirst();it.getInt(0)}
+        assertTrue("Offering a contract must autosave before returning",afterOffer>beforeOffer)
+        store.scout(home.careerId,player)
+        val afterScouting=store.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM save_snapshots WHERE save_id=?",arrayOf(saveId)
+        ).use{it.moveToFirst();it.getInt(0)}
+        assertTrue("Scouting reports must autosave before returning",afterScouting>afterOffer)
+        store.training(home.careerId,team,player,"micro","NORMAL")
+        val afterTraining=store.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM save_snapshots WHERE save_id=?",arrayOf(saveId)
+        ).use{it.moveToFirst();it.getInt(0)}
+        assertTrue("Training sessions must autosave after their transaction commits",afterTraining>afterScouting)
+        store.close()
+    }
 }

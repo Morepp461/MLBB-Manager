@@ -55,3 +55,15 @@ At season 60, mark save read-only. User can browse all history, statistics, and 
 ## 7. Privacy
 
 Save data stays local unless user explicitly exports it. No cloud sync or automatic upload.
+
+
+## Stage 7 implementation
+
+- save_slots tracks the active career save, game date, season, engine/ruleset versions and archive state. save_catalog retains the user's separate career entries.
+- save_snapshots stores career-isolated snapshots with SHA-256 verification and deduplication. A world baseline is retained so starting a new career can reset the simulated world without deleting existing career archives.
+- Autosave is invoked after supported match, finance, transfer, retirement, world-tick and major career operations. The configurable weekly/biweekly schedule uses the in-game calendar; unchanged state does not create redundant snapshots.
+- The app performs a recovery check at startup and on background/stop lifecycle. Recovery verifies snapshots and falls back to a previous known-good snapshot instead of silently replacing every candidate.
+- A selected career can be exported as a ZIP containing manifest.json and save.json. Restore validates format, schema compatibility (v13–v17), career/save-slot identity and SHA-256 before a transaction replaces the target save state.
+- Season 60 marks the career archived/read-only. History, records and statistics remain browsable, while world ticks and calendar progression are rejected.
+
+The archive remains local by default. Export is an explicit user action; no cloud upload or sync is performed.

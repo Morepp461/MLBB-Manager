@@ -3,9 +3,10 @@ pub mod database;
 pub mod domain;
 pub mod match_engine;
 pub mod world;
+pub mod world_simulation;
 
 use jni::objects::{JClass, JIntArray, JString};
-use jni::sys::{jboolean, jint, jlong, jstring};
+use jni::sys::{jboolean, jint, jintArray, jlong, jstring};
 use jni::JNIEnv;
 
 /// Deterministic legacy smoke-test model retained for backward compatibility.
@@ -405,6 +406,129 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_simulateSerie
     env.new_string(json)
         .map(|value| value.into_raw())
         .unwrap_or(std::ptr::null_mut())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_generateRegenOrigins(
+    env: JNIEnv,
+    _class: JClass,
+    count: jint,
+    seed: jlong,
+) -> jintArray {
+    let count = count.clamp(0, 100_000) as usize;
+    let origins = world_simulation::generate_regen_origins(count, seed as u64);
+    let values = origins
+        .iter()
+        .map(|origin| match origin {
+            world_simulation::RegenOrigin::Local => 0,
+            world_simulation::RegenOrigin::ProfessionalCountry => 1,
+            world_simulation::RegenOrigin::NoProfessionalLeague => 2,
+        })
+        .collect::<Vec<jint>>();
+    let output = match env.new_int_array(count as jint) {
+        Ok(value) => value,
+        Err(_) => return std::ptr::null_mut(),
+    };
+    if env.set_int_array_region(&output, 0, &values).is_err() {
+        return std::ptr::null_mut();
+    }
+    output.into_raw()
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_rankTransferCandidates(
+    mut env: JNIEnv,
+    _class: JClass,
+    transfer_aggressiveness: jint,
+    youth_preference: jint,
+    superstar_preference: jint,
+    financial_conservatism: jint,
+    domestic_preference: jint,
+    risk_tolerance: jint,
+    available_budget: jlong,
+    ages: JIntArray,
+    abilities: JIntArray,
+    salaries: JIntArray,
+    fees: JIntArray,
+    local_flags: JIntArray,
+    available_flags: JIntArray,
+    role_fit: JIntArray,
+    seed: jlong,
+) -> jintArray {
+    let arrays = (
+        read_ints(&mut env, &ages),
+        read_ints(&mut env, &abilities),
+        read_ints(&mut env, &salaries),
+        read_ints(&mut env, &fees),
+        read_ints(&mut env, &local_flags),
+        read_ints(&mut env, &available_flags),
+        read_ints(&mut env, &role_fit),
+    );
+    let (
+        Some(ages),
+        Some(abilities),
+        Some(salaries),
+        Some(fees),
+        Some(local),
+        Some(available),
+        Some(role_fit),
+    ) = arrays
+    else {
+        return std::ptr::null_mut();
+    };
+    let count = ages.len();
+    if [
+        abilities.len(),
+        salaries.len(),
+        fees.len(),
+        local.len(),
+        available.len(),
+        role_fit.len(),
+    ]
+    .iter()
+    .any(|length| *length != count)
+    {
+        return std::ptr::null_mut();
+    }
+    let candidates = (0..count)
+        .map(|index| crate::world_simulation::TransferCandidate {
+            id: index.to_string(),
+            role: "verified".to_string(),
+            age: ages[index].clamp(0, 100) as u8,
+            current_ability: abilities[index].clamp(0, 100) as u8,
+            expected_annual_salary: salaries[index].max(0) as u64,
+            estimated_fee: fees[index].max(0) as u64,
+            is_local: local[index] != 0,
+            is_available: available[index] != 0,
+            verified_role_fit: role_fit[index].clamp(0, 100) as u8,
+        })
+        .collect::<Vec<_>>();
+    let strategy = crate::world_simulation::OrganizationStrategy {
+        transfer_aggressiveness: transfer_aggressiveness.clamp(0, 100) as u8,
+        youth_preference: youth_preference.clamp(0, 100) as u8,
+        superstar_preference: superstar_preference.clamp(0, 100) as u8,
+        financial_conservatism: financial_conservatism.clamp(0, 100) as u8,
+        domestic_preference: domestic_preference.clamp(0, 100) as u8,
+        risk_tolerance: risk_tolerance.clamp(0, 100) as u8,
+    };
+    let ranked = crate::world_simulation::rank_transfer_candidates(
+        strategy,
+        available_budget.max(0) as u64,
+        &candidates,
+        seed as u64,
+    );
+    let indices = ranked
+        .iter()
+        .filter_map(|item| item.candidate_id.parse::<jint>().ok())
+        .collect::<Vec<_>>();
+    let output = match env.new_int_array(indices.len() as jint) {
+        Ok(value) => value,
+        Err(_) => return std::ptr::null_mut(),
+    };
+    if env.set_int_array_region(&output, 0, &indices).is_err() {
+        return std::ptr::null_mut();
+    }
+    output.into_raw()
 }
 
 #[cfg(test)]

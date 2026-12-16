@@ -108,3 +108,19 @@ Hosted CI does not prove runtime touch/layout behavior on physical Android devic
 - Starting five must contain five unique active-roster players covering EXP, Jungle, Mid, Gold and Roam. Optional substitutes are unique and role-eligible; secondary-role assignments are allowed. Releasing/transferring/loaning a player clears stale lineup references atomically.
 
 - Secondary-role assignment validates active team membership, prevents duplication of the primary role, and stores a bounded effectiveness penalty. Role coverage and lineup eligibility include secondary roles.
+
+
+## Stage 7 acceptance coverage
+
+- Schema v13–v17 is additive and idempotent; the v16 → v17 upgrade preserves existing career/world data and finalizes SQLite user_version at 17.
+- World ticks are deterministic by career/date, reject calendar rewinds, and are idempotent for repeated requests. AI organization operations respect cash reserves and persist transfer, staff, finance, news and history outcomes.
+- First-team and academy staff lifecycle remains separate. AI player buyouts are budget-gated and preserve transfer/contract history.
+- Finance ledger entries, debt interest, repayments, restructuring, sponsor settlement/renewal/breach penalties, locked prize splits and insolvency are career-scoped and transactionally persisted. Ninety-day insolvency triggers bankruptcy and validates replacement eligibility.
+- Season evaluation writes awards, rivalries, records, Hall of Fame entries and timeline events from persisted match/world data.
+- Player retirement removes active roster/lineup/training/contract links and supports RETIRED, STAFF and MEDIA outcomes. The roster UI derives retirement age from the in-game date and rejects players outside the active career team.
+- Youth regeneration creates active fictional players with nationality-matched primary citizenships, idempotent season logging and an exact 90/7/3 origin distribution at a 100-player intake.
+- Save snapshots are deduplicated, career-isolated and checksummed. Weekly/biweekly autosave cadence follows the in-game calendar; ZIP export/restore validates archive identity, schema and checksum; recovery falls back to a previous verified snapshot; season 60 archives the career and stops world progression.
+- Android and desktop Database Editor workflows cover package draft/edit, validation preview, transactional import, rollback on failure, provenance, image assets, duplicate/remapped IDs, record comparison and ZIP export/checksum. Competition rules and official slot counts remain protected.
+- Final hosted CI on the Stage 7 implementation head passed Rust formatting/tests/Clippy, Android debug build and all JVM/Robolectric tests, Android instrumentation source compilation, desktop editor tests/build, three Android native ABIs, JNI entry-point checks and APK artifact upload.
+
+Hosted CI does not prove runtime interaction on a physical Android device. Device installation, touch/layout QA, performance and release APK validation remain explicit Stage 8 work.

@@ -14,7 +14,7 @@ data class PackageImportResult(
 
 /** Atomic community-content importer; competition rules and team-slot configuration are forbidden. */
 class DatabasePackageImporter(private val db: SQLiteDatabase) {
-    fun importJson(json: String): PackageImportResult {
+    fun importJson(json: String, replaceExisting: Boolean = false): PackageImportResult {
         require(json.toByteArray(Charsets.UTF_8).size <= MAX_PACKAGE_BYTES) {
             "Package exceeds 20 MiB"
         }
@@ -61,15 +61,29 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
         val counts = linkedMapOf<String, Int>()
 
         db.beginTransaction()
+        var existingActive = false
         try {
-            db.insertOrThrow("data_sources", null, ContentValues().apply {
+            if (replaceExisting) {
+                existingActive = db.rawQuery("SELECT is_active FROM database_packages WHERE package_id=?", arrayOf(packageId)).use {
+                    if (it.moveToFirst()) it.getInt(0) == 1 else false
+                }
+                requirePackageCanBeReplaced(packageId)
+                deleteExistingPackageRows(packageId)
+                // Competition and hero catalogs are protected global data and are not part of world reset.
+                root.remove("competitions")
+                root.remove("heroes")
+            }
+            val sourceValues = ContentValues().apply {
                 put("source_id", sourceId)
                 put("source_name", sourceName)
                 put("source_url", optionalString(manifest, "source_url"))
                 put("license_id", license)
                 put("retrieved_at", System.currentTimeMillis())
                 put("notes", optionalString(manifest, "attribution").orEmpty())
-            })
+            }
+            val sourceExists = db.rawQuery("SELECT 1 FROM data_sources WHERE source_id=?", arrayOf(sourceId)).use { it.moveToFirst() }
+            if (sourceExists) db.update("data_sources", sourceValues, "source_id=?", arrayOf(sourceId))
+            else db.insertOrThrow("data_sources", null, sourceValues)
             db.insertOrThrow("database_packages", null, ContentValues().apply {
                 put("package_id", packageId)
                 put("version", version)
@@ -81,7 +95,7 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 put("checksum_sha256", checksum)
                 put("author", optionalString(manifest, "author"))
                 put("created_at", System.currentTimeMillis())
-                put("is_active", 0)
+                put("is_active", if (existingActive) 1 else 0)
             })
 
             counts["organizations"] = rows(root, "organizations") { row ->
@@ -132,10 +146,17 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 }
             }
             counts["players"] = rows(root, "players") { row ->
+                val birthDate = optionalString(row, "birth_date")
+                if (!birthDate.isNullOrBlank()) {
+                    val parsedDate = runCatching { java.time.LocalDate.parse(birthDate) }.getOrNull()
+                    require(parsedDate != null && !parsedDate.isAfter(java.time.LocalDate.now())) {
+                        "Player birth_date must be a valid non-future ISO date"
+                    }
+                }
                 ContentValues().apply {
                     put("id", recordId(row))
                     put("display_name", required(row, "display_name", 80))
-                    put("birth_date", optionalString(row, "birth_date"))
+                    put("birth_date", birthDate)
                     put("nationality_country_id", optionalString(row, "nationality_country_id"))
                     put("primary_role_id", optionalString(row, "primary_role_id"))
                     put("is_active", if (row.optBoolean("is_active", true)) 1 else 0)
@@ -239,6 +260,93 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
                 }
             }
 
+            counts["facilities"] = rows(root, "facilities") { row ->
+                val level = row.getInt("level")
+                val condition = row.getInt("condition_percent")
+                require(level >= 0 && condition in 0..100) { "Invalid facility level or condition" }
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("organization_id", required(row, "organization_id", 80))
+                    put("facility_type", required(row, "facility_type", 60))
+                    put("level", level)
+                    put("condition_percent", condition)
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["news_items"] = rows(root, "news_items") { row ->
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("headline", required(row, "headline", 200))
+                    put("body", optionalString(row, "body"))
+                    put("category", required(row, "category", 40))
+                    put("published_at", row.getLong("published_at"))
+                    put("organization_id", optionalString(row, "organization_id"))
+                    put("team_id", optionalString(row, "team_id"))
+                    put("player_id", optionalString(row, "player_id"))
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["rivalries"] = rows(root, "rivalries") { row ->
+                val left = required(row, "organization_a_id", 80)
+                val right = required(row, "organization_b_id", 80)
+                val intensity = row.getInt("intensity")
+                require(left != right && intensity in 1..100) { "Invalid rivalry participants or intensity" }
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("organization_a_id", left)
+                    put("organization_b_id", right)
+                    put("intensity", intensity)
+                    put("is_permanent", if (row.optBoolean("is_permanent", false)) 1 else 0)
+                    put("created_at", row.getLong("created_at"))
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["awards"] = rows(root, "awards") { row ->
+                val recipientType = required(row, "recipient_type", 20)
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("name", required(row, "name", 120))
+                    put("season_id", optionalString(row, "season_id"))
+                    put("recipient_type", recipientType)
+                    put("recipient_id", required(row, "recipient_id", 80))
+                    put("awarded_at", row.getLong("awarded_at"))
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["hall_of_fame_entries"] = rows(root, "hall_of_fame_entries") { row ->
+                val score = row.getDouble("score")
+                require(score >= 0.0 && score.isFinite()) { "Invalid Hall of Fame score" }
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("subject_type", required(row, "subject_type", 20))
+                    put("subject_id", required(row, "subject_id", 80))
+                    put("category", required(row, "category", 60))
+                    put("score", score)
+                    put("recorded_at", row.getLong("recorded_at"))
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+            counts["records"] = rows(root, "records") { row ->
+                val value = row.getDouble("value")
+                require(value.isFinite()) { "Invalid record value" }
+                ContentValues().apply {
+                    put("id", recordId(row))
+                    put("record_key", required(row, "record_key", 80))
+                    put("subject_type", required(row, "subject_type", 20))
+                    put("subject_id", required(row, "subject_id", 80))
+                    put("value", value)
+                    put("achieved_at", row.getLong("achieved_at"))
+                    put("season_id", optionalString(row, "season_id"))
+                    put("source_id", sourceId)
+                    put("package_id", packageId)
+                }
+            }
+
             db.execSQL(
                 "INSERT INTO import_history(package_id,package_version,checksum_sha256,imported_at,result) VALUES(?,?,?,?,?)",
                 arrayOf(packageId, version, checksum, System.currentTimeMillis(), "SUCCESS")
@@ -277,6 +385,59 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
         }
     }
 
+    private fun requirePackageCanBeReplaced(packageId: String) {
+        val referenceQueries = listOf(
+            """SELECT 1 FROM career_context cc JOIN organizations o ON o.id=cc.current_organization_id WHERE o.package_id=? LIMIT 1""",
+            """SELECT 1 FROM team_roster_memberships rm JOIN teams t ON t.id=rm.team_id JOIN players p ON p.id=rm.player_id
+               WHERE t.package_id=? OR p.package_id=? LIMIT 1""",
+            """SELECT 1 FROM contracts c JOIN organizations o ON o.id=c.organization_id JOIN players p ON p.id=c.player_id
+               WHERE o.package_id=? OR p.package_id=? LIMIT 1""",
+            """SELECT 1 FROM team_staff ts JOIN teams t ON t.id=ts.team_id JOIN staff s ON s.id=ts.staff_id
+               WHERE t.package_id=? OR s.package_id=? LIMIT 1""",
+            """SELECT 1 FROM staff_contract_terms sc JOIN staff s ON s.id=sc.staff_id JOIN organizations o ON o.id=sc.organization_id
+               WHERE s.package_id=? OR o.package_id=? LIMIT 1""",
+            """SELECT 1 FROM competition_entries ce JOIN teams t ON t.id=ce.team_id WHERE t.package_id=? LIMIT 1""",
+            """SELECT 1 FROM career_slot_replacements csr JOIN organizations o
+               ON o.id=csr.new_organization_id OR o.id=csr.replaced_organization_id
+               WHERE o.package_id=? LIMIT 1""",
+            """SELECT 1 FROM team_lineup_members lm JOIN teams t ON t.id=lm.team_id JOIN players p ON p.id=lm.player_id
+               WHERE t.package_id=? OR p.package_id=? LIMIT 1""",
+            """SELECT 1 FROM match_player_stats ms JOIN players p ON p.id=ms.player_id WHERE p.package_id=? LIMIT 1"""
+        )
+        val referenced = referenceQueries.any { query ->
+            val args = Array(query.count { it == '?' }) { packageId }
+            db.rawQuery(query, args).use { it.moveToFirst() }
+        }
+        require(!referenced) {
+            "This package is referenced by career roster, contract, staff, lineup or match data. It cannot be replaced in place; use a new package ID to preserve existing careers."
+        }
+    }
+
+    private fun deleteExistingPackageRows(packageId: String) {
+        val packageArgs = arrayOf(packageId)
+        db.delete("ownership_history",
+            "organization_id IN (SELECT id FROM organizations WHERE package_id=?) OR owner_id IN (SELECT id FROM owners WHERE package_id=?)",
+            arrayOf(packageId, packageId))
+        db.delete("player_citizenships", "player_id IN (SELECT id FROM players WHERE package_id=?)", packageArgs)
+        db.delete("player_attributes", "player_id IN (SELECT id FROM players WHERE package_id=?)", packageArgs)
+        db.delete("player_hero_proficiency",
+            "player_id IN (SELECT id FROM players WHERE package_id=?) OR hero_id IN (SELECT id FROM heroes WHERE package_id=?)",
+            arrayOf(packageId, packageId))
+        db.delete("staff_attributes", "staff_id IN (SELECT id FROM staff WHERE package_id=?)", packageArgs)
+        db.delete("team_staff",
+            "team_id IN (SELECT id FROM teams WHERE package_id=?) OR staff_id IN (SELECT id FROM staff WHERE package_id=?)",
+            arrayOf(packageId, packageId))
+        db.delete("roster_registrations",
+            "team_id IN (SELECT id FROM teams WHERE package_id=?) OR player_id IN (SELECT id FROM players WHERE package_id=?)",
+            arrayOf(packageId, packageId))
+        listOf("news_items", "rivalries", "awards", "hall_of_fame_entries", "records", "facilities",
+            "sponsors", "staff", "players", "teams", "owners", "organizations").forEach { table ->
+            db.delete(table, "package_id=?", packageArgs)
+        }
+        db.delete("import_history", "package_id=?", packageArgs)
+        db.delete("database_packages", "package_id=?", packageArgs)
+    }
+
     private fun rows(
         root: JSONObject,
         table: String,
@@ -285,9 +446,15 @@ class DatabasePackageImporter(private val db: SQLiteDatabase) {
         val array = root.optJSONArray(table) ?: return 0
         require(array.length() <= MAX_ROWS) { "Too many $table records" }
         for (index in 0 until array.length()) {
-            val row = array.getJSONObject(index)
+            val row = try {
+                array.getJSONObject(index)
+            } catch (exception: org.json.JSONException) {
+                throw IllegalArgumentException("Invalid $table[$index] record", exception)
+            }
             try {
                 db.insertOrThrow(table, null, map(row))
+            } catch (exception: org.json.JSONException) {
+                throw IllegalArgumentException("Invalid $table[$index] record: ${exception.message}", exception)
             } catch (exception: android.database.sqlite.SQLiteConstraintException) {
                 val identity = row.optString("id").takeIf { it.isNotBlank() }
                     ?: listOf("team_id", "player_id", "staff_id")

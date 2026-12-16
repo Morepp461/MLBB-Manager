@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 private val Canvas = Color(0xFF101116)
@@ -34,21 +35,37 @@ private val Muted = Color(0xFF9A9EAA)
 private val White = Color(0xFFF4F5F7)
 
 class MainActivity : ComponentActivity() {
+    override fun onStop() {
+        super.onStop()
+        runBlocking(Dispatchers.IO) {
+            runCatching { Stage7SystemsStore(applicationContext).use { it.autosaveAllActiveSaves() } }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        runBlocking(Dispatchers.IO) {
+            runCatching {
+                Stage7SystemsStore(applicationContext).use {
+                    it.recoverDatabaseIfNeeded()
+                    it.ensureWorldBaseline()
+                }
+            }.onFailure { android.util.Log.e("MLBBManager", "Automatic save recovery or world baseline setup failed", it) }
+        }
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         val store = CareerManagementStore(this)
         val playerStore = PlayerManagementStore(this)
         val competitionStore = CompetitionManagementStore(this)
         val matchStore = MatchEngineStore(this)
-        setContent { MaterialTheme { Surface(Modifier.fillMaxSize(), color=Canvas) { ManagerApp(store, playerStore, competitionStore, matchStore) } } }
+        val worldStore = Stage7SystemsStore(this)
+        setContent { MaterialTheme { Surface(Modifier.fillMaxSize(), color=Canvas) { ManagerApp(store, playerStore, competitionStore, matchStore, worldStore) } } }
     }
 }
 
 @Composable
-private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManagementStore, competitionStore: CompetitionManagementStore, matchStore: MatchEngineStore) {
+private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManagementStore, competitionStore: CompetitionManagementStore, matchStore: MatchEngineStore, worldStore: Stage7SystemsStore) {
     val scope= rememberCoroutineScope()
-    DisposableEffect(store,playerStore,competitionStore,matchStore) { onDispose { store.close(); playerStore.close(); competitionStore.close(); matchStore.close() } }
+    DisposableEffect(store,playerStore,competitionStore,matchStore,worldStore) { onDispose { store.close(); playerStore.close(); competitionStore.close(); matchStore.close(); worldStore.close() } }
     var home by remember { mutableStateOf<CareerHome?>(null) }
     var organizations by remember { mutableStateOf(emptyList<CareerOrganizationOption>()) }
     var competitions by remember { mutableStateOf(emptyList<CareerCompetitionOption>()) }
@@ -57,23 +74,25 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
     var slots by remember { mutableStateOf(emptyList<CareerSlotOption>()) }
     var offers by remember { mutableStateOf(emptyList<CareerJobOffer>()) }
     var boardDirectives by remember { mutableStateOf(emptyList<CareerBoardDirective>()) }
+    var careerSaves by remember { mutableStateOf(emptyList<CareerSaveSummary>()) }
     var page by remember { mutableStateOf("CAREER") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
 
-    fun refresh() {
+    fun refresh(resumeMostRecent: Boolean = false) {
         scope.launch {
             runCatching { withContext(Dispatchers.IO) {
-                Triple(store.home(),store.organizations(),store.competitions()) to store.countries() to store.languages()
+                val selectedHome = if (resumeMostRecent) store.resumeMostRecentCareer() else store.home()
+                Pair(Triple(selectedHome,store.organizations(),store.competitions()),store.careerSaves()) to store.countries() to store.languages()
             } }.onSuccess { data ->
-                home=data.first.first.first; organizations=data.first.first.second; competitions=data.first.first.third; countries=data.first.second; languages=data.second
+                val main=data.first.first; home=main.first.first; organizations=main.first.second; competitions=main.first.third; careerSaves=main.second; countries=data.first.second; languages=data.second
                 offers=home?.let { selected -> withContext(Dispatchers.IO){store.pendingJobOffers(selected.careerId)} } ?: emptyList()
                 boardDirectives=home?.let { selected -> withContext(Dispatchers.IO){store.boardDirectives(selected.careerId)} } ?: emptyList()
             }.onFailure { error=it.message ?: "Local career data could not be loaded." }
         }
     }
-    LaunchedEffect(store) { refresh() }
+    LaunchedEffect(store) { refresh(resumeMostRecent = true) }
 
     Row(Modifier.fillMaxSize().background(Canvas)) {
         Column(Modifier.width(190.dp).fillMaxHeight().background(Panel).padding(14.dp).verticalScroll(rememberScrollState()), verticalArrangement=Arrangement.spacedBy(7.dp)) {
@@ -81,7 +100,7 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
             Text("MANAGER",color=White,fontSize=22.sp,fontWeight=FontWeight.Black)
             Text("GENERAL MANAGER CAREER",color=Muted,fontSize=9.sp)
             HorizontalDivider(color=Raised)
-            listOf("CAREER","ORGANIZATION","BOARD","JOBS","PLAYERS","COMPETITIONS","MATCHES").forEach { item ->
+            listOf("CAREER","SAVES","ORGANIZATION","BOARD","JOBS","PLAYERS","COMPETITIONS","MATCHES","WORLD & FINANCE","DATABASE EDITOR").forEach { item ->
                 TextButton(onClick={page=item},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.textButtonColors(contentColor=if(page==item) White else Muted)) {
                     Text((if(page==item) "▌ " else "   ")+item,modifier=Modifier.fillMaxWidth(),fontSize=11.sp)
                 }
@@ -108,8 +127,11 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
                     onCreate={options ->
                         busy=true; error=null; notice=null
                         scope.launch {
-                            runCatching { withContext(Dispatchers.IO){store.startCareer(options)} }
-                                .onSuccess { home=it; page="CAREER"; notice="Career berhasil dibuat dan disimpan secara lokal." }
+                            runCatching {
+                                withContext(Dispatchers.IO) {
+                                    store.startCareer(options).also { created -> worldStore.createSaveSnapshot(created.careerId, true) }
+                                }
+                            }.onSuccess { home=it; page="CAREER"; notice="Career berhasil dibuat dan disimpan secara lokal."; refresh() }
                                 .onFailure { error=it.message ?: "Career gagal dibuat." }
                             busy=false
                         }
@@ -117,6 +139,20 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
                 )
             } else {
                 when(page) {
+                    "SAVES" -> CareerSavesScreen(
+                        saves=careerSaves,
+                        activeCareerId=home!!.careerId,
+                        onLoad={ id ->
+                            busy=true
+                            scope.launch {
+                                runCatching { withContext(Dispatchers.IO) { store.loadCareer(id) } }
+                                    .onSuccess { home=it; page="CAREER"; notice="Loaded career save: ${it.organizationName}." }
+                                    .onFailure { error=it.message ?: "Career save could not be loaded." }
+                                busy=false
+                            }
+                        },
+                        onNewCareer={ home=null; page="CAREER" }
+                    )
                     "CAREER" -> CareerOverview(home!!,onResign={
                         busy=true
                         scope.launch {
@@ -131,6 +167,8 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
                     "PLAYERS" -> PlayerManagementScreen(home!!,playerStore)
                     "COMPETITIONS" -> CompetitionHubScreen(home!!.careerId,competitionStore,onMessage={notice=it},onError={error=it})
                     "MATCHES" -> MatchCenterScreen(home!!.careerId,matchStore,onMessage={notice=it},onError={error=it})
+                    "WORLD & FINANCE" -> Stage7ManagementScreen(home!!.careerId,worldStore,onMessage={notice=it},onError={error=it})
+                    "DATABASE EDITOR" -> DatabaseEditorScreen(worldStore,onMessage={notice=it},onError={error=it})
                     "JOBS" -> JobsScreen(home!!,organizations,offers,onApply={org ->
                         busy=true
                         scope.launch {
@@ -319,6 +357,44 @@ private fun CreateCareerScreen(
                 enabled=manager.isNotBlank() && birthDate.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && country.isNotBlank() && language.isNotBlank() && (mode=="UNEMPLOYED" || (organization!=null && (initialSalary.toLongOrNull() ?: 0)>0)),
                 colors=ButtonDefaults.buttonColors(containerColor=Accent)
             ) { Text("CREATE CAREER",color=White) }
+        }
+    }
+}
+
+@Composable
+private fun CareerSavesScreen(
+    saves: List<CareerSaveSummary>,
+    activeCareerId: Long,
+    onLoad: (Long) -> Unit,
+    onNewCareer: () -> Unit
+) {
+    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("CAREER SAVE SLOTS", color=White, fontSize=18.sp, fontWeight=FontWeight.Bold)
+                Text("Every career keeps its own local history and financial ledger.", color=Muted, fontSize=11.sp)
+            }
+            Button(onClick=onNewCareer, colors=ButtonDefaults.buttonColors(containerColor=Accent)) { Text("NEW CAREER") }
+        }
+        if (saves.isEmpty()) {
+            MessageCard("No career saves found. Create a new career to begin.", false)
+        } else {
+            saves.forEach { save ->
+                Card(colors=CardDefaults.cardColors(containerColor=Panel), modifier=Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text("${save.displayName}", color=White, fontWeight=FontWeight.Bold, modifier=Modifier.weight(1f))
+                            if (save.careerId==activeCareerId) Text("CURRENT", color=Accent, fontSize=9.sp, fontWeight=FontWeight.Bold)
+                        }
+                        Text("${save.managerName} • ${save.organizationName}", color=Muted, fontSize=11.sp)
+                        Text("Season ${save.seasonNumber}/60 • ${save.currentDate.ifBlank { "Date unavailable" }} • ${save.archiveStatus}", color=Muted, fontSize=10.sp)
+                        Text("Save ID: ${save.saveId}", color=Muted, fontSize=9.sp)
+                        Button(onClick={onLoad(save.careerId)}, colors=ButtonDefaults.buttonColors(containerColor=Raised)) {
+                            Text(if(save.careerId==activeCareerId) "OPEN CURRENT SAVE" else "LOAD THIS SAVE")
+                        }
+                    }
+                }
+            }
         }
     }
 }

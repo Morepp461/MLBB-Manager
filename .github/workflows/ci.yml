@@ -1,19 +1,15 @@
 name: Android and Rust CI
-
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
-
 concurrency:
   group: mlbb-manager-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
-
 permissions:
   contents: read
-
 jobs:
   rust:
     name: Rust core tests
@@ -30,7 +26,6 @@ jobs:
         run: cargo test --manifest-path rust-core/Cargo.toml
       - name: Run Rust lints
         run: cargo clippy --manifest-path rust-core/Cargo.toml --all-targets -- -D warnings
-
   android:
     name: Android build and package verification
     runs-on: ubuntu-latest
@@ -43,9 +38,36 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: ndk;27.2.12479018
+      - name: Configure Android SDK and install packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="/usr/local/lib/android/sdk"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          install_package() {
+            local package="$1"
+            local destination="$2"
+            for attempt in 1 2 3; do
+              rm -rf "$destination" "$SDK_ROOT/temp"
+              if "$SDKMANAGER" --install "$package" && test -d "$destination"; then
+                return 0
+              fi
+              echo "SDK package $package attempt $attempt failed; clearing partial downloads and retrying."
+              sleep $((attempt * 5))
+            done
+            echo "Could not install SDK package $package after three attempts."
+            return 1
+          }
+          install_package "platforms;android-35" "$SDK_ROOT/platforms/android-35"
+          install_package "build-tools;35.0.0" "$SDK_ROOT/build-tools/35.0.0"
+          NDK_VERSION="27.2.12479018"
+          install_package "ndk;$NDK_VERSION" "$SDK_ROOT/ndk/$NDK_VERSION"
+          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
@@ -57,19 +79,21 @@ jobs:
       - name: Build Android and JVM tests
         run: |
           set -o pipefail
-          gradle assembleDebug testDebugUnitTest --stacktrace --console=plain 2>&1 | tee gradle-stage6.log
+          gradle assembleDebug testDebugUnitTest --stacktrace --console=plain 2>&1 | tee gradle-stage7.log
       - name: Upload Android diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: stage6-android-diagnostics
+          name: stage7-android-diagnostics
           path: |
-            gradle-stage6.log
+            gradle-stage7.log
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
           if-no-files-found: warn
       - name: Compile Android instrumentation tests
         run: gradle compileDebugAndroidTestSources
+      - name: Build and test desktop Database Editor
+        run: gradle :editor-desktop:test :editor-desktop:build --stacktrace --console=plain
       - name: Verify packaged native libraries and JNI entry point
         shell: bash
         run: |
@@ -83,6 +107,8 @@ jobs:
           nm -D app/src/main/jniLibs/x86_64/libmlbb_core.so > "$RUNNER_TEMP/native-symbols.txt"
           grep -F "Java_com_morepp461_mlbbmanager_NativeBridge_simulateMatch" "$RUNNER_TEMP/native-symbols.txt"
           grep -F "Java_com_morepp461_mlbbmanager_NativeBridge_simulateSeries" "$RUNNER_TEMP/native-symbols.txt"
+          grep -F "Java_com_morepp461_mlbbmanager_NativeBridge_generateRegenOrigins" "$RUNNER_TEMP/native-symbols.txt"
+          grep -F "Java_com_morepp461_mlbbmanager_NativeBridge_rankTransferCandidates" "$RUNNER_TEMP/native-symbols.txt"
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         if: success()

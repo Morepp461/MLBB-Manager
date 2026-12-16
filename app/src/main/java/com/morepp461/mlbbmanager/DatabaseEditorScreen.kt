@@ -11,6 +11,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,32 @@ fun DatabaseEditorScreen(
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var lastResult by remember { mutableStateOf<PackageImportResult?>(null) }
+    var packages by remember { mutableStateOf(emptyList<Stage7PackageSummary>()) }
+    var exportPackageId by remember { mutableStateOf<String?>(null) }
+    fun refreshPackages() {
+        scope.launch {
+            runCatching { withContext(Dispatchers.IO) { store.availableCommunityPackages() } }
+                .onSuccess { packages = it }
+                .onFailure { onError(it.message ?: "Package list failed.") }
+        }
+    }
+    LaunchedEffect(Unit) { refreshPackages() }
+    val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        val packageId = exportPackageId
+        if (uri != null && packageId != null) {
+            busy = true
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        val output = context.contentResolver.openOutputStream(uri) ?: error("Cannot create package ZIP")
+                        output.use { store.exportCommunityPackage(packageId, it) }
+                    }
+                }.onSuccess { onMessage("Exported community package $packageId.") }
+                    .onFailure { onError(it.message ?: "Package export failed.") }
+                busy = false
+            }
+        }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             busy = true
@@ -49,6 +76,7 @@ fun DatabaseEditorScreen(
                 }.onSuccess {
                     lastResult = it
                     onMessage("Imported ${it.packageId} v${it.version} successfully.")
+                    refreshPackages()
                 }.onFailure { onError(it.message ?: "Package import failed.") }
                 busy = false
             }
@@ -64,6 +92,42 @@ fun DatabaseEditorScreen(
                 Text("Choose a ZIP exported by the desktop editor. The package manifest, schema, license, provenance, IDs, roster constraints and protected competition fields are validated before the database transaction commits.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
                 Button(enabled = !busy, onClick = { picker.launch(arrayOf("application/zip", "application/x-zip-compressed")) }) {
                     Text(if (busy) "IMPORTING..." else "OPEN PACKAGE ZIP")
+                }
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("INSTALLED PACKAGES", color = Color.White, fontWeight = FontWeight.Bold)
+                if (packages.isEmpty()) Text("No community packages installed.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
+                packages.forEach { item ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("${item.packageId} • v${item.version}", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("${item.recordCount} records • ${item.author.ifBlank { "Unknown author" }} • ${if (item.isActive) "ACTIVE" else "INACTIVE"}", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (!item.isActive) Button(enabled = !busy, onClick = {
+                                busy = true
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO) { store.activateCommunityPackage(item.packageId) } }
+                                        .onSuccess { onMessage("Activated ${item.packageId}."); refreshPackages() }
+                                        .onFailure { onError(it.message ?: "Package activation failed.") }
+                                    busy = false
+                                }
+                            }) { Text("ACTIVATE") }
+                            androidx.compose.material3.OutlinedButton(enabled = !busy, onClick = {
+                                exportPackageId = item.packageId
+                                exportPicker.launch("mlbb-package-${item.packageId}.zip")
+                            }) { Text("EXPORT") }
+                            androidx.compose.material3.OutlinedButton(enabled = !busy && !item.isActive && item.recordCount == 0, onClick = {
+                                busy = true
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO) { store.deleteCommunityPackage(item.packageId) } }
+                                        .onSuccess { onMessage("Deleted unused package ${item.packageId}."); refreshPackages() }
+                                        .onFailure { onError(it.message ?: "Package deletion failed.") }
+                                    busy = false
+                                }
+                            }) { Text("DELETE") }
+                        }
+                    }
                 }
             }
         }

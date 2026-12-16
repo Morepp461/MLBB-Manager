@@ -100,6 +100,7 @@ class Stage7SchemaTest {
             put("level", 1)
             put("condition_percent", 80)
         })
+        oldDb.delete("migration_history", "version=16", null)
         oldDb.version = 15
         original.close()
 

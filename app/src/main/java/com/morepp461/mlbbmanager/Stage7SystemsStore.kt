@@ -226,7 +226,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             updateCashBalance(db, careerId, organizationId, amountUsd, direction, occurredAt)
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
-        autoSaveIfRegistered(careerId)
+        autoSaveIfRegistered(careerId, true)
         return id
     }
 
@@ -252,7 +252,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             insertLedger(db, careerId, organizationId, id, "LOAN_PROCEEDS", "LOAN", principalUsd, "INCOME", "Loan principal received", startsAt)
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
-        autoSaveIfRegistered(careerId)
+        autoSaveIfRegistered(careerId, true)
         return id
     }
 
@@ -310,7 +310,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             }
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
-        autoSaveIfRegistered(careerId)
+        autoSaveIfRegistered(careerId, true)
         return id
     }
 
@@ -322,6 +322,8 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         val parsedDate = runCatching { java.time.LocalDate.parse(tickDate) }.getOrNull()
             ?: throw IllegalArgumentException("Date must be a valid ISO calendar date")
         val db = helper.writableDatabase
+        val careerSave = db.rawQuery("SELECT season_number,archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use { if (it.moveToFirst()) it.getInt(0) to it.getString(1) else null }
+        require(careerSave == null || (careerSave.first <= 60 && careerSave.second != "ARCHIVED")) { "This career has reached its final season and is archived." }
         val existing = db.rawQuery("SELECT id,seed,event_count FROM world_ticks WHERE career_id=? AND tick_date=? AND status='COMPLETED' LIMIT 1", arrayOf(careerId.toString(), parsedDate.toString())).use {
             if (it.moveToFirst()) Triple(it.getString(0), it.getLong(1), it.getInt(2)) else null
         }
@@ -386,6 +388,11 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 }
                 if (profile[0] < 0) error("Unreachable profile state")
             }
+            db.update("save_slots", ContentValues().apply {
+                put("current_date", parsedDate.toString())
+                put("archive_status", if (db.rawQuery("SELECT season_number FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) } == 60) "ARCHIVED" else "ACTIVE")
+                put("last_saved_at", System.currentTimeMillis())
+            }, "career_id=?", arrayOf(careerId.toString()))
             db.update("world_ticks", ContentValues().apply {
                 put("status", "COMPLETED"); put("event_count", events); put("completed_at", System.currentTimeMillis())
             }, "id=?", arrayOf(tickId))
@@ -532,7 +539,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
-        autoSaveIfRegistered(careerId)
+        autoSaveIfRegistered(careerId, true)
         return awards
     }
 
@@ -545,7 +552,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             val save = db.rawQuery("SELECT season_number,current_date FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
                 if (it.moveToFirst()) it.getInt(0) to it.getString(1) else 1 to java.time.LocalDate.now().toString()
             }
-            val seasonNumber = save.first.coerceIn(1, 100)
+            val seasonNumber = save.first.coerceIn(1, 60)
             val alreadyGenerated = db.rawQuery("SELECT 1 FROM regen_generation_log WHERE career_id=? AND season_number=?", arrayOf(careerId.toString(), seasonNumber.toString())).use { it.moveToFirst() }
             require(!alreadyGenerated) { "Youth intake has already been generated for season $seasonNumber" }
             val originCodes = if (NativeBridge.isAvailable) runCatching { NativeBridge.generateRegenOrigins(count, seed) }.getOrElse { fallbackRegenOrigins(count, seed) } else fallbackRegenOrigins(count, seed)
@@ -731,7 +738,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
-        autoSaveIfRegistered(careerId)
+        autoSaveIfRegistered(careerId, true)
     }
 
     fun registerSaveSlot(saveId: String, careerId: Long, displayName: String, packageVersion: String, engine: String, rulesetVersion: String, currentDate: String?, season: Int) {
@@ -749,9 +756,9 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
     fun createSaveSnapshot(careerId: Long, knownGood: Boolean = true): SaveSnapshotResult {
         val db = helper.writableDatabase
         requireCareer(db, careerId)
-        val save = db.rawQuery("SELECT save_id,season_number FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+        val save = db.rawQuery("SELECT save_id,season_number,current_date FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
             require(it.moveToFirst()) { "Save slot is not registered for this career" }
-            it.getString(0) to it.getInt(1)
+            Triple(it.getString(0), it.getInt(1), if (it.isNull(2)) "" else it.getString(2))
         }
         require(save.second in 1..60)
         val tables = careerScopedTables(db)
@@ -802,7 +809,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             }, "save_id=?", arrayOf(save.first))
             db.insertOrThrow("save_event_log", null, ContentValues().apply {
                 put("id", UUID.randomUUID().toString()); put("save_id", save.first); put("event_type", "SNAPSHOT_CREATED")
-                put("occurred_at", now); put("payload_json", org.json.JSONObject().put("snapshotId", snapshotId).put("checksum", checksum).toString())
+                put("occurred_at", now); put("payload_json", org.json.JSONObject().put("snapshotId", snapshotId).put("checksum", checksum).put("gameDate", save.third).toString())
             })
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
@@ -911,9 +918,83 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         return createSaveSnapshot(careerId, true)
     }
 
-    private fun autoSaveIfRegistered(careerId: Long) {
-        val exists = helper.readableDatabase.rawQuery("SELECT 1 FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst() }
-        if (exists) runCatching { createSaveSnapshot(careerId, true) }
+    fun setAutosaveFrequency(careerId: Long, frequency: String) {
+        require(frequency in setOf("DAILY", "WEEKLY", "FORTNIGHTLY", "OFF"))
+        val db = helper.writableDatabase
+        requireCareer(db, careerId)
+        val saveId = db.rawQuery("SELECT save_id FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+            require(it.moveToFirst()) { "Career save slot is missing" }; it.getString(0)
+        }
+        db.update("save_slots", ContentValues().apply { put("autosave_frequency", frequency) }, "career_id=?", arrayOf(careerId.toString()))
+        db.insertOrThrow("save_event_log", null, ContentValues().apply {
+            put("id", UUID.randomUUID().toString()); put("save_id", saveId)
+            put("event_type", "AUTOSAVE_FREQUENCY_CHANGED"); put("occurred_at", System.currentTimeMillis())
+            put("payload_json", org.json.JSONObject().put("frequency", frequency).toString())
+        })
+    }
+
+    fun autosaveFrequency(careerId: Long): String =
+        helper.readableDatabase.rawQuery("SELECT autosave_frequency FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+            if (it.moveToFirst()) it.getString(0) else "OFF"
+        }
+
+    fun completeCareerSeason(careerId: Long): Int {
+        val db = helper.writableDatabase
+        var season = 0
+        db.beginTransaction()
+        try {
+            requireCareer(db, careerId)
+            val row = db.rawQuery("SELECT season_number,archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+                require(it.moveToFirst()) { "Career save slot is missing" }; it.getInt(0) to it.getString(1)
+            }
+            require(row.second != "ARCHIVED") { "This career has already reached its final season." }
+            season = row.first
+            val now = System.currentTimeMillis()
+            if (season >= 60) {
+                db.update("save_slots", ContentValues().apply { put("archive_status", "ARCHIVED"); put("last_saved_at", now) }, "career_id=?", arrayOf(careerId.toString()))
+                db.insertOrThrow("world_history_events", null, ContentValues().apply {
+                    put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("event_type", "CAREER_ARCHIVED")
+                    put("entity_type", "CAREER"); put("entity_id", careerId.toString()); put("occurred_at", now)
+                    put("title", "Career reached season 60"); put("payload_json", org.json.JSONObject().put("season", 60).toString())
+                    put("seed", 0); put("engine_version", engineVersion); put("created_at", now)
+                })
+            } else {
+                season += 1
+                db.update("save_slots", ContentValues().apply { put("season_number", season); put("last_saved_at", now) }, "career_id=?", arrayOf(careerId.toString()))
+                db.insertOrThrow("world_history_events", null, ContentValues().apply {
+                    put("id", UUID.randomUUID().toString()); put("career_id", careerId); put("event_type", "SEASON_ADVANCED")
+                    put("entity_type", "CAREER"); put("entity_id", careerId.toString()); put("occurred_at", now)
+                    put("title", "Career advanced to season $season"); put("payload_json", org.json.JSONObject().put("season", season).toString())
+                    put("seed", 0); put("engine_version", engineVersion); put("created_at", now)
+                })
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        autoSaveIfRegistered(careerId, true)
+        return season
+    }
+
+    private fun autoSaveIfRegistered(careerId: Long, force: Boolean = false) {
+        val db = helper.readableDatabase
+        val slot = db.rawQuery("SELECT save_id,autosave_frequency,current_date FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use {
+            if (it.moveToFirst()) Triple(it.getString(0), it.getString(1), if (it.isNull(2)) "" else it.getString(2)) else null
+        } ?: return
+        if (slot.second == "OFF" && !force) return
+        if (!force) {
+            val currentDate = runCatching { java.time.LocalDate.parse(slot.third) }.getOrNull() ?: return
+            val lastDate = db.rawQuery("SELECT payload_json FROM save_event_log WHERE save_id=? AND event_type='SNAPSHOT_CREATED' ORDER BY occurred_at DESC LIMIT 1", arrayOf(slot.first)).use {
+                if (it.moveToFirst()) runCatching {
+                    val text = org.json.JSONObject(it.getString(0)).optString("gameDate")
+                    if (text.isBlank()) null else java.time.LocalDate.parse(text)
+                }.getOrNull() else null
+            }
+            if (lastDate != null) {
+                val days = java.time.temporal.ChronoUnit.DAYS.between(lastDate, currentDate)
+                val requiredDays = when (slot.second) { "DAILY" -> 1L; "WEEKLY" -> 7L; "FORTNIGHTLY" -> 14L; else -> Long.MAX_VALUE }
+                if (days < requiredDays) return
+            }
+        }
+        runCatching { createSaveSnapshot(careerId, true) }
     }
 
     private fun careerScopedTables(db: SQLiteDatabase): List<String> {

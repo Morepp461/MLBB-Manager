@@ -133,7 +133,7 @@ fun DatabaseEditorScreen(
                             differences += "manifest.$key: ${leftManifest.opt(key)} → ${rightManifest.opt(key)}"
                         }
                     }
-                    val collections = listOf("organizations", "owners", "ownership_history", "teams", "players", "player_citizenships", "player_attributes", "heroes", "player_hero_proficiency", "staff", "staff_attributes", "team_staff", "roster_registrations", "sponsors", "competitions")
+                    val collections = listOf("organizations", "owners", "ownership_history", "teams", "players", "player_citizenships", "player_attributes", "heroes", "player_hero_proficiency", "staff", "staff_attributes", "team_staff", "roster_registrations", "sponsors", "competitions", "facilities", "news_items", "rivalries", "awards", "hall_of_fame_entries", "records")
                     collections.forEach { key ->
                         val a = left.optJSONArray(key) ?: org.json.JSONArray()
                         val b = right.optJSONArray(key) ?: org.json.JSONArray()

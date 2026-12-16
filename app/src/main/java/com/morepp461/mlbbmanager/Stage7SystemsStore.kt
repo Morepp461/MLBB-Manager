@@ -23,6 +23,7 @@ data class Stage7NewsItem(val headline: String, val body: String, val category: 
 data class Stage7ValidationIssue(val path: String, val message: String)
 data class Stage7RegenResult(val total: Int, val local: Int, val professionalCountry: Int, val noProfessionalLeague: Int, val seasonNumber: Int, val seed: Long)
 data class SaveSnapshotResult(val saveId: String, val snapshotId: String, val checksumSha256: String, val createdAt: Long)
+data class Stage7PackageSummary(val packageId: String, val version: String, val author: String, val isActive: Boolean, val recordCount: Int)
 
 /**
  * Career-scoped Stage 7 domain operations. All state transitions are transactional and
@@ -51,6 +52,128 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             }
         }
         return result
+    }
+
+    fun availableCommunityPackages(): List<Stage7PackageSummary> {
+        val db = helper.readableDatabase
+        val result = mutableListOf<Stage7PackageSummary>()
+        db.rawQuery("SELECT package_id,version,COALESCE(author,''),is_active FROM database_packages ORDER BY created_at DESC", null).use { cur ->
+            while (cur.moveToNext()) {
+                val packageId = cur.getString(0)
+                var count = 0
+                listOf("organizations","owners","teams","players","heroes","staff","sponsors","competitions").forEach { table ->
+                    count += db.rawQuery("SELECT COUNT(*) FROM \"$table\" WHERE package_id=?", arrayOf(packageId)).use { it.moveToFirst(); it.getInt(0) }
+                }
+                result += Stage7PackageSummary(packageId, cur.getString(1), cur.getString(2), cur.getInt(3) == 1, count)
+            }
+        }
+        return result
+    }
+
+    fun activateCommunityPackage(packageId: String) {
+        helper.activatePackage(packageId)
+    }
+
+    fun deleteCommunityPackage(packageId: String) {
+        val db = helper.writableDatabase
+        require(packageId.isNotBlank())
+        db.beginTransaction()
+        try {
+            val active = db.rawQuery("SELECT is_active FROM database_packages WHERE package_id=?", arrayOf(packageId)).use {
+                require(it.moveToFirst()) { "Package not found" }; it.getInt(0) == 1
+            }
+            require(!active) { "Deactivate a package before deleting it" }
+            val used = listOf("organizations","owners","teams","players","heroes","staff","sponsors","competitions").sumOf { table ->
+                db.rawQuery("SELECT COUNT(*) FROM \"$table\" WHERE package_id=?", arrayOf(packageId)).use { it.moveToFirst(); it.getInt(0) }
+            }
+            require(used == 0) { "Package still owns $used database records; deleting it would break references" }
+            val sourceId = "package:$packageId"
+            db.delete("database_packages", "package_id=?", arrayOf(packageId))
+            db.delete("data_sources", "source_id=?", arrayOf(sourceId))
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        File(appContext.filesDir, "community-packages/$packageId").deleteRecursively()
+    }
+
+    fun exportCommunityPackage(packageId: String, output: OutputStream) {
+        val db = helper.readableDatabase
+        val manifest = db.rawQuery(
+            """SELECT p.version,p.content_schema_version,p.min_game_version,p.max_game_version,p.license_id,
+                      p.author,d.source_name,d.source_url,d.notes
+               FROM database_packages p JOIN data_sources d ON d.source_id=p.source_id WHERE p.package_id=?""",
+            arrayOf(packageId)
+        ).use {
+            require(it.moveToFirst()) { "Package not found" }
+            org.json.JSONObject().put("package_id", packageId).put("version", it.getString(0))
+                .put("content_schema_version", it.getInt(1)).put("min_game_version", it.getString(2))
+                .put("max_game_version", if (it.isNull(3)) org.json.JSONObject.NULL else it.getString(3))
+                .put("license_id", it.getString(4)).put("author", it.getString(5))
+                .put("source_name", it.getString(6)).put("source_url", if (it.isNull(7)) org.json.JSONObject.NULL else it.getString(7))
+                .put("attribution", if (it.isNull(8)) "" else it.getString(8))
+                .put("roster_validation_mode", "CAREER")
+        }
+        val root = org.json.JSONObject().put("manifest", manifest)
+        fun ids(table: String): List<String> {
+            val values = mutableListOf<String>()
+            db.rawQuery("SELECT id FROM \"$table\" WHERE package_id=?", arrayOf(packageId)).use { cur -> while (cur.moveToNext()) values += cur.getString(0) }
+            return values
+        }
+        fun addRows(key: String, table: String, where: String, args: Array<String>) {
+            val array = org.json.JSONArray()
+            db.rawQuery("SELECT * FROM \"$table\" WHERE $where", args).use { cur ->
+                while (cur.moveToNext()) {
+                    val row = org.json.JSONObject()
+                    for (index in 0 until cur.columnCount) {
+                        val name = cur.getColumnName(index)
+                        when (cur.getType(index)) {
+                            Cursor.FIELD_TYPE_NULL -> row.put(name, org.json.JSONObject.NULL)
+                            Cursor.FIELD_TYPE_INTEGER -> row.put(name, cur.getLong(index))
+                            Cursor.FIELD_TYPE_FLOAT -> row.put(name, cur.getDouble(index))
+                            Cursor.FIELD_TYPE_BLOB -> row.put(name, org.json.JSONObject().put("__blob_base64", Base64.encodeToString(cur.getBlob(index), Base64.NO_WRAP)))
+                            else -> row.put(name, cur.getString(index))
+                        }
+                    }
+                    array.put(row)
+                }
+            }
+            root.put(key, array)
+        }
+        fun inClause(values: List<String>): Pair<String, Array<String>> =
+            if (values.isEmpty()) "1=0" to emptyArray() else "IN (${values.joinToString(",") { "?" }})" to values.toTypedArray()
+        addRows("organizations", "organizations", "package_id=?", arrayOf(packageId))
+        addRows("owners", "owners", "package_id=?", arrayOf(packageId))
+        val organizationIds = ids("organizations")
+        val (orgClause, orgArgs) = inClause(organizationIds)
+        addRows("ownership_history", "ownership_history", "organization_id $orgClause", orgArgs)
+        addRows("teams", "teams", "package_id=?", arrayOf(packageId))
+        addRows("players", "players", "package_id=?", arrayOf(packageId))
+        val playerIds = ids("players")
+        val (playerClause, playerArgs) = inClause(playerIds)
+        addRows("player_citizenships", "player_citizenships", "player_id $playerClause", playerArgs)
+        addRows("player_attributes", "player_attributes", "player_id $playerClause", playerArgs)
+        addRows("player_hero_proficiency", "player_hero_proficiency", "player_id $playerClause", playerArgs)
+        addRows("heroes", "heroes", "package_id=?", arrayOf(packageId))
+        addRows("staff", "staff", "package_id=?", arrayOf(packageId))
+        val staffIds = ids("staff")
+        val (staffClause, staffArgs) = inClause(staffIds)
+        addRows("staff_attributes", "staff_attributes", "staff_id $staffClause", staffArgs)
+        val teamIds = ids("teams")
+        val (teamClause, teamArgs) = inClause(teamIds)
+        addRows("team_staff", "team_staff", "team_id $teamClause", teamArgs)
+        addRows("roster_registrations", "roster_registrations", "team_id $teamClause", teamArgs)
+        addRows("sponsors", "sponsors", "package_id=?", arrayOf(packageId))
+        addRows("competitions", "competitions", "package_id=?", arrayOf(packageId))
+        val json = root.toString()
+        ZipOutputStream(output).use { zip ->
+            zip.putNextEntry(ZipEntry("package.json")); zip.write(json.toByteArray(Charsets.UTF_8)); zip.closeEntry()
+            val assetRoot = File(appContext.filesDir, "community-packages/$packageId/assets")
+            if (assetRoot.isDirectory) assetRoot.walkTopDown().filter { it.isFile }.forEach { file ->
+                val relative = file.relativeTo(File(appContext.filesDir, "community-packages/$packageId")).invariantSeparatorsPath
+                require(relative.startsWith("assets/") && !relative.contains("..")) { "Unsafe package asset path" }
+                require(file.length() <= 10L * 1024L * 1024L) { "Package asset exceeds 10 MiB" }
+                zip.putNextEntry(ZipEntry(relative)); file.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
+            }
+        }
     }
 
     fun careerOrganizationId(careerId: Long): String? =

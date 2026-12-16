@@ -44,6 +44,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        runBlocking(Dispatchers.IO) {
+            runCatching { Stage7SystemsStore(applicationContext).use { it.recoverDatabaseIfNeeded() } }
+                .onFailure { android.util.Log.e("MLBBManager", "Automatic save recovery failed", it) }
+        }
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         val store = CareerManagementStore(this)
         val playerStore = PlayerManagementStore(this)
@@ -118,8 +122,11 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
                     onCreate={options ->
                         busy=true; error=null; notice=null
                         scope.launch {
-                            runCatching { withContext(Dispatchers.IO){store.startCareer(options)} }
-                                .onSuccess { home=it; page="CAREER"; notice="Career berhasil dibuat dan disimpan secara lokal."; refresh() }
+                            runCatching {
+                                withContext(Dispatchers.IO) {
+                                    store.startCareer(options).also { created -> worldStore.createSaveSnapshot(created.careerId, true) }
+                                }
+                            }.onSuccess { home=it; page="CAREER"; notice="Career berhasil dibuat dan disimpan secara lokal."; refresh() }
                                 .onFailure { error=it.message ?: "Career gagal dibuat." }
                             busy=false
                         }

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 private val Canvas = Color(0xFF101116)
@@ -36,9 +37,9 @@ private val White = Color(0xFFF4F5F7)
 class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
-        Thread {
+        runBlocking(Dispatchers.IO) {
             runCatching { Stage7SystemsStore(applicationContext).use { it.autosaveAllActiveSaves() } }
-        }.start()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

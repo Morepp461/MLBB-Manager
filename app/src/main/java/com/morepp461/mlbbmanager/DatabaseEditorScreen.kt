@@ -51,6 +51,7 @@ fun DatabaseEditorScreen(
     var exportPackageId by remember { mutableStateOf<String?>(null) }
     var packageJson by remember { mutableStateOf("") }
     var packageAssets by remember { mutableStateOf<Map<String, ByteArray>>(emptyMap()) }
+    var replaceExisting by remember { mutableStateOf(false) }
     var duplicateDialog by remember { mutableStateOf(false) }
     var duplicateId by remember { mutableStateOf("") }
     var comparisonText by remember { mutableStateOf<String?>(null) }
@@ -198,7 +199,7 @@ fun DatabaseEditorScreen(
                 runCatching {
                     withContext(Dispatchers.IO) {
                         val bytes = buildEditedArchiveFor(json, assets)
-                        store.validateCommunityPackage(ByteArrayInputStream(bytes))
+                        store.validateCommunityPackage(ByteArrayInputStream(bytes), replaceExisting)
                         val output = context.contentResolver.openOutputStream(uri) ?: error("Cannot create edited package ZIP")
                         output.use { it.write(bytes) }
                     }
@@ -214,7 +215,7 @@ fun DatabaseEditorScreen(
         scope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
-                    store.validateCommunityPackage(ByteArrayInputStream(buildEditedArchive()))
+                    store.validateCommunityPackage(ByteArrayInputStream(buildEditedArchive()), replaceExisting)
                 }
             }.onSuccess {
                 lastResult = it
@@ -229,13 +230,14 @@ fun DatabaseEditorScreen(
         scope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
-                    store.importCommunityPackage(ByteArrayInputStream(buildEditedArchive()))
+                    store.importCommunityPackage(ByteArrayInputStream(buildEditedArchive()), replaceExisting)
                 }
             }.onSuccess {
                 lastResult = it
                 onMessage("Validated and imported ${it.packageId} v${it.version}.")
                 packageJson = ""
                 packageAssets = emptyMap()
+                replaceExisting = false
                 refreshPackages()
             }.onFailure { onError(it.message ?: "Edited package validation/import failed.") }
             busy = false
@@ -293,8 +295,16 @@ fun DatabaseEditorScreen(
                     OutlinedButton(enabled = !busy, onClick = { validateEditedPackage() }) {
                         Text("VALIDATE WITHOUT IMPORTING")
                     }
+                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(
+                            checked = replaceExisting,
+                            onCheckedChange = { replaceExisting = it },
+                            enabled = !busy
+                        )
+                        Text("REPLACE INSTALLED PACKAGE (only when no career references it)", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                    }
                     Button(enabled = !busy, onClick = { importEditedPackage() }) {
-                        Text(if (busy) "VALIDATING..." else "VALIDATE & IMPORT EDITED PACKAGE")
+                        Text(if (busy) "VALIDATING..." else if (replaceExisting) "VALIDATE & REPLACE INSTALLED PACKAGE" else "VALIDATE & IMPORT EDITED PACKAGE")
                     }
                 }
             }

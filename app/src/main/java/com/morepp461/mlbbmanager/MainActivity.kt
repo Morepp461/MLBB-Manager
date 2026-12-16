@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -97,6 +98,7 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
     CompositionLocalProvider(LocalUiLanguage provides if (home?.primaryLanguageName?.contains("Indones", ignoreCase = true) == true) "id" else "en") {
     Row(Modifier.fillMaxSize().background(Canvas)) {
         Column(Modifier.width(190.dp).fillMaxHeight().background(Panel).padding(14.dp).verticalScroll(rememberScrollState()), verticalArrangement=Arrangement.spacedBy(7.dp)) {
+            Image(painter = painterResource(R.drawable.mlbb_manager_logo), contentDescription = "MLBB Manager logo", modifier = Modifier.fillMaxWidth().height(112.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
             UiText("MLBB",color=Accent,fontSize=14.sp,fontWeight=FontWeight.Black)
             UiText("MANAGER",color=White,fontSize=22.sp,fontWeight=FontWeight.Black)
             UiText("GENERAL MANAGER CAREER",color=Muted,fontSize=9.sp)

@@ -88,6 +88,24 @@ class Stage7SystemsStoreTest {
         val context = context()
         val (careerId, organizationId) = createCareer(context)
         val db = GameDatabase(context).writableDatabase
+        val now = System.currentTimeMillis()
+        val managerId = "retirement-manager:$careerId"
+        db.insertOrThrow("manager_profiles", null, ContentValues().apply {
+            put("id", managerId); put("display_name", "Retirement QA Manager"); put("country_id", "ID")
+            put("background_key", "BALANCED"); put("difficulty", "Medium")
+        })
+        db.insertOrThrow("career_context", null, ContentValues().apply {
+            put("career_id", careerId); put("manager_id", managerId); put("career_mode", "TAKE_JOB")
+            put("current_organization_id", organizationId); put("employment_status", "EMPLOYED")
+            put("background_key", "BALANCED"); put("background_effects_json", "{}")
+            put("board_confidence", 50); put("creation_step", 2); put("created_at", now)
+        })
+        db.insertOrThrow("save_slots", null, ContentValues().apply {
+            put("save_id", "career-$careerId"); put("career_id", careerId); put("display_name", "Retirement QA")
+            put("database_package_version", "bundled"); put("engine_version", "stage7-test")
+            put("ruleset_snapshot_version", "baseline"); put("current_date", java.time.LocalDate.now().toString())
+            put("season_number", 1); put("last_saved_at", now); put("archive_status", "ACTIVE")
+        })
         val teamId = db.rawQuery(
             "SELECT id FROM teams WHERE organization_id=? AND team_type='FIRST' AND is_active=1",
             arrayOf(organizationId)

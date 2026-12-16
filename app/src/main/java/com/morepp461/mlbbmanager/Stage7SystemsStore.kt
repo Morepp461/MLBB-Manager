@@ -1130,6 +1130,68 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
         runCatching { createSaveSnapshot(careerId, true) }
     }
 
+    private fun hasColumn(db: SQLiteDatabase, table: String, column: String): Boolean =
+        db.rawQuery("PRAGMA table_info(\"$table\")", null).use { cursor ->
+            var found = false
+            while (cursor.moveToNext()) if (cursor.getString(1) == column) found = true
+            found
+        }
+
+    private fun snapshotSelection(
+        db: SQLiteDatabase, table: String, careerId: Long, managerId: String?
+    ): Pair<String?, Array<String>> = when {
+        table == "careers" -> "id=?" to arrayOf(careerId.toString())
+        hasColumn(db, table, "career_id") -> "career_id=?" to arrayOf(careerId.toString())
+        hasColumn(db, table, "manager_id") -> "manager_id=?" to arrayOf(managerId.orEmpty())
+        table == "manager_profiles" -> "id=?" to arrayOf(managerId.orEmpty())
+        table == "manager_contract_terms" -> "contract_id IN (SELECT id FROM manager_contracts WHERE manager_id=?)" to arrayOf(managerId.orEmpty())
+        else -> null to emptyArray()
+    }
+
+    private fun worldSnapshotTables(db: SQLiteDatabase): List<String> {
+        val protected = setOf(
+            "official_competition_slots", "competition_rules", "official_competition_rules",
+            "team_slots", "official_slots", "slot_configuration", "qualification_slots",
+            "registration_eligibility_rules", "competition_format_profiles",
+            "database_packages", "data_sources", "regions", "countries", "languages",
+            "game_roles", "heroes", "competitions", "migration_history",
+            "save_catalog", "save_snapshots", "save_event_log", "editor_package_revisions",
+            "android_metadata"
+        )
+        val result = mutableListOf<String>()
+        db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name", null).use { cursor ->
+            while (cursor.moveToNext()) {
+                val table = cursor.getString(0)
+                if (table !in protected) result += table
+            }
+        }
+        return result
+    }
+
+    private fun syncSaveCatalog(db: SQLiteDatabase, careerId: Long, savedAt: Long = System.currentTimeMillis()) {
+        val values = db.rawQuery(
+            """SELECT ss.save_id,ss.display_name,COALESCE(mp.display_name,''),
+                      COALESCE(o.name,c.organization_name,'Unemployed'),COALESCE(ss.current_date,''),
+                      ss.season_number,ss.archive_status
+               FROM save_slots ss JOIN careers c ON c.id=ss.career_id
+               LEFT JOIN career_context cc ON cc.career_id=ss.career_id
+               LEFT JOIN manager_profiles mp ON mp.id=cc.manager_id
+               LEFT JOIN organizations o ON o.id=cc.current_organization_id
+               WHERE ss.career_id=?""",
+            arrayOf(careerId.toString())
+        ).use { cursor ->
+            require(cursor.moveToFirst()) { "Cannot update catalog for an unregistered save slot" }
+            ContentValues().apply {
+                put("save_id", cursor.getString(0)); put("career_id", careerId)
+                put("display_name", cursor.getString(1)); put("manager_name", cursor.getString(2))
+                put("organization_name", cursor.getString(3)); put("current_date", cursor.getString(4))
+                put("season_number", cursor.getInt(5)); put("last_saved_at", savedAt)
+                put("archive_status", cursor.getString(6))
+            }
+        }
+        db.insertWithOnConflict("save_catalog", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
     private fun careerScopedTables(db: SQLiteDatabase): List<String> {
         val protected = setOf("official_competition_slots", "competition_rules", "official_competition_rules", "team_slots", "official_slots", "slot_configuration", "qualification_slots", "registration_eligibility_rules")
         val result = mutableListOf<String>()

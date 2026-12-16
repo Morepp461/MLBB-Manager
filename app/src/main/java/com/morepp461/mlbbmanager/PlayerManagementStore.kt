@@ -339,8 +339,8 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   val pot=db.rawQuery("SELECT potential FROM player_development_profiles WHERE player_id=?",arrayOf(player)).use{c->require(c.moveToFirst()){"Profil pemain tidak ditemukan."};c.getInt(0)}
   val id="scout:"+UUID.randomUUID();val margin=if(NativeBridge.isAvailable) NativeBridge.scoutingUncertainty(55) else 10
   db.insertOrThrow("scouting_reports",null,ContentValues().apply{put("id",id);put("career_id",career);put("player_id",player);putNull("scout_staff_id");put("potential_min",(pot-margin).coerceAtLeast(1));put("potential_max",(pot+margin).coerceAtMost(100));put("confidence",55);put("notes","Estimasi scouting; bukan potential pasti.");put("created_at",System.currentTimeMillis())})
-  return id
   autosaveCareerIfRegistered(career)
+  return id
  }
  fun training(career:Long,team:String,player:String,focus:String="micro",intensity:String="NORMAL"):Int {
   val orgId=org(career);val db=writableDatabase;require(teamOrg(db,team,orgId)){"Tim tidak valid."}

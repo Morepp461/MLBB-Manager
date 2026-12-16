@@ -16,7 +16,13 @@ data class SquadScreenData(val teams:List<SquadTeam>,val selected:SquadTeam?,val
 data class SquadWarning(val count:Int,val missingRoles:List<String>,val sizeWarning:String?)
 
 class PlayerManagementStore(context:Context):GameDatabase(context) {
+ private val appContext=context.applicationContext
  init { Stage4Schema.ensure(writableDatabase) }
+ private fun autosaveCareerIfRegistered(careerId:Long) {
+  val registered=runCatching { readableDatabase.rawQuery("SELECT 1 FROM save_slots WHERE career_id=? AND archive_status='ACTIVE' LIMIT 1",arrayOf(careerId.toString())).use { it.moveToFirst() } }.getOrDefault(false)
+  if(registered) runCatching { Stage7SystemsStore(appContext).use { it.createSaveSnapshot(careerId,true) } }
+   .onFailure { android.util.Log.e("MLBBManager","Career autosave failed after a management transaction",it) }
+ }
  private fun org(career:Long):String=readableDatabase.rawQuery("SELECT current_organization_id FROM career_context WHERE career_id=? AND employment_status='EMPLOYED'",arrayOf(career.toString())).use { c -> require(c.moveToFirst()&&!c.isNull(0)){"GM harus sedang bekerja di organisasi."};c.getString(0) }
  fun teams(career:Long):List<SquadTeam> {
   val result=mutableListOf<SquadTeam>();val orgId=org(career)
@@ -41,6 +47,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   val primary=db.rawQuery("SELECT primary_role_id FROM players WHERE id=?",arrayOf(player)).use{c->require(c.moveToFirst());if(c.isNull(0))null else c.getString(0)}
   require(primary!=role){"Role sekunder tidak boleh sama dengan role utama."}
   db.insertWithOnConflict("player_secondary_roles",null,ContentValues().apply{put("player_id",player);put("role_id",role);put("effectiveness_penalty",penalty)},SQLiteDatabase.CONFLICT_REPLACE)
+  autosaveCareerIfRegistered(career)
  }
  fun secondaryRoles(player:String):List<String> {
   val result=mutableListOf<String>()
@@ -76,6 +83,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    substitutes.forEach{(role,player)->db.insertOrThrow("team_lineup_members",null,ContentValues().apply{put("team_id",team);put("player_id",player);put("role_key",role);put("member_type","SUBSTITUTE");put("sort_order",roles.indexOf(role)+1);put("updated_at",now)})}
    db.setTransactionSuccessful()
   }finally{db.endTransaction()}
+  autosaveCareerIfRegistered(career)
  }
 
  fun externalPlayers(career:Long):List<SquadPlayer> {
@@ -99,10 +107,12 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.insertOrThrow("player_contract_terms",null,ContentValues().apply{put("contract_id",id);put("contract_seasons",seasons);put("status","ACTIVE");put("signed_at",now)})
    db.setTransactionSuccessful()
   }finally{db.endTransaction()}
+  autosaveCareerIfRegistered(career)
  }
  fun rejectPlayerContractOffer(career:Long,offer:String) {
   val orgId=org(career);val now=System.currentTimeMillis()
   require(writableDatabase.update("player_contract_negotiations",ContentValues().apply{put("status","REJECTED")},"id=? AND career_id=? AND organization_id=? AND status='PENDING' AND expires_at>=?",arrayOf(offer,career.toString(),orgId,now.toString()))==1){"Offer tidak ditemukan, kedaluwarsa, atau bukan milik career aktif."}
+  autosaveCareerIfRegistered(career)
  }
 
  fun availablePlayers():List<SquadPlayer> {
@@ -143,6 +153,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.insertOrThrow("player_contract_terms",null,ContentValues().apply{put("contract_id",cid);put("contract_seasons",seasons);put("status","ACTIVE");put("signed_at",now)})
    membership(db,team,player,now,"PERMANENT","SIGNING");db.setTransactionSuccessful()
   } finally {db.endTransaction()}
+  autosaveCareerIfRegistered(career)
  }
  fun promote(career:Long,player:String,firstTeam:String) {
   val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis()
@@ -156,6 +167,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE team_id=? AND player_id=? AND left_at IS NULL",arrayOf(now,source.first,player));db.execSQL("UPDATE player_training_plans SET is_active=0,updated_at=? WHERE player_id=? AND team_id=? AND is_active=1",arrayOf(now,player,source.first))
    membership(db,firstTeam,player,now,"PERMANENT","ACADEMY_PROMOTION");db.setTransactionSuccessful()
   } finally {db.endTransaction()}
+  autosaveCareerIfRegistered(career)
  }
  fun release(career:Long,team:String,player:String) {
   val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis()
@@ -167,6 +179,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.execSQL("UPDATE player_contract_terms SET status='TERMINATED' WHERE contract_id IN (SELECT id FROM contracts WHERE player_id=? AND organization_id=? AND ends_at>=?)",arrayOf(player,orgId,now.toString()))
    db.setTransactionSuccessful()
   } finally {db.endTransaction()}
+  autosaveCareerIfRegistered(career)
  }
 
  fun offerPlayerContract(career:Long,player:String,salary:Long,seasons:Int,buyout:Long?=null):String {
@@ -174,6 +187,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   val orgId=org(career);val id="contract-offer:"+UUID.randomUUID();val now=System.currentTimeMillis()
   writableDatabase.insertOrThrow("player_contract_negotiations",null,ContentValues().apply{put("id",id);put("career_id",career);put("player_id",player);put("organization_id",orgId);put("salary_usd",salary);put("contract_seasons",seasons);if(buyout==null)putNull("buyout_usd")else put("buyout_usd",buyout);put("status","PENDING");put("created_at",now);put("expires_at",now+7L*86400000L)})
   return id
+  autosaveCareerIfRegistered(career)
  }
  fun contractOffers(career:Long):List<SquadContractOffer> {
   val orgId=org(career);val now=System.currentTimeMillis();val db=writableDatabase
@@ -198,6 +212,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    membership(db,team,row[1],now,"PERMANENT","CONTRACT_NEGOTIATION")
    db.update("player_contract_negotiations",ContentValues().apply{put("status","ACCEPTED")},"id=?",arrayOf(offer));db.setTransactionSuccessful()
   }finally{db.endTransaction()}
+  autosaveCareerIfRegistered(career)
  }
  fun transferPlayer(career:Long,player:String,team:String,fee:Long,salary:Long,seasons:Int,buyout:Long?=null) {
   require(fee>=0&&salary>=0&&(if(NativeBridge.isAvailable) NativeBridge.validateContractSeasons(seasons) else seasons in 1..6)&&(buyout==null||buyout>=0)){"Term transfer tidak valid."}
@@ -215,6 +230,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.insertOrThrow("player_contract_terms",null,ContentValues().apply{put("contract_id",cid);put("contract_seasons",seasons);put("status","ACTIVE");put("signed_at",now)})
    membership(db,team,player,now,"PERMANENT","TRANSFER_IN");db.setTransactionSuccessful()
   }finally{db.endTransaction()}
+  autosaveCareerIfRegistered(career)
  }
  fun loanPlayer(career:Long,player:String,team:String,fee:Long,wageShare:Int,seasons:Int,option:Long?=null) {
   require(fee>=0&&wageShare in 0..100&&(if(NativeBridge.isAvailable) NativeBridge.validateContractSeasons(seasons) else seasons in 1..6)&&(option==null||option>=0)){"Term loan tidak valid."}
@@ -229,6 +245,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.execSQL("UPDATE team_roster_memberships SET left_at=? WHERE team_id=? AND player_id=? AND left_at IS NULL",arrayOf(now,source.first.second,player));db.delete("team_lineup_members","team_id=? AND player_id=?",arrayOf(source.first.second,player));db.execSQL("UPDATE player_training_plans SET is_active=0,updated_at=? WHERE player_id=? AND team_id=? AND is_active=1",arrayOf(now,player,source.first.second))
    membership(db,team,player,now,"LOAN","LOAN_IN");db.setTransactionSuccessful()
   }finally{db.endTransaction()}
+  autosaveCareerIfRegistered(career)
  }
  fun returnLoan(career:Long,loanId:String) {
   val db=writableDatabase;val now=System.currentTimeMillis();db.beginTransaction()
@@ -241,6 +258,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.execSQL("UPDATE loans SET returned_at=? WHERE id=? AND returned_at IS NULL",arrayOf(now,loanId))
    membership(db,parentTeam,row.first,now,"PERMANENT","LOAN_RETURN");db.setTransactionSuccessful()
   }finally{db.endTransaction()}
+  autosaveCareerIfRegistered(career)
  }
 
 
@@ -269,6 +287,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.insertOrThrow("team_staff",null,ContentValues().apply{put("team_id",team);put("staff_id",staffId);put("role",specialization);put("starts_at",now)})
    db.setTransactionSuccessful()
   }finally{db.endTransaction()}
+  autosaveCareerIfRegistered(career)
  }
  fun hireStaff(career:Long,name:String,specialization:String,team:String,salary:Long=0,seasons:Int=2) {
   require(name.trim().length in 2..80&&salary>=0&&seasons in 1..6){"Data staf tidak valid."}
@@ -284,6 +303,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.insertOrThrow("team_staff",null,ContentValues().apply{put("team_id",team);put("staff_id",id);put("role",specialization);put("starts_at",now)})
    db.setTransactionSuccessful()
   } finally {db.endTransaction()}
+  autosaveCareerIfRegistered(career)
  }
  fun staff(career:Long):List<SquadStaff> {
   val result=mutableListOf<SquadStaff>();val orgId=org(career)
@@ -300,6 +320,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.insertOrThrow("team_staff",null,ContentValues().apply{put("team_id",team);put("staff_id",staffId);put("role",specialization);put("starts_at",now)})
    db.setTransactionSuccessful()
   } finally {db.endTransaction()}
+  autosaveCareerIfRegistered(career)
  }
  fun releaseStaff(career:Long,staffId:String) {
   val orgId=org(career);val db=writableDatabase;val now=System.currentTimeMillis()
@@ -311,6 +332,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.execSQL("UPDATE staff_contract_terms SET terminated_at=? WHERE staff_id=? AND organization_id=? AND terminated_at IS NULL",arrayOf(now,staffId,orgId))
    db.setTransactionSuccessful()
   } finally {db.endTransaction()}
+  autosaveCareerIfRegistered(career)
  }
  fun scout(career:Long,player:String):String {
   org(career);val db=writableDatabase
@@ -318,6 +340,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
   val id="scout:"+UUID.randomUUID();val margin=if(NativeBridge.isAvailable) NativeBridge.scoutingUncertainty(55) else 10
   db.insertOrThrow("scouting_reports",null,ContentValues().apply{put("id",id);put("career_id",career);put("player_id",player);putNull("scout_staff_id");put("potential_min",(pot-margin).coerceAtLeast(1));put("potential_max",(pot+margin).coerceAtMost(100));put("confidence",55);put("notes","Estimasi scouting; bukan potential pasti.");put("created_at",System.currentTimeMillis())})
   return id
+  autosaveCareerIfRegistered(career)
  }
  fun training(career:Long,team:String,player:String,focus:String="micro",intensity:String="NORMAL"):Int {
   val orgId=org(career);val db=writableDatabase;require(teamOrg(db,team,orgId)){"Tim tidak valid."}
@@ -336,22 +359,26 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.insertOrThrow("player_training_sessions",null,ContentValues().apply{put("id","session:"+UUID.randomUUID());put("plan_id",plan);put("player_id",player);put("focus_key",focus);put("intensity",intensity);put("attribute_delta",gain);put("fatigue_delta",fatigue);put("outcome",if(gain>0)"IMPROVED" else "MAINTAINED");put("occurred_at",now)})
    db.setTransactionSuccessful();return gain
   }finally{db.endTransaction()}
+  autosaveCareerIfRegistered(career)
  }
  fun recover(career:Long,team:String,player:String){
   val orgId=org(career);val db=writableDatabase
   require(teamOrg(db,team,orgId) && db.rawQuery("SELECT 1 FROM team_roster_memberships WHERE team_id=? AND player_id=? AND left_at IS NULL",arrayOf(team,player)).use{it.moveToFirst()}){"Pemain bukan anggota roster organisasi aktif."}
   val fatigue=if(NativeBridge.isAvailable) NativeBridge.recoveryFatigueDelta() else 15
   db.execSQL("UPDATE player_development_profiles SET fatigue=MAX(0,fatigue-?),burnout=MAX(0,burnout-2),updated_at=? WHERE player_id=?",arrayOf(fatigue,System.currentTimeMillis(),player))
+  autosaveCareerIfRegistered(career)
  }
  fun cancelScrim(career:Long,id:String) {
   val orgId=org(career);val db=writableDatabase
   val changed=db.update("scrim_sessions",ContentValues().apply{put("status","CANCELLED")},"id=? AND career_id=? AND status='PLANNED' AND team_id IN (SELECT id FROM teams WHERE organization_id=?)",arrayOf(id,career.toString(),orgId))
   require(changed==1){"Scrim tidak ditemukan atau tidak dapat dibatalkan."}
+  autosaveCareerIfRegistered(career)
  }
  fun scrim(career:Long,team:String,opponent:String,games:Int,focus:String="GENERAL") {
   val orgId=org(career);require(teamOrg(writableDatabase,team,orgId)){"Tim tidak valid."}
   require(opponent.trim().length in 2..100&&games in 1..10&&focus in listOf("GENERAL","MECHANICS","MACRO","TEAMFIGHT","OBJECTIVES")){"Detail scrim tidak valid."}
   writableDatabase.insertOrThrow("scrim_sessions",null,ContentValues().apply{put("id","scrim:"+UUID.randomUUID());put("career_id",career);put("team_id",team);put("opponent_name",opponent.trim());put("game_count",games);put("focus_key",focus);put("scheduled_at",System.currentTimeMillis()+86400000L);put("status","PLANNED");put("created_at",System.currentTimeMillis())})
+  autosaveCareerIfRegistered(career)
  }
  fun finishScrim(career:Long,id:String,result:String="WIN") {
   require(result in listOf("WIN","DRAW","LOSS")){"Hasil scrim tidak valid."}
@@ -365,6 +392,7 @@ class PlayerManagementStore(context:Context):GameDatabase(context) {
    db.insertOrThrow("chemistry_events",null,ContentValues().apply{put("id","chem:"+UUID.randomUUID());put("team_id",team);put("event_type","SCRIM_COMPLETED");put("delta",chemistryDelta);put("details","Scrim result "+result);put("occurred_at",now)})
    db.setTransactionSuccessful()
   }finally{db.endTransaction()}
+  autosaveCareerIfRegistered(career)
  }
  fun warnings(team:String):SquadWarning {
   val count=roster(team).size

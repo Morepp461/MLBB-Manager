@@ -1,15 +1,18 @@
 package com.morepp461.mlbbmanager
 
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
@@ -47,6 +50,9 @@ fun DatabaseEditorScreen(
     var exportPackageId by remember { mutableStateOf<String?>(null) }
     var packageJson by remember { mutableStateOf("") }
     var packageAssets by remember { mutableStateOf<Map<String, ByteArray>>(emptyMap()) }
+    var duplicateDialog by remember { mutableStateOf(false) }
+    var duplicateId by remember { mutableStateOf("") }
+    var comparisonText by remember { mutableStateOf<String?>(null) }
     fun refreshPackages() {
         scope.launch {
             runCatching { withContext(Dispatchers.IO) { store.availableCommunityPackages() } }
@@ -90,6 +96,59 @@ fun DatabaseEditorScreen(
             }
         }
     }
+    val assetPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0) else null
+                    } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "asset.png"
+                    val safeName = name.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._-]"), "_")
+                    require(safeName.substringAfterLast('.', "").lowercase() in setOf("png", "jpg", "jpeg", "webp")) { "Only PNG, JPG and WebP assets are supported." }
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Cannot read selected asset")
+                    require(bytes.size <= 10 * 1024 * 1024) { "Asset exceeds 10 MiB." }
+                    "assets/$safeName" to bytes
+                }
+            }.onSuccess { (path, bytes) ->
+                packageAssets = packageAssets + (path to bytes)
+                onMessage("Added $path (${bytes.size} bytes).")
+            }.onFailure { onError(it.message ?: "Asset could not be added.") }
+        }
+    }
+    val comparePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val input = context.contentResolver.openInputStream(uri) ?: error("Cannot open comparison package")
+                    val other = input.use { CommunityPackageArchiveReader.read(it) }
+                    val left = org.json.JSONObject(packageJson)
+                    val right = org.json.JSONObject(other.json)
+                    val differences = mutableListOf<String>()
+                    val leftManifest = left.optJSONObject("manifest") ?: org.json.JSONObject()
+                    val rightManifest = right.optJSONObject("manifest") ?: org.json.JSONObject()
+                    val manifestKeys = (leftManifest.keys().asSequence().toSet() + rightManifest.keys().asSequence().toSet()).sorted()
+                    manifestKeys.forEach { key ->
+                        if (leftManifest.opt(key)?.toString() != rightManifest.opt(key)?.toString()) {
+                            differences += "manifest.$key: ${leftManifest.opt(key)} → ${rightManifest.opt(key)}"
+                        }
+                    }
+                    val collections = listOf("organizations", "owners", "ownership_history", "teams", "players", "player_citizenships", "player_attributes", "heroes", "player_hero_proficiency", "staff", "staff_attributes", "team_staff", "roster_registrations", "sponsors", "competitions")
+                    collections.forEach { key ->
+                        val a = left.optJSONArray(key) ?: org.json.JSONArray()
+                        val b = right.optJSONArray(key) ?: org.json.JSONArray()
+                        val aRows = (0 until a.length()).map { a.getJSONObject(it) }.associateBy { it.optString("id").ifBlank { it.optString("player_id") + "|" + it.optString("attribute_key") } }
+                        val bRows = (0 until b.length()).map { b.getJSONObject(it) }.associateBy { it.optString("id").ifBlank { it.optString("player_id") + "|" + it.optString("attribute_key") } }
+                        val added = (bRows.keys - aRows.keys).size
+                        val removed = (aRows.keys - bRows.keys).size
+                        val changed = (aRows.keys intersect bRows.keys).count { aRows[it].toString() != bRows[it].toString() }
+                        if (added + removed + changed > 0) differences += "$key: +$added / -$removed / changed $changed"
+                    }
+                    if (differences.isEmpty()) "No manifest or record differences found." else differences.joinToString("\n")
+                }
+            }.onSuccess { comparisonText = it }
+                .onFailure { onError(it.message ?: "Package comparison failed.") }
+        }
+    }
     val draftPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
             runCatching {
@@ -100,6 +159,14 @@ fun DatabaseEditorScreen(
             }.onSuccess { onMessage("Package JSON draft saved.") }
                 .onFailure { onError(it.message ?: "Draft save failed.") }
         }
+    }
+    fun buildEditedArchiveFor(json: String, assets: Map<String, ByteArray>): ByteArray {
+        val buffer = ByteArrayOutputStream()
+        ZipOutputStream(buffer).use { zip ->
+            zip.putNextEntry(ZipEntry("package.json")); zip.write(json.toByteArray(Charsets.UTF_8)); zip.closeEntry()
+            assets.toSortedMap().forEach { (path, bytes) -> zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry() }
+        }
+        return buffer.toByteArray()
     }
     fun buildEditedArchive(): ByteArray {
         val buffer = ByteArrayOutputStream()
@@ -171,6 +238,14 @@ fun DatabaseEditorScreen(
                     OutlinedButton(enabled = !busy, onClick = { draftPicker.launch("mlbb-community-package.json") }) {
                         Text("SAVE JSON DRAFT")
                     }
+                    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(enabled = !busy, onClick = { assetPicker.launch(arrayOf("image/png", "image/jpeg", "image/webp")) }) { Text("ADD IMAGE ASSET") }
+                        OutlinedButton(enabled = !busy, onClick = { comparePicker.launch(arrayOf("application/zip", "application/x-zip-compressed")) }) { Text("COMPARE ZIP") }
+                        OutlinedButton(enabled = !busy, onClick = {
+                            duplicateId = runCatching { org.json.JSONObject(packageJson).getJSONObject("manifest").getString("package_id") + ".copy" }.getOrDefault("community.copy")
+                            duplicateDialog = true
+                        }) { Text("DUPLICATE") }
+                    }
                     OutlinedButton(enabled = !busy, onClick = { validateEditedPackage() }) {
                         Text("VALIDATE WITHOUT IMPORTING")
                     }
@@ -227,5 +302,49 @@ fun DatabaseEditorScreen(
             }
         }
         Text("Competition rules, qualification logic and official team-slot counts remain immutable to community packages.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+    }
+    if (duplicateDialog) {
+        AlertDialog(
+            onDismissRequest = { duplicateDialog = false },
+            title = { Text("Duplicate community package") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Choose a new unique package ID. Existing author, source and license provenance will be preserved.")
+                    OutlinedTextField(value = duplicateId, onValueChange = { duplicateId = it }, label = { Text("New package ID") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    val duplicated = runCatching {
+                        val root = org.json.JSONObject(packageJson)
+                        root.getJSONObject("manifest").put("package_id", duplicateId.trim())
+                        root.toString()
+                    }.getOrElse { onError(it.message ?: "Package JSON is invalid."); return@TextButton }
+                    busy = true
+                    scope.launch {
+                        runCatching {
+                            withContext(Dispatchers.IO) {
+                                store.validateCommunityPackage(ByteArrayInputStream(buildEditedArchiveFor(duplicated, packageAssets)))
+                            }
+                        }.onSuccess {
+                            packageJson = duplicated
+                            lastResult = it
+                            onMessage("Duplicate package draft created. Export its ZIP to save it.")
+                            duplicateDialog = false
+                        }.onFailure { onError(it.message ?: "Duplicate package validation failed.") }
+                        busy = false
+                    }
+                }) { Text("DUPLICATE") }
+            },
+            dismissButton = { TextButton(onClick = { duplicateDialog = false }) { Text("CANCEL") } }
+        )
+    }
+    comparisonText?.let { result ->
+        AlertDialog(
+            onDismissRequest = { comparisonText = null },
+            title = { Text("Package comparison") },
+            text = { Text(result) },
+            confirmButton = { TextButton(onClick = { comparisonText = null }) { Text("CLOSE") } }
+        )
     }
 }

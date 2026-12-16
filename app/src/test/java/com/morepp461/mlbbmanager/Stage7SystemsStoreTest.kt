@@ -221,4 +221,46 @@ class Stage7SystemsStoreTest {
         store.close()
     }
 
+
+    @Test
+    fun seasonEvaluationBuildsAwardsRecordsAndHistoryFromRealMatchRows() {
+        val context = context()
+        val (careerId, _) = createCareer(context)
+        val db = GameDatabase(context).writableDatabase
+        val fixtureId = db.rawQuery("SELECT id FROM fixtures ORDER BY id LIMIT 1", null).use { assertTrue(it.moveToFirst()); it.getString(0) }
+        val teams = db.rawQuery("SELECT id FROM teams WHERE is_active=1 ORDER BY id LIMIT 2", null).use {
+            assertTrue(it.moveToFirst()); val first = it.getString(0); assertTrue(it.moveToNext()); first to it.getString(0)
+        }
+        val playerId = db.rawQuery("SELECT id FROM players WHERE is_active=1 ORDER BY id LIMIT 1", null).use { assertTrue(it.moveToFirst()); it.getString(0) }
+        val heroId = db.rawQuery("SELECT id FROM heroes WHERE is_active=1 ORDER BY id LIMIT 1", null).use { assertTrue(it.moveToFirst()); it.getString(0) }
+        val now = System.currentTimeMillis()
+        db.insertOrThrow("match_series", null, ContentValues().apply {
+            put("id", "qa-season-series"); put("fixture_id", fixtureId); putNull("bracket_node_id")
+            putNull("national_event_match_id"); putNull("national_bracket_node_id"); put("career_id", careerId)
+            put("home_team_id", teams.first); put("away_team_id", teams.second); put("winner_team_id", teams.first)
+            put("best_of", 3); put("home_wins", 2); put("away_wins", 0); put("seed", 77)
+            put("engine_version", "test"); put("ruleset_version", "test"); put("input_snapshot_json", "{}"); put("created_at", now)
+        })
+        repeat(3) { index ->
+            val gameId = "qa-season-game-$index"
+            db.insertOrThrow("match_games", null, ContentValues().apply {
+                put("id", gameId); put("series_id", "qa-season-series"); put("game_number", index + 1)
+                put("seed", index.toLong()); put("winner_team_id", teams.first); put("duration_minutes", 20)
+                put("home_score", 10); put("away_score", 4); put("created_at", now + index)
+            })
+            db.insertOrThrow("match_player_stats", null, ContentValues().apply {
+                put("game_id", gameId); put("player_id", playerId); put("team_id", teams.first); put("hero_id", heroId)
+                put("kills", 8 + index); put("deaths", 1); put("assists", 10); put("gold", 12000)
+                put("damage", 40000); put("rating", 90 + index)
+            })
+        }
+        val store = Stage7SystemsStore(context)
+        store.registerSaveSlot("season-$careerId", careerId, "Season QA", "bundled", "stage7-world-v1", "baseline", "2026-12-16", 1)
+        assertEquals(3, store.evaluateSeasonHistory(careerId))
+        assertEquals(3, db.rawQuery("SELECT COUNT(*) FROM world_awards WHERE career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(2, db.rawQuery("SELECT COUNT(*) FROM world_records WHERE career_id=? AND entity_id=?", arrayOf(careerId.toString(), playerId)).use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='SEASON_HISTORY_EVALUATED'", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) })
+        store.close()
+    }
+
 }

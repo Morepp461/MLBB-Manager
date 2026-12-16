@@ -65,6 +65,15 @@ class PackageArchiveCodecTest {
         file.delete()
     }
 
+    @Test fun validatesFacilitiesAndHistoricalCommunityContent() {
+        val input = """{"manifest":{"package_id":"community.history","version":"1.0.0","content_schema_version":1,"min_game_version":"0.1.0","license_id":"CC0-1.0","source_name":"QA fixture","author":"QA"},"organizations":[{"id":"org-a","name":"Organization A"},{"id":"org-b","name":"Organization B"}],"players":[{"id":"player-a","display_name":"Player A"}],"facilities":[{"id":"facility-a","organization_id":"org-a","facility_type":"TRAINING","level":2,"condition_percent":90}],"news_items":[{"id":"news-a","headline":"A headline","category":"WORLD","published_at":1760000000,"organization_id":"org-a"}],"rivalries":[{"id":"rivalry-a","organization_a_id":"org-a","organization_b_id":"org-b","intensity":75,"is_permanent":false,"created_at":1760000000}],"awards":[{"id":"award-a","name":"Season MVP","recipient_type":"PLAYER","recipient_id":"player-a","awarded_at":1760000000}],"hall_of_fame_entries":[{"id":"hof-a","subject_type":"PLAYER","subject_id":"player-a","category":"LEGEND","score":90.5,"recorded_at":1760000000}],"records":[{"id":"record-a","record_key":"MOST_WINS","subject_type":"PLAYER","subject_id":"player-a","value":12,"achieved_at":1760000000}]}"""
+        assertTrue(PackageArchiveCodec.validate(input).toString(), PackageArchiveCodec.validate(input).isEmpty())
+        val summary = PackageArchiveCodec.sectionSummary(input, emptyMap())
+        assertEquals(1, summary["facilities"])
+        assertEquals(1, summary["awards"])
+        assertEquals(1, summary["records"])
+    }
+
     @Test fun rejectsPathTraversal() {
         val file = File.createTempFile("mlbb-malformed", ".zip")
         ZipOutputStream(file.outputStream()).use { zip ->

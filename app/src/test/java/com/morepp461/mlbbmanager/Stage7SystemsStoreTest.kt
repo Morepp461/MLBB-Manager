@@ -245,6 +245,39 @@ class Stage7SystemsStoreTest {
     }
 
     @Test
+    fun debtRestructuringPersistsRevisedPaymentScheduleAndNews() {
+        val context = context()
+        val (careerId, organizationId) = createCareer(context)
+        val store = Stage7SystemsStore(context)
+        val start = 1_800_000_000_000L
+        val debtId = store.createDebt(
+            careerId, organizationId, "Restructuring Bank", 250_000L, 750, 8_000L,
+            start, start + 365L * 86_400_000L
+        )
+        val revisedMaturity = start + 730L * 86_400_000L
+        store.restructureDebt(careerId, debtId, 4_000L, revisedMaturity, start + 30L * 86_400_000L)
+        val db = GameDatabase(context).readableDatabase
+        val terms = db.rawQuery(
+            "SELECT payment_usd,maturity_at,status FROM organization_debts WHERE career_id=? AND id=?",
+            arrayOf(careerId.toString(), debtId)
+        ).use {
+            assertTrue(it.moveToFirst())
+            Triple(it.getLong(0), it.getLong(1), it.getString(2))
+        }
+        assertEquals(4_000L, terms.first)
+        assertEquals(revisedMaturity, terms.second)
+        assertEquals("RESTRUCTURED", terms.third)
+        assertEquals(1, db.rawQuery(
+            "SELECT COUNT(*) FROM world_news WHERE career_id=? AND source_event_id=? AND headline='Debt restructuring approved'",
+            arrayOf(careerId.toString(), debtId)
+        ).use { it.moveToFirst(); it.getInt(0) })
+        assertThrows(IllegalArgumentException::class.java) {
+            store.restructureDebt(careerId, debtId, 0L, revisedMaturity, start + 30L * 86_400_000L)
+        }
+        store.close()
+    }
+
+    @Test
     fun completedSponsorDealCanRenewItsExistingTerms() {
         val context = context()
         val (careerId, orgId) = createCareer(context)

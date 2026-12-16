@@ -107,7 +107,7 @@ open class GameDatabase(context: Context) : SQLiteOpenHelper(context, "mlbb_mana
     }
     companion object {
         const val DATABASE_NAME="mlbb_manager.db"
-        const val DATABASE_VERSION=14
+        const val DATABASE_VERSION=15
         private val schema=listOf(
             """CREATE TABLE IF NOT EXISTS careers(id INTEGER PRIMARY KEY AUTOINCREMENT,manager_name TEXT NOT NULL CHECK(length(trim(manager_name)) BETWEEN 1 AND 80),organization_name TEXT NOT NULL CHECK(length(trim(organization_name)) BETWEEN 1 AND 100),difficulty TEXT NOT NULL CHECK(difficulty IN ('Noob','Medium','Proplayer','God')),created_at INTEGER NOT NULL)""",
             """CREATE TABLE IF NOT EXISTS data_sources(source_id TEXT PRIMARY KEY,source_name TEXT NOT NULL,source_url TEXT,license_id TEXT NOT NULL,retrieved_at INTEGER NOT NULL,notes TEXT)""",

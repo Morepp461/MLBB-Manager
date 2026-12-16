@@ -390,7 +390,6 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             }
             db.update("save_slots", ContentValues().apply {
                 put("current_date", parsedDate.toString())
-                put("archive_status", if (db.rawQuery("SELECT season_number FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getInt(0) } == 60) "ARCHIVED" else "ACTIVE")
                 put("last_saved_at", System.currentTimeMillis())
             }, "career_id=?", arrayOf(careerId.toString()))
             db.update("world_ticks", ContentValues().apply {
@@ -749,7 +748,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             put("database_package_version", packageVersion); put("engine_version", engine)
             put("ruleset_snapshot_version", rulesetVersion); put("current_date", currentDate)
             put("season_number", season); put("last_saved_at", System.currentTimeMillis())
-            put("archive_status", if (season == 60) "ARCHIVED" else "ACTIVE")
+            put("archive_status", "ACTIVE")
         })
     }
 
@@ -805,7 +804,6 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
             })
             db.update("save_slots", ContentValues().apply {
                 put("checksum_sha256", checksum); put("last_saved_at", now)
-                put("archive_status", if (save.second == 60) "ARCHIVED" else "ACTIVE")
             }, "save_id=?", arrayOf(save.first))
             db.insertOrThrow("save_event_log", null, ContentValues().apply {
                 put("id", UUID.randomUUID().toString()); put("save_id", save.first); put("event_type", "SNAPSHOT_CREATED")

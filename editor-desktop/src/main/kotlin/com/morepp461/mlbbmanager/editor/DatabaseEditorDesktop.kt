@@ -31,6 +31,7 @@ private class DatabaseEditorWindow : JFrame("MLBB Manager • Database Editor") 
             add(button("Compare") { comparePackage() })
             add(button("Duplicate") { duplicatePackage() })
             add(button("Add Asset") { addAsset() })
+            add(button("Remove Asset") { removeAsset() })
         }
         listOf("Dashboard","People","Organizations","Teams & Academy","Facilities","Staff","Competitions","Heroes","History","Assets","Validation","Export").forEach {
             tabs.addTab(it, JScrollPane(JTextArea("Open a package to inspect $it.").apply { isEditable = false }))
@@ -115,6 +116,24 @@ private class DatabaseEditorWindow : JFrame("MLBB Manager • Database Editor") 
         assets = assets + ("assets/${file.name}" to Files.readAllBytes(file.toPath()))
         refreshSections()
         status.text = "Added asset: ${file.name}"
+    }
+    private fun removeAsset() {
+        if (assets.isEmpty()) {
+            showError("No package assets are attached.")
+            return
+        }
+        val selected = JOptionPane.showInputDialog(
+            this,
+            "Choose an asset to remove from this draft",
+            "Remove package asset",
+            JOptionPane.PLAIN_MESSAGE,
+            null,
+            assets.keys.sorted().toTypedArray(),
+            assets.keys.sorted().first()
+        ) as? String ?: return
+        assets = assets - selected
+        refreshSections()
+        status.text = "Removed $selected from the editable draft."
     }
     private fun refreshSections() {
         val counts = runCatching { PackageArchiveCodec.sectionSummary(editor.text, assets) }.getOrElse { emptyMap() }

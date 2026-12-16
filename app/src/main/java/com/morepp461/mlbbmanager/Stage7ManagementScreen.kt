@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -52,7 +53,8 @@ private data class Stage7ScreenData(
     val awards: List<Stage7AwardItem>,
     val records: List<Stage7RecordItem>,
     val hallOfFame: List<Stage7HallOfFameItem>,
-    val rivalries: List<Stage7RivalryItem>
+    val rivalries: List<Stage7RivalryItem>,
+    val prizeSplit: Stage7PrizeSplitProfile?
 )
 
 @Composable
@@ -77,6 +79,12 @@ fun Stage7ManagementScreen(
     var records by remember(careerId) { mutableStateOf(emptyList<Stage7RecordItem>()) }
     var hallOfFame by remember(careerId) { mutableStateOf(emptyList<Stage7HallOfFameItem>()) }
     var rivalries by remember(careerId) { mutableStateOf(emptyList<Stage7RivalryItem>()) }
+    var prizeSplit by remember(careerId) { mutableStateOf<Stage7PrizeSplitProfile?>(null) }
+    var playerPrizePercent by remember(careerId) { mutableStateOf("50") }
+    var staffPrizePercent by remember(careerId) { mutableStateOf("10") }
+    var showPrizeDialog by remember { mutableStateOf(false) }
+    var prizeSource by remember { mutableStateOf("") }
+    var prizeAmount by remember { mutableStateOf("") }
     var showLoanDialog by remember { mutableStateOf(false) }
     var showSponsorDialog by remember { mutableStateOf(false) }
     var loanLender by remember { mutableStateOf("") }
@@ -143,7 +151,8 @@ fun Stage7ManagementScreen(
                         awards = store.seasonAwards(careerId),
                         records = store.careerRecords(careerId),
                         hallOfFame = store.hallOfFame(careerId),
-                        rivalries = store.careerRivalries(careerId)
+                        rivalries = store.careerRivalries(careerId),
+                        prizeSplit = org?.let { store.prizeSplitProfile(careerId, it) }
                     )
                 }
             }.onSuccess { data ->
@@ -159,6 +168,8 @@ fun Stage7ManagementScreen(
                 records = data.records
                 hallOfFame = data.hallOfFame
                 rivalries = data.rivalries
+                prizeSplit = data.prizeSplit
+                data.prizeSplit?.let { playerPrizePercent = it.playerPercent.toString(); staffPrizePercent = it.staffPercent.toString() }
             }.onFailure { onError(it.message ?: "World data could not be loaded.") }
         }
     }
@@ -302,6 +313,39 @@ fun Stage7ManagementScreen(
                     Button(enabled = !busy && organizationId != null, onClick = { showLoanDialog = true }) { Text("NEW LOAN") }
                     OutlinedButton(enabled = !busy && organizationId != null, onClick = { showSponsorDialog = true }) { Text("NEW SPONSOR") }
                 }
+                Text("TOURNAMENT PRIZE DISTRIBUTION • SEASON ${prizeSplit?.seasonNumber ?: 1}", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                Text("Current season: ${prizeSplit?.lockedPlayerPercent?.let { "Players $it% / Staff ${prizeSplit.lockedStaffPercent}% (locked)" } ?: "not locked yet"}. Profile changes apply to future season locks.", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(playerPrizePercent, { playerPrizePercent = it.filter(Char::isDigit).take(3) }, label = { Text("Players %") }, modifier = Modifier.weight(1f), singleLine = true)
+                    OutlinedTextField(staffPrizePercent, { staffPrizePercent = it.filter(Char::isDigit).take(3) }, label = { Text("Staff %") }, modifier = Modifier.weight(1f), singleLine = true)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = !busy && organizationId != null, onClick = {
+                        val players = playerPrizePercent.toIntOrNull()
+                        val staff = staffPrizePercent.toIntOrNull()
+                        if (players == null || staff == null || players !in 0..100 || staff !in 0..100 || players + staff > 100) {
+                            onError("Prize shares must be valid percentages totalling no more than 100%.")
+                        } else {
+                            busy = true
+                            scope.launch {
+                                runCatching { withContext(Dispatchers.IO) { store.setPrizeSplitProfile(careerId, organizationId!!, players, staff) } }
+                                    .onSuccess { onMessage("Prize split profile saved for future season locks."); refresh() }
+                                    .onFailure { onError(it.message ?: "Prize split update failed.") }
+                                busy = false
+                            }
+                        }
+                    }) { Text("SAVE SPLIT") }
+                    OutlinedButton(enabled = !busy && organizationId != null, onClick = {
+                        busy = true
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO) { store.lockSeasonPrizeSplit(careerId, organizationId!!) } }
+                                .onSuccess { onMessage("Season prize split locked."); refresh() }
+                                .onFailure { onError(it.message ?: "Season split lock failed.") }
+                            busy = false
+                        }
+                    }) { Text("LOCK SEASON") }
+                }
+                OutlinedButton(enabled = !busy && organizationId != null, onClick = { showPrizeDialog = true }) { Text("RECORD TOURNAMENT PRIZE") }
                 Text("LOANS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 11.sp)
                 if (debts.isEmpty()) Text("No outstanding loans.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
                 debts.forEach { debt ->
@@ -471,6 +515,44 @@ fun Stage7ManagementScreen(
                     Text("${item.teamAId} vs ${item.teamBId} • Intensity ${item.intensity} • ${item.meetings} meetings / ${item.finals} finals • ${item.teamAWins}-${item.teamBWins}", color = Color.White, fontSize = 11.sp)
                 }
             }
+        }
+        if (showPrizeDialog) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showPrizeDialog = false },
+                title = { Text("Distribute tournament prize") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(prizeSource, { prizeSource = it }, label = { Text("Tournament / prize reference") }, singleLine = true)
+                        OutlinedTextField(prizeAmount, { prizeAmount = it.filter(Char::isDigit) }, label = { Text("Prize amount USD") }, singleLine = true)
+                        Text("The current season's locked split is used. The organization receives the prize first, then player and staff shares are posted as expenses.", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                    }
+                },
+                confirmButton = {
+                    Button(enabled = !busy, onClick = {
+                        val amount = prizeAmount.toLongOrNull()
+                        if (organizationId == null || prizeSource.isBlank() || amount == null || amount <= 0) {
+                            onError("Enter a tournament reference and a positive prize amount.")
+                        } else {
+                            busy = true
+                            scope.launch {
+                                runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        store.settleTournamentPrize(careerId, organizationId!!, prizeSplit?.seasonNumber ?: 1,
+                                            "tournament:${prizeSource.trim()}:${System.currentTimeMillis()}", amount)
+                                    }
+                                }.onSuccess {
+                                    showPrizeDialog = false
+                                    prizeSource = ""; prizeAmount = ""
+                                    onMessage("Prize distributed: players ${it.playerPayoutUsd} USD, staff ${it.staffPayoutUsd} USD, organization retained ${it.retainedUsd} USD.")
+                                    refresh()
+                                }.onFailure { onError(it.message ?: "Prize distribution failed.") }
+                                busy = false
+                            }
+                        }
+                    }) { Text("DISTRIBUTE") }
+                },
+                dismissButton = { OutlinedButton(onClick = { showPrizeDialog = false }) { Text("CANCEL") } }
+            )
         }
     }
 }

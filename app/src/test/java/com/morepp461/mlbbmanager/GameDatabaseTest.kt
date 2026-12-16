@@ -22,7 +22,7 @@ class GameDatabaseTest {
     fun createsVersionedSchemaAndSeedReferenceRows() {
         val db = GameDatabase(context())
         val sql = db.readableDatabase
-        assertEquals(14, sql.version)
+        assertEquals(15, sql.version)
         assertEquals(23, sql.rawQuery("SELECT COUNT(*) FROM countries", null).use {
             it.moveToFirst(); it.getInt(0)
         })

@@ -464,26 +464,45 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_rankTransferC
         read_ints(&mut env, &available_flags),
         read_ints(&mut env, &role_fit),
     );
-    let (Some(ages), Some(abilities), Some(salaries), Some(fees), Some(local), Some(available), Some(role_fit)) = arrays else {
+    let (
+        Some(ages),
+        Some(abilities),
+        Some(salaries),
+        Some(fees),
+        Some(local),
+        Some(available),
+        Some(role_fit),
+    ) = arrays
+    else {
         return std::ptr::null_mut();
     };
     let count = ages.len();
-    if [abilities.len(), salaries.len(), fees.len(), local.len(), available.len(), role_fit.len()]
-        .iter().any(|length| *length != count)
+    if [
+        abilities.len(),
+        salaries.len(),
+        fees.len(),
+        local.len(),
+        available.len(),
+        role_fit.len(),
+    ]
+    .iter()
+    .any(|length| *length != count)
     {
         return std::ptr::null_mut();
     }
-    let candidates = (0..count).map(|index| crate::world_simulation::TransferCandidate {
-        id: index.to_string(),
-        role: "verified".to_string(),
-        age: ages[index].clamp(0, 100) as u8,
-        current_ability: abilities[index].clamp(0, 100) as u8,
-        expected_annual_salary: salaries[index].max(0) as u64,
-        estimated_fee: fees[index].max(0) as u64,
-        is_local: local[index] != 0,
-        is_available: available[index] != 0,
-        verified_role_fit: role_fit[index].clamp(0, 100) as u8,
-    }).collect::<Vec<_>>();
+    let candidates = (0..count)
+        .map(|index| crate::world_simulation::TransferCandidate {
+            id: index.to_string(),
+            role: "verified".to_string(),
+            age: ages[index].clamp(0, 100) as u8,
+            current_ability: abilities[index].clamp(0, 100) as u8,
+            expected_annual_salary: salaries[index].max(0) as u64,
+            estimated_fee: fees[index].max(0) as u64,
+            is_local: local[index] != 0,
+            is_available: available[index] != 0,
+            verified_role_fit: role_fit[index].clamp(0, 100) as u8,
+        })
+        .collect::<Vec<_>>();
     let strategy = crate::world_simulation::OrganizationStrategy {
         transfer_aggressiveness: transfer_aggressiveness.clamp(0, 100) as u8,
         youth_preference: youth_preference.clamp(0, 100) as u8,
@@ -493,9 +512,15 @@ pub extern "system" fn Java_com_morepp461_mlbbmanager_NativeBridge_rankTransferC
         risk_tolerance: risk_tolerance.clamp(0, 100) as u8,
     };
     let ranked = crate::world_simulation::rank_transfer_candidates(
-        strategy, available_budget.max(0) as u64, &candidates, seed as u64
+        strategy,
+        available_budget.max(0) as u64,
+        &candidates,
+        seed as u64,
     );
-    let indices = ranked.iter().filter_map(|item| item.candidate_id.parse::<jint>().ok()).collect::<Vec<_>>();
+    let indices = ranked
+        .iter()
+        .filter_map(|item| item.candidate_id.parse::<jint>().ok())
+        .collect::<Vec<_>>();
     let output = match env.new_int_array(indices.len() as jint) {
         Ok(value) => value,
         Err(_) => return std::ptr::null_mut(),

@@ -530,7 +530,7 @@ class Stage7SystemsStoreTest {
         assertEquals(1, result.importedCounts["records"])
         val db = GameDatabase(context).readableDatabase
         listOf("facilities", "news_items", "rivalries", "awards", "hall_of_fame_entries", "records").forEach { table ->
-            assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM \\"$table\\" WHERE package_id=?", arrayOf("stage7-history-import-qa")).use { it.moveToFirst(); it.getInt(0) })
+            assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM \"$table\" WHERE package_id=?", arrayOf("stage7-history-import-qa")).use { it.moveToFirst(); it.getInt(0) })
         }
         assertTrue(store.verifyDatabaseIntegrity().isEmpty())
         store.close()

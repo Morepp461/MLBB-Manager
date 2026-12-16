@@ -146,7 +146,8 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
                     )
                 }
             } else {
-                when(page) {
+                val pageContent: @Composable () -> Unit = {
+                    when(page) {
                     "SAVES" -> CareerSavesScreen(
                         saves=careerSaves,
                         activeCareerId=home!!.careerId,
@@ -194,6 +195,12 @@ private fun ManagerApp(store: CareerManagementStore, playerStore: PlayerManageme
                             busy=false
                         }
                     })
+                    }
+                }
+                if (page == "COMPETITIONS" || page == "WORLD & FINANCE") {
+                    Box(Modifier.fillMaxSize()) { pageContent() }
+                } else {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { pageContent() }
                 }
             }
             }

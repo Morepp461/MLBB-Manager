@@ -11,7 +11,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Text
+
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -246,17 +246,17 @@ fun DatabaseEditorScreen(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(4.dp)) {
-        Text("DATABASE EDITOR", color = Color(0xFFE34B4B), fontSize = 22.sp, fontWeight = FontWeight.Black)
-        Text("Community data packages • local database • protected competition configuration", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+        UiText("DATABASE EDITOR", color = Color(0xFFE34B4B), fontSize = 22.sp, fontWeight = FontWeight.Black)
+        UiText("Community data packages • local database • protected competition configuration", color = Color(0xFF9A9EAA), fontSize = 11.sp)
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("IMPORT COMMUNITY PACKAGE", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("Open a community ZIP, edit its package JSON on Android, then validate and import. Assets and provenance are preserved.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
+                UiText("IMPORT COMMUNITY PACKAGE", color = Color.White, fontWeight = FontWeight.Bold)
+                UiText("Open a community ZIP, edit its package JSON on Android, then validate and import. Assets and provenance are preserved.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
                 Button(enabled = !busy, onClick = { picker.launch(arrayOf("application/zip", "application/x-zip-compressed")) }) {
-                    Text(if (busy) "LOADING..." else "OPEN PACKAGE IN EDITOR")
+                    UiText(if (busy) "LOADING..." else "OPEN PACKAGE IN EDITOR")
                 }
                 if (packageJson.isNotBlank()) {
-                    Text("PACKAGE JSON • ${packageAssets.size} ASSETS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold)
+                    UiText("PACKAGE JSON • ${packageAssets.size} ASSETS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold)
                     OutlinedTextField(
                         value = packageJson,
                         onValueChange = { packageJson = it },
@@ -264,37 +264,37 @@ fun DatabaseEditorScreen(
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 8,
                         maxLines = 16,
-                        label = { Text("Editable package.json") }
+                        label = { UiText("Editable package.json") }
                     )
                     OutlinedButton(enabled = !busy, onClick = { draftPicker.launch("mlbb-community-package.json") }) {
-                        Text("SAVE JSON DRAFT")
+                        UiText("SAVE JSON DRAFT")
                     }
                     OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                         val packageId = runCatching { org.json.JSONObject(packageJson).getJSONObject("manifest").getString("package_id") }.getOrDefault("community-package")
                         editedExportPicker.launch("mlbb-package-$packageId.zip")
-                    }) { Text("EXPORT EDITED ZIP") }
+                    }) { UiText("EXPORT EDITED ZIP") }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { assetPicker.launch(arrayOf("image/png", "image/jpeg", "image/webp")) }) { Text("ADD IMAGE ASSET") }
-                        OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { comparePicker.launch(arrayOf("application/zip", "application/x-zip-compressed")) }) { Text("COMPARE ZIP") }
+                        OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { assetPicker.launch(arrayOf("image/png", "image/jpeg", "image/webp")) }) { UiText("ADD IMAGE ASSET") }
+                        OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { comparePicker.launch(arrayOf("application/zip", "application/x-zip-compressed")) }) { UiText("COMPARE ZIP") }
                         OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                             duplicateId = runCatching { org.json.JSONObject(packageJson).getJSONObject("manifest").getString("package_id") + ".copy" }.getOrDefault("community.copy")
                             duplicateDialog = true
-                        }) { Text("DUPLICATE") }
+                        }) { UiText("DUPLICATE") }
                     }
                     if (packageAssets.isNotEmpty()) {
-                        Text("ATTACHED IMAGE ASSETS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold)
+                        UiText("ATTACHED IMAGE ASSETS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold)
                         packageAssets.keys.sorted().forEach { path ->
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(path, color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                                UiText(path, color = Color(0xFF9A9EAA), fontSize = 11.sp)
                                 OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                                     packageAssets = packageAssets - path
                                     onMessage("Removed $path from the package draft.")
-                                }) { Text("REMOVE ASSET") }
+                                }) { UiText("REMOVE ASSET") }
                             }
                         }
                     }
                     OutlinedButton(enabled = !busy, onClick = { validateEditedPackage() }) {
-                        Text("VALIDATE WITHOUT IMPORTING")
+                        UiText("VALIDATE WITHOUT IMPORTING")
                     }
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         androidx.compose.material3.Checkbox(
@@ -302,22 +302,22 @@ fun DatabaseEditorScreen(
                             onCheckedChange = { replaceExisting = it },
                             enabled = !busy
                         )
-                        Text("REPLACE INSTALLED PACKAGE (only when no career references it)", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                        UiText("REPLACE INSTALLED PACKAGE (only when no career references it)", color = Color(0xFF9A9EAA), fontSize = 10.sp)
                     }
                     Button(enabled = !busy, onClick = { importEditedPackage() }) {
-                        Text(if (busy) "VALIDATING..." else if (replaceExisting) "VALIDATE & REPLACE INSTALLED PACKAGE" else "VALIDATE & IMPORT EDITED PACKAGE")
+                        UiText(if (busy) "VALIDATING..." else if (replaceExisting) "VALIDATE & REPLACE INSTALLED PACKAGE" else "VALIDATE & IMPORT EDITED PACKAGE")
                     }
                 }
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("INSTALLED PACKAGES", color = Color.White, fontWeight = FontWeight.Bold)
-                if (packages.isEmpty()) Text("No community packages installed.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
+                UiText("INSTALLED PACKAGES", color = Color.White, fontWeight = FontWeight.Bold)
+                if (packages.isEmpty()) UiText("No community packages installed.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
                 packages.forEach { item ->
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("${item.packageId} • v${item.version}", color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text("${item.recordCount} records • ${item.author.ifBlank { "Unknown author" }} • ${if (item.isActive) "ACTIVE" else "INACTIVE"}", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                        UiText("${item.packageId} • v${item.version}", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        UiText("${item.recordCount} records • ${item.author.ifBlank { "Unknown author" }} • ${if (item.isActive) "ACTIVE" else "INACTIVE"}", color = Color(0xFF9A9EAA), fontSize = 10.sp)
                         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (!item.isActive) Button(enabled = !busy, onClick = {
                                 busy = true
@@ -327,11 +327,11 @@ fun DatabaseEditorScreen(
                                         .onFailure { onError(it.message ?: "Package activation failed.") }
                                     busy = false
                                 }
-                            }) { Text("ACTIVATE") }
+                            }) { UiText("ACTIVATE") }
                             androidx.compose.material3.OutlinedButton(enabled = !busy, onClick = {
                                 exportPackageId = item.packageId
                                 exportPicker.launch("mlbb-package-${item.packageId}.zip")
-                            }) { Text("EXPORT") }
+                            }) { UiText("EXPORT") }
                             androidx.compose.material3.OutlinedButton(enabled = !busy && !item.isActive && item.recordCount == 0, onClick = {
                                 busy = true
                                 scope.launch {
@@ -340,7 +340,7 @@ fun DatabaseEditorScreen(
                                         .onFailure { onError(it.message ?: "Package deletion failed.") }
                                     busy = false
                                 }
-                            }) { Text("DELETE") }
+                            }) { UiText("DELETE") }
                         }
                     }
                 }
@@ -349,23 +349,23 @@ fun DatabaseEditorScreen(
         lastResult?.let { result ->
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("LAST IMPORT", color = Color.White, fontWeight = FontWeight.Bold)
-                    Text("${result.packageId} • ${result.version}", color = Color(0xFFE34B4B), fontWeight = FontWeight.SemiBold)
-                    result.importedCounts.forEach { (table, count) -> Text("$table: $count", color = Color(0xFF9A9EAA), fontSize = 11.sp) }
-                    Text("SHA-256: ${result.checksumSha256}", color = Color(0xFF9A9EAA), fontSize = 9.sp)
+                    UiText("LAST IMPORT", color = Color.White, fontWeight = FontWeight.Bold)
+                    UiText("${result.packageId} • ${result.version}", color = Color(0xFFE34B4B), fontWeight = FontWeight.SemiBold)
+                    result.importedCounts.forEach { (table, count) -> UiText("$table: $count", color = Color(0xFF9A9EAA), fontSize = 11.sp) }
+                    UiText("SHA-256: ${result.checksumSha256}", color = Color(0xFF9A9EAA), fontSize = 9.sp)
                 }
             }
         }
-        Text("Competition rules, qualification logic and official team-slot counts remain immutable to community packages.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+        UiText("Competition rules, qualification logic and official team-slot counts remain immutable to community packages.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
     }
     if (duplicateDialog) {
         AlertDialog(
             onDismissRequest = { duplicateDialog = false },
-            title = { Text("Duplicate community package") },
+            title = { UiText("Duplicate community package") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Choose a new unique package ID. Existing author, source and license provenance will be preserved.")
-                    OutlinedTextField(value = duplicateId, onValueChange = { duplicateId = it }, label = { Text("New package ID") }, singleLine = true)
+                    UiText("Choose a new unique package ID. Existing author, source and license provenance will be preserved.")
+                    OutlinedTextField(value = duplicateId, onValueChange = { duplicateId = it }, label = { UiText("New package ID") }, singleLine = true)
                 }
             },
             confirmButton = {
@@ -387,17 +387,17 @@ fun DatabaseEditorScreen(
                         }.onFailure { onError(it.message ?: "Duplicate package validation failed.") }
                         busy = false
                     }
-                }) { Text("DUPLICATE") }
+                }) { UiText("DUPLICATE") }
             },
-            dismissButton = { TextButton(onClick = { duplicateDialog = false }) { Text("CANCEL") } }
+            dismissButton = { TextButton(onClick = { duplicateDialog = false }) { UiText("CANCEL") } }
         )
     }
     comparisonText?.let { result ->
         AlertDialog(
             onDismissRequest = { comparisonText = null },
-            title = { Text("Package comparison") },
-            text = { Text(result) },
-            confirmButton = { TextButton(onClick = { comparisonText = null }) { Text("CLOSE") } }
+            title = { UiText("Package comparison") },
+            text = { UiText(result) },
+            confirmButton = { TextButton(onClick = { comparisonText = null }) { UiText("CLOSE") } }
         )
     }
 }

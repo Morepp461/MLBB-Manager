@@ -4,6 +4,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val generatedLogoResDir = layout.buildDirectory.dir("generated/mlbbLogoRes")
+val prepareMlbbLogo by tasks.registering(Copy::class) {
+    from(rootProject.file("MLBB_Manager_Logo.png"))
+    into(generatedLogoResDir.map { it.dir("drawable-nodpi") })
+    rename { "mlbb_manager_logo.png" }
+}
+
 android {
     namespace = "com.morepp461.mlbbmanager"
     compileSdk = 35
@@ -13,11 +20,20 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildFeatures { compose = true }
+    sourceSets.getByName("main").res.srcDir(generatedLogoResDir)
+
+    buildTypes {
+        getByName("release") {
+            // Release candidate builds are minification-free until the full UI/FFI
+            // smoke matrix is stable; this avoids shrinking JNI entry points.
+            isMinifyEnabled = false
+        }
+    }
 
     packaging {
         jniLibs {
@@ -56,9 +72,13 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
-    // Robolectric's default repo1.maven.org endpoint is intermittently unavailable in CI.
-    // Use the canonical Maven Central endpoint for Android SDK artifacts.
-    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    // Robolectric's default repo1.maven.org and Maven Central's primary endpoint
+    // are intermittently unavailable or rate-limited on hosted CI. Use Google's
+    // read-only Maven Central mirror for Robolectric's Android runtime artifacts.
+    systemProperty(
+        "robolectric.dependency.repo.url",
+        "https://maven-central.storage-download.googleapis.com/maven2"
+    )
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
@@ -66,4 +86,9 @@ tasks.withType<Test>().configureEach {
         showCauses = true
         showStackTraces = true
     }
+}
+
+
+tasks.named("preBuild").configure {
+    dependsOn(prepareMlbbLogo)
 }

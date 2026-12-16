@@ -20,7 +20,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -202,13 +202,13 @@ fun Stage7ManagementScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("LIVING WORLD", color = Color(0xFFE34B4B), fontSize = 22.sp, fontWeight = FontWeight.Black)
-        Text("AI organizations, finance ledger and career news", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+        UiText("LIVING WORLD", color = Color(0xFFE34B4B), fontSize = 22.sp, fontWeight = FontWeight.Black)
+        UiText("AI organizations, finance ledger and career news", color = Color(0xFF9A9EAA), fontSize = 11.sp)
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("WORLD SIMULATION", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("A seeded calendar tick processes active organizations and records financial activity, news and history.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
-                OutlinedTextField(value = tickDate, onValueChange = { tickDate = it }, label = { Text("World date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                UiText("WORLD SIMULATION", color = Color.White, fontWeight = FontWeight.Bold)
+                UiText("A seeded calendar tick processes active organizations and records financial activity, news and history.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
+                OutlinedTextField(value = tickDate, onValueChange = { tickDate = it }, label = { UiText("World date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = !busy, onClick = {
                         val validDate = runCatching { LocalDate.parse(tickDate) }.getOrNull()
@@ -227,7 +227,7 @@ fun Stage7ManagementScreen(
                                 busy = false
                             }
                         }
-                    }) { Text("ADVANCE WORLD DAY") }
+                    }) { UiText("ADVANCE WORLD DAY") }
                     Button(enabled = !busy, onClick = {
                         val seed = System.currentTimeMillis() xor careerId
                         busy = true
@@ -241,7 +241,7 @@ fun Stage7ManagementScreen(
                                 .onFailure { onError(it.message ?: "Youth intake generation failed.") }
                             busy = false
                         }
-                    }) { Text("GENERATE YOUTH INTAKE") }
+                    }) { UiText("GENERATE YOUTH INTAKE") }
                     Button(enabled = !busy, onClick = {
                         busy = true
                         scope.launch {
@@ -250,7 +250,7 @@ fun Stage7ManagementScreen(
                                 .onFailure { onError(it.message ?: "Season history evaluation failed.") }
                             busy = false
                         }
-                    }) { Text("EVALUATE SEASON") }
+                    }) { UiText("EVALUATE SEASON") }
                     OutlinedButton(enabled = !busy, onClick = {
                         busy = true
                         scope.launch {
@@ -259,18 +259,18 @@ fun Stage7ManagementScreen(
                                 .onFailure { onError(it.message ?: "Season transition failed.") }
                             busy = false
                         }
-                    }) { Text("END / ADVANCE SEASON") }
-                    OutlinedButton(enabled = !busy, onClick = { refresh() }) { Text("REFRESH") }
+                    }) { UiText("END / ADVANCE SEASON") }
+                    OutlinedButton(enabled = !busy, onClick = { refresh() }) { UiText("REFRESH") }
                 }
                 if (busy) CircularProgressIndicator(color = Color(0xFFE34B4B))
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("CAREER SAVE", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("Atomic local snapshots, SHA-256 checksums and single-career ZIP export/restore. Restores must target the original save slot.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
+                UiText("CAREER SAVE", color = Color.White, fontWeight = FontWeight.Bold)
+                UiText("Atomic local snapshots, SHA-256 checksums and single-career ZIP export/restore. Restores must target the original save slot.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("AUTOSAVE: ${autosaveFrequency}", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                    UiText("AUTOSAVE: ${autosaveFrequency}", color = Color(0xFF9A9EAA), fontSize = 11.sp)
                     OutlinedButton(enabled = !saveBusy, onClick = {
                         val options = listOf("DAILY", "WEEKLY", "FORTNIGHTLY", "OFF")
                         val next = options[(options.indexOf(autosaveFrequency).coerceAtLeast(0) + 1) % options.size]
@@ -281,7 +281,7 @@ fun Stage7ManagementScreen(
                                 .onFailure { onError(it.message ?: "Autosave setting failed.") }
                             saveBusy = false
                         }
-                    }) { Text("CHANGE") }
+                    }) { UiText("CHANGE") }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = !saveBusy, onClick = {
@@ -292,37 +292,37 @@ fun Stage7ManagementScreen(
                                 .onFailure { onError(it.message ?: "Snapshot failed.") }
                             saveBusy = false
                         }
-                    }) { Text("SAVE NOW") }
-                    Button(enabled = !saveBusy, onClick = { exportSavePicker.launch("mlbb-career-${careerId}.zip") }) { Text("EXPORT ZIP") }
-                    OutlinedButton(enabled = !saveBusy, onClick = { restoreSavePicker.launch(arrayOf("application/zip", "application/x-zip-compressed")) }) { Text("RESTORE ZIP") }
+                    }) { UiText("SAVE NOW") }
+                    Button(enabled = !saveBusy, onClick = { exportSavePicker.launch("mlbb-career-${careerId}.zip") }) { UiText("EXPORT ZIP") }
+                    OutlinedButton(enabled = !saveBusy, onClick = { restoreSavePicker.launch(arrayOf("application/zip", "application/x-zip-compressed")) }) { UiText("RESTORE ZIP") }
                 }
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("ORGANIZATION FINANCE", color = Color.White, fontWeight = FontWeight.Bold)
+                UiText("ORGANIZATION FINANCE", color = Color.White, fontWeight = FontWeight.Bold)
                 if (organizationId == null) {
-                    Text("No active organization is assigned to this GM career.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
+                    UiText("No active organization is assigned to this GM career.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
                 } else {
-                    Text("Organization ID: $organizationId", color = Color(0xFF9A9EAA), fontSize = 10.sp)
-                    Text("Net ledger: ${summary?.balanceUsd ?: 0L} USD", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("Income: ${summary?.incomeUsd ?: 0L} USD   •   Expenses: ${summary?.expenseUsd ?: 0L} USD", color = Color(0xFF9A9EAA), fontSize = 11.sp)
-                    Text("Outstanding debt: ${summary?.debtUsd ?: 0L} USD   •   Status: ${summary?.status ?: "UNKNOWN"}", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                    UiText("Organization ID: $organizationId", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                    UiText("Net ledger: ${summary?.balanceUsd ?: 0L} USD", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    UiText("Income: ${summary?.incomeUsd ?: 0L} USD   •   Expenses: ${summary?.expenseUsd ?: 0L} USD", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                    UiText("Outstanding debt: ${summary?.debtUsd ?: 0L} USD   •   Status: ${summary?.status ?: "UNKNOWN"}", color = Color(0xFF9A9EAA), fontSize = 11.sp)
                 }
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("FINANCE OPERATIONS", color = Color.White, fontWeight = FontWeight.Bold)
+                UiText("FINANCE OPERATIONS", color = Color.White, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = !busy && organizationId != null, onClick = { showLoanDialog = true }) { Text("NEW LOAN") }
-                    OutlinedButton(enabled = !busy && organizationId != null, onClick = { showSponsorDialog = true }) { Text("NEW SPONSOR") }
+                    Button(enabled = !busy && organizationId != null, onClick = { showLoanDialog = true }) { UiText("NEW LOAN") }
+                    OutlinedButton(enabled = !busy && organizationId != null, onClick = { showSponsorDialog = true }) { UiText("NEW SPONSOR") }
                 }
-                Text("TOURNAMENT PRIZE DISTRIBUTION • SEASON ${prizeSplit?.seasonNumber ?: 1}", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                Text("Current season: ${prizeSplit?.lockedPlayerPercent?.let { "Players $it% / Staff ${prizeSplit?.lockedStaffPercent}% (locked)" } ?: "not locked yet"}. Profile changes apply to future season locks.", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                UiText("TOURNAMENT PRIZE DISTRIBUTION • SEASON ${prizeSplit?.seasonNumber ?: 1}", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                UiText("Current season: ${prizeSplit?.lockedPlayerPercent?.let { "Players $it% / Staff ${prizeSplit?.lockedStaffPercent}% (locked)" } ?: "not locked yet"}. Profile changes apply to future season locks.", color = Color(0xFF9A9EAA), fontSize = 10.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(playerPrizePercent, { playerPrizePercent = it.filter(Char::isDigit).take(3) }, label = { Text("Players %") }, modifier = Modifier.weight(1f), singleLine = true)
-                    OutlinedTextField(staffPrizePercent, { staffPrizePercent = it.filter(Char::isDigit).take(3) }, label = { Text("Staff %") }, modifier = Modifier.weight(1f), singleLine = true)
+                    OutlinedTextField(playerPrizePercent, { playerPrizePercent = it.filter(Char::isDigit).take(3) }, label = { UiText("Players %") }, modifier = Modifier.weight(1f), singleLine = true)
+                    OutlinedTextField(staffPrizePercent, { staffPrizePercent = it.filter(Char::isDigit).take(3) }, label = { UiText("Staff %") }, modifier = Modifier.weight(1f), singleLine = true)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = !busy && organizationId != null, onClick = {
@@ -339,7 +339,7 @@ fun Stage7ManagementScreen(
                                 busy = false
                             }
                         }
-                    }) { Text("SAVE SPLIT") }
+                    }) { UiText("SAVE SPLIT") }
                     OutlinedButton(enabled = !busy && organizationId != null, onClick = {
                         busy = true
                         scope.launch {
@@ -348,19 +348,19 @@ fun Stage7ManagementScreen(
                                 .onFailure { onError(it.message ?: "Season split lock failed.") }
                             busy = false
                         }
-                    }) { Text("LOCK SEASON") }
+                    }) { UiText("LOCK SEASON") }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(enabled = !busy && organizationId != null, onClick = { showPrizeDialog = true }) { Text("RECORD TOURNAMENT PRIZE") }
-                    OutlinedButton(enabled = !busy && organizationId != null, onClick = { showFinanceEntryDialog = true }) { Text("POST FINANCE ENTRY") }
+                    OutlinedButton(enabled = !busy && organizationId != null, onClick = { showPrizeDialog = true }) { UiText("RECORD TOURNAMENT PRIZE") }
+                    OutlinedButton(enabled = !busy && organizationId != null, onClick = { showFinanceEntryDialog = true }) { UiText("POST FINANCE ENTRY") }
                 }
-                Text("Use finance entries for merchandise sales, facility or academy costs, and other verified transactions.", color = Color(0xFF9A9EAA), fontSize = 10.sp)
-                Text("LOANS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                if (debts.isEmpty()) Text("No outstanding loans.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                UiText("Use finance entries for merchandise sales, facility or academy costs, and other verified transactions.", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                UiText("LOANS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                if (debts.isEmpty()) UiText("No outstanding loans.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
                 debts.forEach { debt ->
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(debt.lender, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                        Text("Outstanding $${debt.outstandingUsd} + interest $${debt.interestUsd} • $${debt.paymentUsd}/period • ${debt.status}", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                        UiText(debt.lender, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        UiText("Outstanding $${debt.outstandingUsd} + interest $${debt.interestUsd} • $${debt.paymentUsd}/period • ${debt.status}", color = Color(0xFF9A9EAA), fontSize = 10.sp)
                         Button(enabled = !busy && debt.outstandingUsd + debt.interestUsd > 0, onClick = {
                             val amount = if (debt.paymentUsd > 0) minOf(debt.paymentUsd, debt.outstandingUsd + debt.interestUsd) else debt.outstandingUsd + debt.interestUsd
                             busy = true
@@ -370,15 +370,15 @@ fun Stage7ManagementScreen(
                                     .onFailure { onError(it.message ?: "Loan payment failed.") }
                                 busy = false
                             }
-                        }) { Text("PAY NEXT INSTALLMENT") }
+                        }) { UiText("PAY NEXT INSTALLMENT") }
                     }
                 }
-                Text("SPONSOR DEALS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                if (sponsors.isEmpty()) Text("No sponsor deals registered.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                UiText("SPONSOR DEALS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                if (sponsors.isEmpty()) UiText("No sponsor deals registered.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
                 sponsors.forEach { deal ->
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(deal.sponsorName, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                        Text("$${deal.annualValueUsd} USD/year • ${deal.targetType} ${deal.targetValue} • ${deal.status}", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                        UiText(deal.sponsorName, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        UiText("$${deal.annualValueUsd} USD/year • ${deal.targetType} ${deal.targetValue} • ${deal.status}", color = Color(0xFF9A9EAA), fontSize = 10.sp)
                         if (deal.status == "COMPLETED") {
                             OutlinedButton(enabled = !busy, onClick = {
                                 val start = runCatching { LocalDate.parse(tickDate).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrNull()
@@ -392,12 +392,12 @@ fun Stage7ManagementScreen(
                                         busy = false
                                     }
                                 }
-                            }) { Text("RENEW 1 YEAR") }
+                            }) { UiText("RENEW 1 YEAR") }
                         }
                         if (deal.status == "ACTIVE") {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Button(enabled = !busy, onClick = { settleSponsor(deal, true) }) { Text("TARGET MET") }
-                                OutlinedButton(enabled = !busy, onClick = { settleSponsor(deal, false) }) { Text("TARGET MISSED") }
+                                Button(enabled = !busy, onClick = { settleSponsor(deal, true) }) { UiText("TARGET MET") }
+                                OutlinedButton(enabled = !busy, onClick = { settleSponsor(deal, false) }) { UiText("TARGET MISSED") }
                                 OutlinedButton(enabled = !busy, onClick = {
                                     busy = true
                                     scope.launch {
@@ -406,17 +406,17 @@ fun Stage7ManagementScreen(
                                             .onFailure { onError(it.message ?: "Sponsor termination failed.") }
                                         busy = false
                                     }
-                                }) { Text("END DEAL") }
+                                }) { UiText("END DEAL") }
                             }
                         }
                     }
                 }
-                Text("RECENT LEDGER", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                if (ledger.isEmpty()) Text("No ledger entries yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                UiText("RECENT LEDGER", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                if (ledger.isEmpty()) UiText("No ledger entries yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
                 ledger.forEach { entry ->
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("${entry.direction} • ${entry.category} • ${entry.amountUsd} USD", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        Text(entry.description, color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                        UiText("${entry.direction} • ${entry.category} • ${entry.amountUsd} USD", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        UiText(entry.description, color = Color(0xFF9A9EAA), fontSize = 10.sp)
                     }
                 }
             }
@@ -424,14 +424,14 @@ fun Stage7ManagementScreen(
         if (showLoanDialog) {
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { showLoanDialog = false },
-                title = { Text("Create organization loan") },
+                title = { UiText("Create organization loan") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedTextField(loanLender, { loanLender = it }, label = { Text("Lender") }, singleLine = true)
-                        OutlinedTextField(loanPrincipal, { loanPrincipal = it }, label = { Text("Principal USD") }, singleLine = true)
-                        OutlinedTextField(loanInterestBps, { loanInterestBps = it }, label = { Text("Annual interest (basis points)") }, singleLine = true)
-                        OutlinedTextField(loanPayment, { loanPayment = it }, label = { Text("Payment per month USD") }, singleLine = true)
-                        OutlinedTextField(loanMaturityDays, { loanMaturityDays = it }, label = { Text("Maturity days") }, singleLine = true)
+                        OutlinedTextField(loanLender, { loanLender = it }, label = { UiText("Lender") }, singleLine = true)
+                        OutlinedTextField(loanPrincipal, { loanPrincipal = it }, label = { UiText("Principal USD") }, singleLine = true)
+                        OutlinedTextField(loanInterestBps, { loanInterestBps = it }, label = { UiText("Annual interest (basis points)") }, singleLine = true)
+                        OutlinedTextField(loanPayment, { loanPayment = it }, label = { UiText("Payment per month USD") }, singleLine = true)
+                        OutlinedTextField(loanMaturityDays, { loanMaturityDays = it }, label = { UiText("Maturity days") }, singleLine = true)
                     }
                 },
                 confirmButton = {
@@ -452,24 +452,24 @@ fun Stage7ManagementScreen(
                                 busy = false
                             }
                         }
-                    }) { Text("CREATE LOAN") }
+                    }) { UiText("CREATE LOAN") }
                 },
-                dismissButton = { OutlinedButton(onClick = { showLoanDialog = false }) { Text("CANCEL") } }
+                dismissButton = { OutlinedButton(onClick = { showLoanDialog = false }) { UiText("CANCEL") } }
             )
         }
         if (showSponsorDialog) {
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { showSponsorDialog = false },
-                title = { Text("Create sponsor deal") },
+                title = { UiText("Create sponsor deal") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedTextField(sponsorName, { sponsorName = it }, label = { Text("Sponsor name") }, singleLine = true)
-                        OutlinedTextField(sponsorAnnualValue, { sponsorAnnualValue = it }, label = { Text("Annual value USD") }, singleLine = true)
-                        OutlinedTextField(sponsorBonus, { sponsorBonus = it }, label = { Text("Signing bonus USD") }, singleLine = true)
-                        OutlinedTextField(sponsorTargetType, { sponsorTargetType = it }, label = { Text("Target (NONE, TOP_FOUR, PLAYOFFS, CHAMPION)") }, singleLine = true)
-                        OutlinedTextField(sponsorTargetValue, { sponsorTargetValue = it }, label = { Text("Target value") }, singleLine = true)
-                        OutlinedTextField(sponsorPenalty, { sponsorPenalty = it }, label = { Text("Penalty USD") }, singleLine = true)
-                        OutlinedTextField(sponsorDurationDays, { sponsorDurationDays = it }, label = { Text("Duration days") }, singleLine = true)
+                        OutlinedTextField(sponsorName, { sponsorName = it }, label = { UiText("Sponsor name") }, singleLine = true)
+                        OutlinedTextField(sponsorAnnualValue, { sponsorAnnualValue = it }, label = { UiText("Annual value USD") }, singleLine = true)
+                        OutlinedTextField(sponsorBonus, { sponsorBonus = it }, label = { UiText("Signing bonus USD") }, singleLine = true)
+                        OutlinedTextField(sponsorTargetType, { sponsorTargetType = it }, label = { UiText("Target (NONE, TOP_FOUR, PLAYOFFS, CHAMPION)") }, singleLine = true)
+                        OutlinedTextField(sponsorTargetValue, { sponsorTargetValue = it }, label = { UiText("Target value") }, singleLine = true)
+                        OutlinedTextField(sponsorPenalty, { sponsorPenalty = it }, label = { UiText("Penalty USD") }, singleLine = true)
+                        OutlinedTextField(sponsorDurationDays, { sponsorDurationDays = it }, label = { UiText("Duration days") }, singleLine = true)
                     }
                 },
                 confirmButton = {
@@ -491,20 +491,20 @@ fun Stage7ManagementScreen(
                                 busy = false
                             }
                         }
-                    }) { Text("CREATE DEAL") }
+                    }) { UiText("CREATE DEAL") }
                 },
-                dismissButton = { OutlinedButton(onClick = { showSponsorDialog = false }) { Text("CANCEL") } }
+                dismissButton = { OutlinedButton(onClick = { showSponsorDialog = false }) { UiText("CANCEL") } }
             )
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("WORLD NEWS", color = Color.White, fontWeight = FontWeight.Bold)
-                if (news.isEmpty()) Text("No world news recorded for this career yet.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
+                UiText("WORLD NEWS", color = Color.White, fontWeight = FontWeight.Bold)
+                if (news.isEmpty()) UiText("No world news recorded for this career yet.", color = Color(0xFF9A9EAA), fontSize = 12.sp)
                 news.forEach { item ->
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(item.headline, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(item.body, color = Color(0xFF9A9EAA), fontSize = 11.sp)
-                        Text(item.category, color = Color(0xFFE34B4B), fontSize = 9.sp)
+                        UiText(item.headline, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        UiText(item.body, color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                        UiText(item.category, color = Color(0xFFE34B4B), fontSize = 9.sp)
                     }
                     Spacer(Modifier.height(4.dp))
                 }
@@ -512,45 +512,45 @@ fun Stage7ManagementScreen(
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1C24)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("CAREER HISTORY & RECORDS", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("TIMELINE", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                if (history.isEmpty()) Text("No world history events recorded yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                UiText("CAREER HISTORY & RECORDS", color = Color.White, fontWeight = FontWeight.Bold)
+                UiText("TIMELINE", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                if (history.isEmpty()) UiText("No world history events recorded yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
                 history.forEach { item ->
-                    Text("${item.title} • ${item.eventType} • ${item.entityType} ${item.entityId}", color = Color.White, fontSize = 11.sp)
+                    UiText("${item.title} • ${item.eventType} • ${item.entityType} ${item.entityId}", color = Color.White, fontSize = 11.sp)
                 }
-                Text("SEASON AWARDS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                if (awards.isEmpty()) Text("No season awards recorded yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                UiText("SEASON AWARDS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                if (awards.isEmpty()) UiText("No season awards recorded yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
                 awards.forEach { item ->
-                    Text("${item.awardKey} • S${item.season} • ${item.recipientType} ${item.recipientId} • ${item.score}", color = Color.White, fontSize = 11.sp)
+                    UiText("${item.awardKey} • S${item.season} • ${item.recipientType} ${item.recipientId} • ${item.score}", color = Color.White, fontSize = 11.sp)
                 }
-                Text("WORLD RECORDS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                if (records.isEmpty()) Text("No world records recorded yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                UiText("WORLD RECORDS", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                if (records.isEmpty()) UiText("No world records recorded yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
                 records.forEach { item ->
-                    Text("${item.recordKey} • ${item.entityType} ${item.entityId} • ${item.value}", color = Color.White, fontSize = 11.sp)
+                    UiText("${item.recordKey} • ${item.entityType} ${item.entityId} • ${item.value}", color = Color.White, fontSize = 11.sp)
                 }
-                Text("HALL OF FAME", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                if (hallOfFame.isEmpty()) Text("No Hall of Fame inductees yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                UiText("HALL OF FAME", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                if (hallOfFame.isEmpty()) UiText("No Hall of Fame inductees yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
                 hallOfFame.forEach { item ->
-                    Text("${item.entityType} ${item.entityId} • Score ${item.score} • ${item.rationale}", color = Color.White, fontSize = 11.sp)
+                    UiText("${item.entityType} ${item.entityId} • Score ${item.score} • ${item.rationale}", color = Color.White, fontSize = 11.sp)
                 }
-                Text("RIVALRIES", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                if (rivalries.isEmpty()) Text("No rivalries recorded yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
+                UiText("RIVALRIES", color = Color(0xFFE34B4B), fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                if (rivalries.isEmpty()) UiText("No rivalries recorded yet.", color = Color(0xFF9A9EAA), fontSize = 11.sp)
                 rivalries.forEach { item ->
-                    Text("${item.teamAId} vs ${item.teamBId} • Intensity ${item.intensity} • ${item.meetings} meetings / ${item.finals} finals • ${item.teamAWins}-${item.teamBWins}", color = Color.White, fontSize = 11.sp)
+                    UiText("${item.teamAId} vs ${item.teamBId} • Intensity ${item.intensity} • ${item.meetings} meetings / ${item.finals} finals • ${item.teamAWins}-${item.teamBWins}", color = Color.White, fontSize = 11.sp)
                 }
             }
         }
         if (showFinanceEntryDialog) {
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { showFinanceEntryDialog = false },
-                title = { Text("Post finance ledger entry") },
+                title = { UiText("Post finance ledger entry") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(financeEntryType, { financeEntryType = it.uppercase() }, label = { Text("Transaction type") }, singleLine = true)
-                        OutlinedTextField(financeEntryCategory, { financeEntryCategory = it.uppercase() }, label = { Text("Category") }, singleLine = true)
-                        OutlinedTextField(financeEntryAmount, { financeEntryAmount = it.filter(Char::isDigit) }, label = { Text("Amount USD") }, singleLine = true)
-                        OutlinedTextField(financeEntryDirection, { financeEntryDirection = it.uppercase() }, label = { Text("Direction (INCOME / EXPENSE)") }, singleLine = true)
-                        OutlinedTextField(financeEntryDescription, { financeEntryDescription = it }, label = { Text("Description / reference") }, singleLine = true)
+                        OutlinedTextField(financeEntryType, { financeEntryType = it.uppercase() }, label = { UiText("Transaction type") }, singleLine = true)
+                        OutlinedTextField(financeEntryCategory, { financeEntryCategory = it.uppercase() }, label = { UiText("Category") }, singleLine = true)
+                        OutlinedTextField(financeEntryAmount, { financeEntryAmount = it.filter(Char::isDigit) }, label = { UiText("Amount USD") }, singleLine = true)
+                        OutlinedTextField(financeEntryDirection, { financeEntryDirection = it.uppercase() }, label = { UiText("Direction (INCOME / EXPENSE)") }, singleLine = true)
+                        OutlinedTextField(financeEntryDescription, { financeEntryDescription = it }, label = { UiText("Description / reference") }, singleLine = true)
                     }
                 },
                 confirmButton = {
@@ -577,20 +577,20 @@ fun Stage7ManagementScreen(
                                 busy = false
                             }
                         }
-                    }) { Text("POST ENTRY") }
+                    }) { UiText("POST ENTRY") }
                 },
-                dismissButton = { OutlinedButton(onClick = { showFinanceEntryDialog = false }) { Text("CANCEL") } }
+                dismissButton = { OutlinedButton(onClick = { showFinanceEntryDialog = false }) { UiText("CANCEL") } }
             )
         }
         if (showPrizeDialog) {
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { showPrizeDialog = false },
-                title = { Text("Distribute tournament prize") },
+                title = { UiText("Distribute tournament prize") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(prizeSource, { prizeSource = it }, label = { Text("Tournament / prize reference") }, singleLine = true)
-                        OutlinedTextField(prizeAmount, { prizeAmount = it.filter(Char::isDigit) }, label = { Text("Prize amount USD") }, singleLine = true)
-                        Text("The current season's locked split is used. The organization receives the prize first, then player and staff shares are posted as expenses.", color = Color(0xFF9A9EAA), fontSize = 10.sp)
+                        OutlinedTextField(prizeSource, { prizeSource = it }, label = { UiText("Tournament / prize reference") }, singleLine = true)
+                        OutlinedTextField(prizeAmount, { prizeAmount = it.filter(Char::isDigit) }, label = { UiText("Prize amount USD") }, singleLine = true)
+                        UiText("The current season's locked split is used. The organization receives the prize first, then player and staff shares are posted as expenses.", color = Color(0xFF9A9EAA), fontSize = 10.sp)
                     }
                 },
                 confirmButton = {
@@ -616,9 +616,9 @@ fun Stage7ManagementScreen(
                                 busy = false
                             }
                         }
-                    }) { Text("DISTRIBUTE") }
+                    }) { UiText("DISTRIBUTE") }
                 },
-                dismissButton = { OutlinedButton(onClick = { showPrizeDialog = false }) { Text("CANCEL") } }
+                dismissButton = { OutlinedButton(onClick = { showPrizeDialog = false }) { UiText("CANCEL") } }
             )
         }
     }

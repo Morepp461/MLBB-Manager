@@ -1,0 +1,156 @@
+name: Stage 8 Release Candidate QA
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: stage8-release-qa-v2-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  release-qa:
+    name: Release build, emulator smoke and offline verification
+    # Ubuntu hosted runners have no KVM and the x86_64 emulator refuses to boot
+    # with software CPU emulation. Use the Intel macOS runner with Hypervisor
+    # acceleration so runtime QA actually executes instead of polling a missing ADB device.
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Configure Android SDK and install packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
+          test -d "$SDK_ROOT"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - name: Rust formatting, tests and lint
+        run: |
+          cargo fmt --manifest-path rust-core/Cargo.toml --all -- --check
+          cargo test --manifest-path rust-core/Cargo.toml
+          cargo clippy --manifest-path rust-core/Cargo.toml --all-targets -- -D warnings
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - name: Build Rust Android libraries
+        working-directory: rust-core
+        run: cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o "$GITHUB_WORKSPACE/app/src/main/jniLibs" build --release
+      - name: Run JVM tests and build release APK
+        run: |
+          gradle testDebugUnitTest assembleRelease compileDebugAndroidTestSources --stacktrace --console=plain
+      - name: Run Android instrumentation smoke tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: |
+            set -euo pipefail
+            adb wait-for-device
+            # The CI emulator may not expose a telephony service. Airplane mode
+            # plus Wi-Fi disable gives a deterministic offline state without
+            # calling `svc data`, which exits non-zero when `phone` is absent.
+            adb shell settings put global airplane_mode_on 1
+            adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true || true
+            adb shell svc wifi disable
+            gradle connectedDebugAndroidTest --stacktrace --console=plain
+      - name: Upload instrumentation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage8-instrumentation-diagnostics
+          path: |
+            app/build/reports/androidTests/connected/debug/
+            app/build/outputs/androidTest-results/connected/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Verify offline manifest and native ABI packaging
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$APK"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          AAPT="$SDK_ROOT/build-tools/35.0.0/aapt"
+          APKSIGNER="$SDK_ROOT/build-tools/35.0.0/apksigner"
+          "$AAPT" dump permissions "$APK" > "$RUNNER_TEMP/permissions.txt"
+          if grep -q "android.permission.INTERNET" "$RUNNER_TEMP/permissions.txt"; then
+            echo "Offline-only acceptance failed: INTERNET permission is present."
+            exit 1
+          fi
+          unzip -Z1 "$APK" > "$RUNNER_TEMP/apk-files.txt"
+          grep -Fx "lib/arm64-v8a/libmlbb_core.so" "$RUNNER_TEMP/apk-files.txt"
+          grep -Fx "lib/armeabi-v7a/libmlbb_core.so" "$RUNNER_TEMP/apk-files.txt"
+          grep -Fx "lib/x86_64/libmlbb_core.so" "$RUNNER_TEMP/apk-files.txt"
+          # Direct APK distribution (Google Drive), not Google Play.
+          # Android requires a signature for installation; no Play App Signing
+          # or repository keystore secrets are required by this project.
+          mkdir -p "$RUNNER_TEMP/release-signing"
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/release-signing/direct-apk.jks" -storepass "direct-apk-ci" -keypass "direct-apk-ci" -alias "direct-apk" -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=MLBB Manager Direct APK,O=Morepp461,C=ID"
+          "$APKSIGNER" sign --ks "$RUNNER_TEMP/release-signing/direct-apk.jks" --ks-pass "pass:direct-apk-ci" --ks-key-alias "direct-apk" --key-pass "pass:direct-apk-ci" --out "$RUNNER_TEMP/mlbb-manager-release.apk" "$APK"
+          "$APKSIGNER" verify --verbose --print-certs "$RUNNER_TEMP/mlbb-manager-release.apk"
+          printf '%s\n' "direct-apk-ci-signature" > "$RUNNER_TEMP/signing-mode.txt"
+          echo "RELEASE_APK=$RUNNER_TEMP/mlbb-manager-release.apk" >> "$GITHUB_ENV"
+      - name: Install and launch release APK offline
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: |
+            set -euo pipefail
+            adb wait-for-device
+            # The CI emulator may not expose a telephony service. Airplane mode
+            # plus Wi-Fi disable gives a deterministic offline state without
+            # calling `svc data`, which exits non-zero when `phone` is absent.
+            adb shell settings put global airplane_mode_on 1
+            adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true || true
+            adb shell svc wifi disable
+            adb install -r "$RELEASE_APK"
+            adb shell monkey -p com.morepp461.mlbbmanager 1
+            sleep 8
+            APP_PID="$(adb shell pidof com.morepp461.mlbbmanager | tr -d '\r')"
+            test -n "$APP_PID"
+            adb logcat --pid="$APP_PID" -d > "$RUNNER_TEMP/release-logcat.txt"
+            if grep -E "FATAL EXCEPTION|Fatal signal" "$RUNNER_TEMP/release-logcat.txt"; then
+              echo "Release launch crashed."
+              exit 1
+            fi
+      - name: Upload release candidate and QA evidence
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlbb-manager-stage8-release-candidate
+          path: |
+            ${{ env.RELEASE_APK }}
+            ${{ runner.temp }}/signing-mode.txt
+            ${{ runner.temp }}/permissions.txt
+            ${{ runner.temp }}/release-logcat.txt
+          if-no-files-found: error
+          retention-days: 30

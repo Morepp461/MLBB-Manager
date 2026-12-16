@@ -576,16 +576,69 @@ class Stage7SystemsStoreTest {
 
 
     @Test
-    fun careerAllowsFinalSeasonThenArchivesAndStopsWorldCalendar() {
+    fun careerRunsWorldSimulationAcrossAllSixtySeasonsThenArchivesAndStops() {
         val context = context()
         val (careerId, _) = createCareer(context)
         val store = Stage7SystemsStore(context)
-        store.registerSaveSlot("final-season-$careerId", careerId, "Final Season QA", "bundled", "stage7-world-v1", "baseline", "2055-01-01", 59)
-        assertEquals(60, store.completeCareerSeason(careerId))
-        assertEquals("ACTIVE", GameDatabase(context).readableDatabase.rawQuery("SELECT archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getString(0) })
-        assertEquals(60, store.completeCareerSeason(careerId))
-        assertEquals("ARCHIVED", GameDatabase(context).readableDatabase.rawQuery("SELECT archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString())).use { it.moveToFirst(); it.getString(0) })
-        assertThrows(IllegalArgumentException::class.java) { store.advanceWorldTick(careerId, "2055-01-02", 9L) }
+        val startDate = java.time.LocalDate.parse("2026-12-16")
+        store.registerSaveSlot("full-run-$careerId", careerId, "Full 60 Season QA", "bundled", "stage7-world-v1", "baseline", startDate.toString(), 1)
+        // Keep this test focused on season-boundary snapshots, not daily autosave cadence.
+        store.setAutosaveFrequency(careerId, "OFF")
+        val db = GameDatabase(context).readableDatabase
+
+        // Run a deterministic world tick in every season, then persist its season boundary.
+        // This covers the real world/finance/history path as well as the 60-season archive.
+        for (season in 1..60) {
+            val tickDate = startDate.plusDays((season - 1L) * 182L)
+            val tick = store.advanceWorldTick(careerId, tickDate.toString(), 9_000L + season)
+            assertTrue("Season $season must process active organizations", tick.processedOrganizations > 0)
+            if (season < 60) {
+                assertEquals(season + 1, store.completeCareerSeason(careerId))
+                assertEquals(
+                    "ACTIVE",
+                    db.rawQuery("SELECT archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString()))
+                        .use { it.moveToFirst(); it.getString(0) }
+                )
+            } else {
+                assertEquals(60, store.completeCareerSeason(careerId))
+            }
+        }
+
+        assertEquals(
+            "ARCHIVED",
+            db.rawQuery("SELECT archive_status FROM save_slots WHERE career_id=?", arrayOf(careerId.toString()))
+                .use { it.moveToFirst(); it.getString(0) }
+        )
+        assertEquals(
+            60,
+            db.rawQuery("SELECT COUNT(*) FROM world_ticks WHERE career_id=? AND status='COMPLETED'", arrayOf(careerId.toString()))
+                .use { it.moveToFirst(); it.getInt(0) }
+        )
+        assertEquals(
+            60,
+            db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='WORLD_TICK'", arrayOf(careerId.toString()))
+                .use { it.moveToFirst(); it.getInt(0) }
+        )
+        assertEquals(
+            59,
+            db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='SEASON_ADVANCED'", arrayOf(careerId.toString()))
+                .use { it.moveToFirst(); it.getInt(0) }
+        )
+        assertEquals(
+            1,
+            db.rawQuery("SELECT COUNT(*) FROM world_history_events WHERE career_id=? AND event_type='CAREER_ARCHIVED'", arrayOf(careerId.toString()))
+                .use { it.moveToFirst(); it.getInt(0) }
+        )
+        assertEquals(
+            60,
+            db.rawQuery("SELECT COUNT(*) FROM save_snapshots WHERE save_id=?", arrayOf("full-run-$careerId"))
+                .use { it.moveToFirst(); it.getInt(0) }
+        )
+        assertTrue("The 60-season run must retain finance ledger history", db.rawQuery(
+            "SELECT COUNT(*) FROM finance_ledger WHERE career_id=?", arrayOf(careerId.toString())
+        ).use { it.moveToFirst(); it.getInt(0) > 0 })
+        assertTrue("Database integrity must remain clean after the long run", store.verifyDatabaseIntegrity().isEmpty())
+        assertThrows(IllegalArgumentException::class.java) { store.advanceWorldTick(careerId, "2087-12-16", 9L) }
         assertThrows(IllegalArgumentException::class.java) { store.generateRegeneratedPlayers(careerId, 1, 9L) }
         store.close()
     }

@@ -32,6 +32,9 @@ Paket ini menjadi acuan desain, arsitektur, implementasi, pengujian, dan pengemb
 | `SAVE_AND_BACKUP_SYSTEM.md` | Save, autosave, ZIP, recovery |
 | `AI_SIMULATION_SPECIFICATION.md` | Agen AI dan simulasi dunia |
 | `DATA_SOURCES_AND_LICENSING.md` | Data, provenance, hak penggunaan |
+| `THIRD_PARTY_NOTICES.md` | Atribusi, lisensi, dan batas redistribusi pihak ketiga |
+| `USER_GUIDE.md` | Panduan pengguna Bahasa Indonesia dan English |
+| `STAGE8_RELEASE_QA.md` | Matriks acceptance dan bukti QA rilis |
 | `TESTING_AND_QA.md` | Strategi kualitas dan acceptance criteria |
 | `ROADMAP.md` | Tahapan pengembangan |
 | `ERD.md` | Relasi entitas utama |

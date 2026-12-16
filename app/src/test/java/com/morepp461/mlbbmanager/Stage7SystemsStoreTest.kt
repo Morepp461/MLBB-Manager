@@ -481,6 +481,62 @@ class Stage7SystemsStoreTest {
 
 
     @Test
+    fun communityPackageImportsFacilitiesAndHistoricalEntitiesWithProvenance() {
+        val context = context()
+        val store = Stage7SystemsStore(context)
+        val json = JSONObject()
+            .put("manifest", JSONObject()
+                .put("package_id", "stage7-history-import-qa")
+                .put("version", "1.0.0")
+                .put("content_schema_version", 1)
+                .put("min_game_version", "0.1.0")
+                .put("license_id", "CC0-1.0")
+                .put("source_name", "Stage 7 history import QA"))
+            .put("organizations", org.json.JSONArray()
+                .put(JSONObject().put("id", "history-org-a").put("name", "History Org A"))
+                .put(JSONObject().put("id", "history-org-b").put("name", "History Org B")))
+            .put("facilities", org.json.JSONArray().put(JSONObject()
+                .put("id", "history-facility").put("organization_id", "history-org-a")
+                .put("facility_type", "TRAINING").put("level", 2).put("condition_percent", 85)))
+            .put("news_items", org.json.JSONArray().put(JSONObject()
+                .put("id", "history-news").put("headline", "Historical package news")
+                .put("category", "WORLD").put("published_at", 1_800_000_000_000L)
+                .put("organization_id", "history-org-a")))
+            .put("rivalries", org.json.JSONArray().put(JSONObject()
+                .put("id", "history-rivalry").put("organization_a_id", "history-org-a")
+                .put("organization_b_id", "history-org-b").put("intensity", 75)
+                .put("is_permanent", true).put("created_at", 1_800_000_000_000L)))
+            .put("awards", org.json.JSONArray().put(JSONObject()
+                .put("id", "history-award").put("name", "Season MVP").put("recipient_type", "PLAYER")
+                .put("recipient_id", "history-player").put("awarded_at", 1_800_000_000_000L)))
+            .put("hall_of_fame_entries", org.json.JSONArray().put(JSONObject()
+                .put("id", "history-hof").put("subject_type", "PLAYER").put("subject_id", "history-player")
+                .put("category", "LEGEND").put("score", 95.0).put("recorded_at", 1_800_000_000_000L)))
+            .put("records", org.json.JSONArray().put(JSONObject()
+                .put("id", "history-record").put("record_key", "MOST_WINS").put("subject_type", "PLAYER")
+                .put("subject_id", "history-player").put("value", 12.0).put("achieved_at", 1_800_000_000_000L)))
+            .toString()
+        val archive = ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(archive).use { zip ->
+            zip.putNextEntry(java.util.zip.ZipEntry("package.json"))
+            zip.write(json.toByteArray(Charsets.UTF_8)); zip.closeEntry()
+        }
+        val result = store.importCommunityPackage(ByteArrayInputStream(archive.toByteArray()))
+        assertEquals(1, result.importedCounts["facilities"])
+        assertEquals(1, result.importedCounts["news_items"])
+        assertEquals(1, result.importedCounts["rivalries"])
+        assertEquals(1, result.importedCounts["awards"])
+        assertEquals(1, result.importedCounts["hall_of_fame_entries"])
+        assertEquals(1, result.importedCounts["records"])
+        val db = GameDatabase(context).readableDatabase
+        listOf("facilities", "news_items", "rivalries", "awards", "hall_of_fame_entries", "records").forEach { table ->
+            assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM \\"$table\\" WHERE package_id=?", arrayOf("stage7-history-import-qa")).use { it.moveToFirst(); it.getInt(0) })
+        }
+        assertTrue(store.verifyDatabaseIntegrity().isEmpty())
+        store.close()
+    }
+
+    @Test
     fun failedCommunityPackageImportRollsBackDatabaseAndStagedAssets() {
         val context = context()
         val store = Stage7SystemsStore(context)

@@ -364,7 +364,7 @@ class Stage7SystemsStore(context: Context) : AutoCloseable {
                 val profile = db.rawQuery("SELECT transfer_aggressiveness,academy_investment,youth_preference,board_patience,coach_stability FROM organization_ai_profiles WHERE career_id=? AND organization_id=?", arrayOf(careerId.toString(), orgId)).use {
                     if (it.moveToFirst()) intArrayOf(it.getInt(0), it.getInt(1), it.getInt(2), it.getInt(3), it.getInt(4)) else intArrayOf(50, 50, 50, 50, 50)
                 }
-                val userOrganization = db.rawQuery("SELECT 1 FROM career_context WHERE career_id=? AND current_organization_id=? AND employment_status='EMPLOYED' LIMIT 1", arrayOf(careerId.toString(), orgId)).use { it.moveToFirst() }
+                val userOrganization = db.rawQuery("SELECT 1 FROM career_context WHERE current_organization_id=? AND employment_status='EMPLOYED' LIMIT 1", arrayOf(orgId)).use { it.moveToFirst() }
                 val aiSignings = if (userOrganization) 0 else runAiOrganizationOperations(db, careerId, orgId, state, profile[0], profile[2], profile[3], cash)
                 val aiStaffHires = if (userOrganization) 0 else runAiStaffOperations(db, careerId, orgId, state xor 0x5A5A5A5AL, profile[1], profile[4], cash)
                 if (aiSignings + aiStaffHires > 0) events += aiSignings + aiStaffHires
